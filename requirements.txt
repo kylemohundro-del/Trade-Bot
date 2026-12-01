@@ -3,3 +3,4 @@ pandas>=2.0
 numpy
 pyarrow
 tabulate
+databento>=0.60

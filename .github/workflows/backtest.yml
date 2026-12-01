@@ -31,6 +31,8 @@ jobs:
         env:
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          DATABENTO_KEY: ${{ secrets.DATABENTO_KEY }}       # optional: deeper 0DTE history with real bid/ask
+          DATABENTO_BUDGET: ${{ vars.DATABENTO_BUDGET || '100' }}  # hard $ cap per run (new accounts get $125 free)
         run: |
           python backtest.py
           python backtest_options.py

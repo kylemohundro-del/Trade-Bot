@@ -34,6 +34,7 @@ SEATS = {
 # A seat that drops below 10% of its start is marked BUSTED, counted, and reset (paper only).
 
 OPTION_COSTS = {
-    "alpaca": {"fee": 0.05, "slip": 0.02},   # per contract fee, per share slippage, per leg, per side
-    "schwab": {"fee": 0.65, "slip": 0.03},   # stress case
+    # fee per contract; slip per share on trade-bar data; quote_slip per share beyond the bid/ask on quote data
+    "alpaca": {"fee": 0.05, "slip": 0.02, "quote_slip": 0.00},
+    "schwab": {"fee": 0.65, "slip": 0.03, "quote_slip": 0.01},   # stress case
 }

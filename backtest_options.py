@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -30,7 +31,8 @@ import sizing
 from backtest import load_bars
 
 OUT = Path(__file__).parent / "results"
-OPTIONS_START = pd.Timestamp("2024-02-01").date()
+ALPACA_START = pd.Timestamp("2024-02-01").date()     # Alpaca option history begins Feb 2024
+DATABENTO_START = pd.Timestamp("2022-11-14").date()  # SPY got 0DTE expirations every weekday from Nov 14, 2022
 STALE_MIN = 10
 LAST_ENTRY, FLAT = 330, 360
 VMS = [1.0, 1.5]
@@ -51,26 +53,45 @@ def vkey(seat, vm, p):
     return f"{seat} vm{vm} " + " ".join(f"{k}={v}" for k, v in p.items())
 
 
-def option_prices(day_bars: pd.DataFrame) -> dict:
+def option_prices(day_df: pd.DataFrame) -> dict:
+    """symbol -> {minute: (bid, ask)} for Databento quotes, or {minute: last trade} for Alpaca bars."""
     out = {}
-    if day_bars is None or day_bars.empty:
+    if day_df is None or day_df.empty:
         return out
-    for sym, g in day_bars.groupby("symbol"):
-        mins = [(t.hour - 9) * 60 + t.minute - 30 + 1 for t in g.index]
-        out[sym] = dict(zip(mins, g["close"].values))
+    if "bid" in day_df.columns:
+        for sym, g in day_df.groupby("symbol"):
+            out[sym] = {int(m): (0.0 if pd.isna(b) else float(b), 0.0 if pd.isna(a) else float(a))
+                        for m, b, a in zip(g["m"], g["bid"], g["ask"])}
+    else:
+        for sym, g in day_df.groupby("symbol"):
+            mins = [(t.hour - 9) * 60 + t.minute - 30 + 1 for t in g.index]
+            out[sym] = dict(zip(mins, g["close"].values))
     return out
 
 
-def price_at(prices, sym, m, spot=None, allow_stale=False):
+def quote(prices, sym, m, cost, spot=None, allow_stale=False):
+    """Executable (bid, ask, age_minutes). Quotes: real bid/ask. Trade bars: last trade -/+ slippage.
+    Entries need data from the last STALE_MIN minutes. Exits fall back to stale data, then intrinsic value."""
     series = prices.get(sym, {})
     for back in range(0, m):
-        if (m - back) in series:
-            if back <= STALE_MIN or allow_stale:
-                return float(series[m - back]), back
+        v = series.get(m - back)
+        if v is None:
+            continue
+        if back > STALE_MIN and not allow_stale:
             break
+        if isinstance(v, tuple):
+            b, a = v
+            s = cost.get("quote_slip", 0.0)
+            if a <= 0 and not allow_stale:
+                return None, None, None
+        else:
+            b = a = float(v)
+            s = cost["slip"]
+        return max(b - s, 0.0), a + s, back
     if allow_stale and spot is not None:
-        return U.intrinsic(sym, spot), -1
-    return None, None
+        iv = U.intrinsic(sym, spot)
+        return iv, iv, -1
+    return None, None, None
 
 
 def needed_symbols(day_sigs: dict, date) -> set:
@@ -87,21 +108,21 @@ def needed_symbols(day_sigs: dict, date) -> set:
 
 def simulate_day(day_sig, date, prices, closes, seat, p, cost, min_credit=0.10):
     """One contract (or one spread) per trade. r = P&L / money at risk."""
-    fee, slip = cost["fee"], cost["slip"]
+    fee = cost["fee"]
     out, open_t = [], None
 
     def close(m, reason):
         nonlocal open_t
         t, spot = open_t, closes[m - 1]
         if seat == "long":
-            px, age = price_at(prices, t["sym"], m, spot, True)
-            proceeds = max(px - slip, 0.0) * 100 - fee
+            bid, _, age = quote(prices, t["sym"], m, cost, spot, True)
+            proceeds = bid * 100 - fee
             pnl = proceeds - t["outlay"]
             r = pnl / t["outlay"]
         else:
-            ps, a1 = price_at(prices, t["short"], m, spot, True)
-            pl, a2 = price_at(prices, t["long"], m, spot, True)
-            debit = min(max((ps + slip) - max(pl - slip, 0.0), 0.0), t["width"])
+            _, ask_s, a1 = quote(prices, t["short"], m, cost, spot, True)
+            bid_l, _, a2 = quote(prices, t["long"], m, cost, spot, True)
+            debit = min(max(ask_s - bid_l, 0.0), t["width"])
             pnl = (t["credit"] - debit) * 100 - 4 * fee
             r = pnl / t["risk"]
             age = min(a1, a2)
@@ -117,16 +138,16 @@ def simulate_day(day_sig, date, prices, closes, seat, p, cost, min_credit=0.10):
             if row.target != 0 and m <= LAST_ENTRY:
                 if seat == "long":
                     sym = U.long_contract(C.SYMBOL, date, row.price, row.target, p["strike_offset"])
-                    px, _ = price_at(prices, sym, m)
-                    if px:
-                        open_t = {"sym": sym, "side": row.target, "entry_m": m, "entry": px + slip,
-                                  "outlay": (px + slip) * 100 + fee}
+                    _, ask, _ = quote(prices, sym, m, cost)
+                    if ask:
+                        open_t = {"sym": sym, "side": row.target, "entry_m": m, "entry": ask,
+                                  "outlay": ask * 100 + fee}
                 else:
                     s_sym, l_sym = U.credit_spread(C.SYMBOL, date, row.price, row.target, p["short_offset"], p["width"])
-                    ps, _ = price_at(prices, s_sym, m)
-                    pl, _ = price_at(prices, l_sym, m)
-                    if ps is not None and pl is not None:
-                        credit = (ps - slip) - (pl + slip)
+                    bid_s, _, _ = quote(prices, s_sym, m, cost)
+                    _, ask_l, _ = quote(prices, l_sym, m, cost)
+                    if bid_s is not None and ask_l:
+                        credit = bid_s - ask_l
                         if min_credit <= credit < p["width"]:
                             open_t = {"short": s_sym, "long": l_sym, "side": row.target, "entry_m": m,
                                       "credit": credit, "width": p["width"],
@@ -154,7 +175,11 @@ def main():
     ap.add_argument("--csv")
     args = ap.parse_args()
 
-    bars = load_bars(args.csv, 2023)
+    use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
+    start = DATABENTO_START if use_db else ALPACA_START
+    source = "Databento OPRA minute quotes (fills at bid/ask)" if use_db else "Alpaca option trade bars (fills at last trade +/- slippage)"
+    bars = load_bars(args.csv, start.year - 1 if start.month <= 2 else start.year)
+    OPTIONS_START = start
     sigs, wide = {}, None
     for vm in VMS:
         s, w, _ = signals.simulate(bars, vm)
@@ -164,14 +189,26 @@ def main():
     if len(days) < 60:
         raise SystemExit("not enough option history")
 
-    from data import load_option_day
-    rows = []
+    if use_db:
+        from data_databento import BudgetExceeded, Databento
+        dbn = Databento()
+        loader = dbn.day
+    else:
+        from data import load_option_day as loader
+        BudgetExceeded = RuntimeError
+    rows, stopped = [], None
     for i, date in enumerate(days):
         day_sigs = {vm: sigs[vm][sigs[vm]["date"] == date] for vm in VMS}
         syms = needed_symbols(day_sigs, date)
         if not syms:
             continue
-        prices = option_prices(load_option_day(sorted(syms), date))
+        try:
+            prices = option_prices(loader(sorted(syms), date))
+        except BudgetExceeded as e:
+            stopped = f"Data budget reached at {date}: {e}"
+            print(stopped)
+            days = [d for d in days if d < date]
+            break
         closes = wide.loc[date].values
         for cname, cost in C.OPTION_COSTS.items():
             for seat, vm, p in variants():
@@ -189,7 +226,7 @@ def main():
     sel_days, test_days = [d for d in days if d < split], [d for d in days if d >= split]
     base = tr[tr["cost"] == "alpaca"]
 
-    L = ["# Seats 2 and 3: 0DTE options walk-forward", "",
+    L = ["# Seats 2 and 3: 0DTE options walk-forward", "", f"Source: {source}." + (f" {stopped}" if stopped else ""), "",
          f"Real SPY 0DTE prices {days[0]} to {days[-1]}. **Pick half:** {sel_days[0]} to {sel_days[-1]}. "
          f"**Test half (unseen):** {test_days[0]} to {test_days[-1]}.", "",
          "r = profit / money at risk per trade. Kelly = growth-maximizing % of bankroll to risk per trade.", "",

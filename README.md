@@ -32,8 +32,11 @@ Strategy changes:
 ## Setup
 1. alpaca.markets: open the Paper account, generate API keys.
 2. Public GitHub repo with these files. Settings > Secrets > Actions: `ALPACA_KEY`, `ALPACA_SECRET`.
-3. Actions > `backtest` > Run workflow. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
-4. `paper-trade` runs every market day and picks up `results/live_params.json` automatically.
+3. Optional, recommended: databento.com account (new accounts get $125 free data credit), API key as secret `DATABENTO_KEY`.
+   The options backtest then uses real minute bid/ask quotes from Nov 14, 2022 on (first month every weekday had SPY 0DTE),
+   and stops before spending more than $100 (`DATABENTO_BUDGET` repo variable to change).
+4. Actions > `backtest` > Run workflow. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
+5. `paper-trade` runs every market day and picks up `results/live_params.json` automatically.
 
 ## The aggression knob (`config.KELLY_MULT`)
 | Setting | What it means |
@@ -50,7 +53,7 @@ Strategy changes:
 
 ## Known limits
 - Free Alpaca data: live option quotes are approximate ("indicative"). Paper option fills are approximate.
-- Option history starts Feb 2024: about 1.4 years to pick on, 1.4 years to test on.
-- Backtest fills on 1-minute option bar closes plus slippage.
+- Without Databento, option history starts Feb 2024 (Alpaca). With it, Nov 2022, about 4 years total.
+- Alpaca source: fills on 1-minute trade prints plus slippage. Databento source: fills at the minute's bid/ask.
 - Kelly estimated from a backtest is usually too high, because the edge estimate is noisy. The unseen-half test is the check on that.
 - GitHub's scheduler can run late or skip runs. A run up to 20 minutes late still acts on the missed check.
