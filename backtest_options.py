@@ -193,6 +193,22 @@ def main():
         from data_databento import BudgetExceeded, Databento
         dbn = Databento()
         loader = dbn.day
+        # Price the whole download before buying any of it.
+        est, plan_days = 0.0, 0
+        for d in days:
+            syms = needed_symbols({vm: sigs[vm][sigs[vm]["date"] == d] for vm in VMS}, d)
+            if syms:
+                est += dbn.estimate(sorted(syms), d)
+                plan_days += 1
+        OUT.mkdir(exist_ok=True)
+        msg = (f"Databento option quotes needed: {plan_days} days, estimated ${est:.2f} "
+               f"(budget ${dbn.budget:.0f}; new accounts get $125 free).")
+        (OUT / "databento_estimate.md").write_text(msg + "\n")
+        print(msg, flush=True)
+        if est > dbn.budget:
+            (OUT / "options_summary.md").write_text(f"# Options backtest not run\n\n{msg}\nRaise the repo variable "
+                                                    "DATABENTO_BUDGET or shorten the date range.\n")
+            raise SystemExit(msg)
     else:
         from data import load_option_day as loader
         BudgetExceeded = RuntimeError

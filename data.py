@@ -1,4 +1,8 @@
-"""Download and cache SPY 1-minute bars from Alpaca (free plan works)."""
+"""Download and cache SPY 1-minute bars. Alpaca (SIP, 2016 on) if its keys exist, else Databento (Nasdaq, May 2018 on).
+
+Prices are RAW (not dividend-adjusted). The strategy is intraday only, so dividends never touch P&L,
+and option strikes must be picked from the price SPY actually traded at that day.
+v1.1 used dividend-adjusted history, which shifted old prices down several dollars and broke strike selection."""
 from __future__ import annotations
 
 import os
@@ -28,7 +32,7 @@ def fetch_minutes(symbol: str, start: datetime, end: datetime, feed: str = "sip"
         timeframe=TimeFrame.Minute,
         start=start,
         end=end,
-        adjustment=Adjustment.ALL,
+        adjustment=Adjustment.RAW,
         feed=DataFeed(feed),
     )
     df = _client().get_stock_bars(req).df
@@ -83,19 +87,56 @@ def load_option_day(symbols: list[str], day) -> pd.DataFrame:
 
 def load_history(symbol: str = "SPY", start_year: int = 2016) -> pd.DataFrame:
     """Cache one parquet per year; only the current year is refreshed."""
+    if not os.environ.get("ALPACA_KEY") and os.environ.get("DATABENTO_KEY"):
+        return load_history_databento(symbol, max(start_year, 2018))
     CACHE.mkdir(exist_ok=True)
     frames = []
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     for year in range(start_year, now.year + 1):
-        path = CACHE / f"{symbol}_{year}.parquet"
+        path = CACHE / f"{symbol}_{year}_raw.parquet"
         if path.exists() and year < now.year:
             frames.append(pd.read_parquet(path))
             continue
         start = datetime(year, 1, 1)
         # Free plan: SIP history allowed if it ends at least 15 minutes ago.
         end = min(datetime(year + 1, 1, 1), now - timedelta(minutes=20))
-        print(f"downloading {symbol} {year} ...", flush=True)
+        print(f"downloading {symbol} {year} (Alpaca SIP) ...", flush=True)
         df = fetch_minutes(symbol, start, end)
         df.to_parquet(path)
         frames.append(df)
+    return pd.concat(frames).sort_index()
+
+
+def load_history_databento(symbol: str = "SPY", start_year: int = 2018) -> pd.DataFrame:
+    """SPY 1-minute bars from Databento Nasdaq TotalView (XNAS.ITCH, data from 2018-05-01).
+    Nasdaq prints only: prices match the consolidated tape to the penny for SPY; volume (for VWAP) is a subset."""
+    import databento as db
+
+    client = db.Historical(os.environ["DATABENTO_KEY"])
+    budget = float(os.environ.get("DATABENTO_EQUITY_BUDGET", "10"))
+    spent, frames = 0.0, []
+    CACHE.mkdir(exist_ok=True)
+    today = pd.Timestamp.now(tz=ET).normalize()
+    for year in range(start_year, today.year + 1):
+        path = CACHE / f"{symbol}_{year}_xnas.parquet"
+        if path.exists() and year < today.year:
+            frames.append(pd.read_parquet(path))
+            continue
+        start = max(pd.Timestamp(f"{year}-01-01", tz=ET), pd.Timestamp("2018-05-01", tz=ET))
+        end = min(pd.Timestamp(f"{year + 1}-01-01", tz=ET), today)  # historical data is T+1
+        req = dict(dataset="XNAS.ITCH", schema="ohlcv-1m", symbols=[symbol],
+                   start=start.isoformat(), end=end.isoformat())
+        cost = client.metadata.get_cost(**req)
+        if spent + cost > budget:
+            raise RuntimeError(f"SPY minute data would cost ${spent + cost:.2f}, over DATABENTO_EQUITY_BUDGET ${budget:.0f}")
+        print(f"downloading {symbol} {year} (Databento XNAS, ${cost:.2f}) ...", flush=True)
+        df = client.timeseries.get_range(**req).to_df()
+        spent += cost
+        df = df[["open", "high", "low", "close", "volume"]].astype(float)
+        df.index = df.index.tz_convert(ET)
+        t = df.index.time
+        df = df[(t >= pd.Timestamp("09:30").time()) & (t < pd.Timestamp("16:00").time())]
+        df.to_parquet(path)
+        frames.append(df)
+    print(f"Databento SPY minute data cost: ${spent:.2f}")
     return pd.concat(frames).sort_index()

@@ -1,0 +1,2 @@
+Edit this file to start a backtest run.
+run 1: first full run, Databento only (Alpaca keys pending)

@@ -35,7 +35,8 @@ Strategy changes:
 3. Optional, recommended: databento.com account (new accounts get $125 free data credit), API key as secret `DATABENTO_KEY`.
    The options backtest then uses real minute bid/ask quotes from Nov 14, 2022 on (first month every weekday had SPY 0DTE),
    and stops before spending more than $100 (`DATABENTO_BUDGET` repo variable to change).
-4. Actions > `backtest` > Run workflow. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
+4. Actions > `backtest` > Run workflow (or edit `.github/run-backtest.txt`). Works with only the Databento key:
+   SPY minute prices then come from Databento's Nasdaq feed (May 2018 on) instead of Alpaca. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
 5. `paper-trade` runs every market day and picks up `results/live_params.json` automatically.
 
 ## The aggression knob (`config.KELLY_MULT`)
@@ -50,6 +51,10 @@ Strategy changes:
 - The pattern day trader rule is gone since June 4, 2026. Margin accounts still need $2,000 minimum equity.
 - Under $2,000 means a cash account: sale proceeds can't be reused until they settle the next business day.
 - Gate per seat: positive on the unseen half of the backtest, 40+ paper trades, profit factor 1.3+, no busts.
+
+## Data notes
+- All prices are raw (not dividend-adjusted). The strategy is intraday only, and option strikes must match what SPY actually traded at.
+- Databento SPY bars are Nasdaq prints: prices match the full market for SPY, volume (used for VWAP) is a slice of it.
 
 ## Known limits
 - Free Alpaca data: live option quotes are approximate ("indicative"). Paper option fills are approximate.
