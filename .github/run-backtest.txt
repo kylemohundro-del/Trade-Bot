@@ -1,3 +1,4 @@
 Edit this file to start a backtest run.
 run 1: first full run, Databento only (Alpaca keys pending)
 run 2: adds odds of $1k -> $1M within 2 years to the bet-size table (data cached from run 1)
+run 3: re-run of run 2; its results were lost to a git conflict (fixed)

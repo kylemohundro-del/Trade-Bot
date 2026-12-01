@@ -51,9 +51,17 @@ jobs:
           mkdir -p results
           tail -n 60 shares_log.txt > results/shares_log.txt 2>/dev/null || true
           tail -n 60 options_log.txt > results/options_log.txt 2>/dev/null || true
+          # Rebase-proof: put this run's results on top of whatever main is now.
+          rm -rf /tmp/new_results && cp -r results /tmp/new_results
           git config user.name "spy-bot"
           git config user.email "spy-bot@users.noreply.github.com"
-          git add results
-          git diff --cached --quiet && exit 0
-          git commit -m "backtest results $(date -u +%F_%H%M)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            rm -rf results && cp -r /tmp/new_results results
+            git add results
+            git diff --cached --quiet && exit 0
+            git commit -q -m "backtest results $(date -u +%F_%H%M)"
+            git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          echo "could not push results" && exit 1
