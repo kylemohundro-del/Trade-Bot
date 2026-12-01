@@ -1,0 +1,406 @@
+"""
+Bot v1.1: one signal family, three seats, Alpaca PAPER account.
+GitHub Actions calls this at :25 / :55 each hour (plus a :45 backup near the close).
+
+Analyst  strategy.decide() at 10:00 ... 15:30 (same code as the backtests). Options seats may use VM 1.5.
+Seats    mom_shares ($25k fixed), mom_long_0dte and mom_credit_0dte (compounding bankrolls, no $ cap)
+Risk     bet size from results/live_params.json (walk-forward Kelly, capped at config.MAX_RISK_PCT),
+         options flat at 15:30, everything flat at 15:55, malfunction breaker at -10% account.
+Ledger   logs/trades.csv, logs/seats.json (bankrolls, busts), logs/report.md (scoreboard)
+"""
+from __future__ import annotations
+
+import csv
+import json
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+import broker as B
+import config as C
+import options_util as U
+import strategy as S
+from alpaca.trading.enums import PositionIntent
+from data import fetch_minutes
+
+ET = ZoneInfo("America/New_York")
+ROOT = Path(__file__).parent
+LOGS = ROOT / "logs"
+STATE = LOGS / "state.json"
+SEATS_FILE = LOGS / "seats.json"
+PARAMS = ROOT / "results" / "live_params.json"
+OPTION_SEATS = ("mom_long_0dte", "mom_credit_0dte")
+
+
+# ---------------- files ----------------
+def log(name: str, row: dict):
+    LOGS.mkdir(exist_ok=True)
+    path = LOGS / name
+    new = not path.exists()
+    with path.open("a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(row.keys()))
+        if new:
+            w.writeheader()
+        w.writerow(row)
+
+
+def read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return default
+
+
+def write_json(path: Path, obj):
+    LOGS.mkdir(exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2))
+
+
+def seat_cfg(seat: str) -> dict:
+    cfg = dict(C.SEATS[seat])
+    if cfg.get("auto"):
+        p = read_json(PARAMS, {}).get(seat)
+        if p:
+            cfg.update({k: v for k, v in p.items() if k in ("vm", "strike_offset", "short_offset", "width", "risk_pct")})
+            if p.get("oos_pass") and p.get("kelly_pick_half"):
+                cfg["risk_pct"] = p["kelly_pick_half"] * C.KELLY_MULT
+            cfg["risk_pct"] = min(float(cfg["risk_pct"]), C.MAX_RISK_PCT)
+            cfg["oos_pass"] = p.get("oos_pass")
+    cfg.setdefault("vm", C.VM)
+    return cfg
+
+
+def load_seats() -> dict:
+    s = read_json(SEATS_FILE, {})
+    for seat, cfg in C.SEATS.items():
+        start = cfg.get("bankroll", cfg.get("capital", 0))
+        s.setdefault(seat, {"bankroll": float(start), "start": float(start), "peak": float(start), "busts": 0})
+    return s
+
+
+# ---------------- timing ----------------
+def wait_for_decision(now: datetime, flatten_m: int):
+    m = S.minute_index(now)
+    if m >= flatten_m - 16:
+        target = now.replace(hour=9, minute=30, second=0, microsecond=0) + timedelta(minutes=flatten_m)
+        if (target - now).total_seconds() > 0:
+            time.sleep((target - now).total_seconds())
+        return datetime.now(ET), flatten_m
+    nxt, prev = ((m // 30) + 1) * 30, (m // 30) * 30
+    target_m = prev if (m - prev) <= 20 and prev >= 30 else nxt
+    if target_m > 360:
+        return now, -1
+    target = now.replace(hour=9, minute=30, second=0, microsecond=0) + timedelta(minutes=target_m)
+    wait = (target - now).total_seconds() + 8
+    if wait > 6 * 60:
+        return now, -1
+    if wait > 0:
+        time.sleep(wait)
+    return datetime.now(ET), target_m
+
+
+# ---------------- market data ----------------
+def today_bars(now: datetime) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(history before today, today). Today = SIP up to 16 min ago + IEX for the last 16 min,
+    with IEX volume scaled to SIP so VWAP stays consolidated-volume weighted."""
+    today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    hist = fetch_minutes(C.SYMBOL, today0 - timedelta(days=30), today0, feed="sip")
+    iex = fetch_minutes(C.SYMBOL, today0, now, feed="iex")
+    cutoff = now - timedelta(minutes=16)
+    sip = fetch_minutes(C.SYMBOL, today0, cutoff, feed="sip") if cutoff.hour * 60 + cutoff.minute > 9 * 60 + 31 else iex.iloc[0:0]
+    if len(sip):
+        last = sip.index[-1]
+        overlap = iex[iex.index <= last]["volume"].sum()
+        ratio = sip["volume"].sum() / overlap if overlap > 0 else 1.0
+        tail = iex[iex.index > last].copy()
+        tail["volume"] = tail["volume"] * ratio
+        today = pd.concat([sip, tail])
+    else:
+        today = iex
+    return hist, today[~today.index.duplicated()].sort_index()
+
+
+# ---------------- ledger ----------------
+def record_close(ctx, seat: str, t: dict, qty: int, exit_px: float, pnl: float, reason: str):
+    seats = ctx["seats"][seat]
+    seats["bankroll"] = round(seats["bankroll"] + pnl, 2)
+    seats["peak"] = max(seats["peak"], seats["bankroll"])
+    log("trades.csv", {
+        "date": ctx["today"], "seat": seat, "side": t["side"], "symbols": t["symbols"], "qty": qty,
+        "entry_time": t["time"], "entry": round(t["entry"], 4), "exit_time": ctx["stamp"],
+        "exit": round(exit_px, 4), "pnl": round(pnl, 2), "risked": round(t["risked"] * qty / t["qty"], 2),
+        "r": round(pnl / (t["risked"] * qty / t["qty"]), 4) if t["risked"] else 0.0,
+        "bankroll_after": seats["bankroll"], "reason": reason,
+    })
+    t["qty"] -= qty
+    t["risked"] = t["risked"] * t["qty"] / (t["qty"] + qty) if t["qty"] else 0
+    if t["qty"] <= 0:
+        ctx["state"]["open"].pop(seat, None)
+    if seat in OPTION_SEATS and seats["bankroll"] < 0.10 * seats["start"]:
+        seats["busts"] += 1
+        log("busts.csv", {"time": ctx["stamp"], "seat": seat, "bankroll": seats["bankroll"], "bust_no": seats["busts"]})
+        seats["bankroll"] = seats["peak"] = seats["start"]
+
+
+def held_qty(ctx, symbol: str) -> int:
+    return abs(ctx["positions"].get(symbol, 0))
+
+
+# ---------------- seats ----------------
+def seat_shares(ctx, seat, cfg, sig, force_close=False):
+    """Shares follow the signal exactly (like the backtest), so a missed fill is retried at the next check."""
+    st = ctx["state"]
+    t = st["open"].get(seat)
+    want = 0 if force_close else sig["target"]
+    have = t["side"] if t else 0
+    if have == want:
+        return
+    if t:
+        px, filled = B.market(ctx["tc"], C.SYMBOL, t["qty"], "sell" if t["side"] > 0 else "buy", "sh")
+        if filled:
+            px = px or ctx["price"]
+            record_close(ctx, seat, t, filled, px, t["side"] * filled * (px - t["entry"]), "eod" if force_close else "signal")
+        if seat in st["open"]:
+            log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "close not fully filled, retry"})
+            return
+    if want:
+        qty = int(cfg["capital"] * ctx["mult"] / ctx["open"])
+        if qty <= 0:
+            return
+        px, filled = B.market(ctx["tc"], C.SYMBOL, qty, "buy" if want > 0 else "sell", "sh")
+        if not filled:
+            log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "entry unfilled, retry next check"})
+            return
+        px = px or ctx["price"]
+        st["open"][seat] = {"side": want, "symbols": C.SYMBOL, "qty": filled, "entry": px,
+                            "risked": filled * px / max(ctx["mult"], 1e-9), "time": ctx["stamp"]}
+
+
+def seat_long_0dte(ctx, seat, cfg, sig, force_close=False):
+    st, tc = ctx["state"], ctx["tc"]
+    t = st["open"].get(seat)
+    changing = sig["target"] != sig["pos_before"]
+    if t and (changing or force_close):
+        sym = t["symbols"]
+        if held_qty(ctx, sym) == 0:  # broker already closed it (e.g. expiration auto-liquidation)
+            bid, ask = B.quotes([sym]).get(sym, (0, 0))
+            px = (bid + ask) / 2 if ask else U.intrinsic(sym, ctx["price"])
+            record_close(ctx, seat, t, t["qty"], px, (px - t["entry"]) * 100 * t["qty"], "closed_by_broker")
+        else:
+            px, filled = B.market(tc, sym, t["qty"], "sell", "lo", PositionIntent.SELL_TO_CLOSE)
+            if filled:
+                px = px if px is not None else B.quotes([sym]).get(sym, (0, 0))[0]
+                record_close(ctx, seat, t, filled, px, (px - t["entry"]) * 100 * filled, "flat" if force_close else "signal")
+        if seat in st["open"]:
+            log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "close not fully filled, retry"})
+            return
+    if changing:
+        st["retry"].pop(seat, None)
+    retry = st["retry"].get(seat) == sig["target"] and seat not in st["open"]
+    if not ((changing or retry) and sig["target"]) or force_close or ctx["dm"] > C.OPTIONS_LAST_ENTRY:
+        return
+    if st["trades_today"].get(seat, 0) >= cfg["max_trades_per_day"]:
+        return
+    sym = U.long_contract(C.SYMBOL, ctx["date"], ctx["price"], sig["target"], cfg["strike_offset"])
+    bid, ask = B.quotes([sym]).get(sym, (0, 0))
+    bank = ctx["seats"][seat]["bankroll"]
+    budget = cfg["risk_pct"] * bank
+    n = int(budget // (ask * 100)) if ask > 0 else 0
+    if n == 0:
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat,
+                          "detail": f"{sym} ask {ask}: budget ${budget:.0f} ({cfg['risk_pct']:.0%} of ${bank:.0f}) under 1 contract"})
+        return
+    px, filled = B.market(tc, sym, n, "buy", "lo", PositionIntent.BUY_TO_OPEN)
+    if not filled:
+        st["retry"][seat] = sig["target"]
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"{sym} buy unfilled, retry next check"})
+        return
+    st["retry"].pop(seat, None)
+    px = px or ask
+    st["open"][seat] = {"side": sig["target"], "symbols": sym, "qty": filled, "entry": px,
+                        "risked": px * 100 * filled, "time": ctx["stamp"]}
+    st["trades_today"][seat] = st["trades_today"].get(seat, 0) + 1
+
+
+def seat_credit_0dte(ctx, seat, cfg, sig, force_close=False):
+    st, tc = ctx["state"], ctx["tc"]
+    t = st["open"].get(seat)
+    changing = sig["target"] != sig["pos_before"]
+    if t and (changing or force_close):
+        short_sym, long_sym = t["symbols"].split("|")
+        if held_qty(ctx, short_sym) == 0:
+            q = B.quotes([short_sym, long_sym])
+            debit = max(sum(q[short_sym]) / 2 - sum(q[long_sym]) / 2, 0) if short_sym in q and long_sym in q else 0.0
+            record_close(ctx, seat, t, t["qty"], debit, (t["entry"] - debit) * 100 * t["qty"], "closed_by_broker")
+        else:
+            debit, filled = B.spread(tc, short_sym, long_sym, t["qty"], "cr", opening=False)
+            if filled:
+                if debit is None:
+                    q = B.quotes([short_sym, long_sym])
+                    debit = q[short_sym][1] - q[long_sym][0]
+                record_close(ctx, seat, t, filled, debit, (t["entry"] - debit) * 100 * filled, "flat" if force_close else "signal")
+        if seat in st["open"]:
+            log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "spread close not fully filled, retry"})
+            return
+    if changing:
+        st["retry"].pop(seat, None)
+    retry = st["retry"].get(seat) == sig["target"] and seat not in st["open"]
+    if not ((changing or retry) and sig["target"]) or force_close or ctx["dm"] > C.OPTIONS_LAST_ENTRY:
+        return
+    if st["trades_today"].get(seat, 0) >= cfg["max_trades_per_day"]:
+        return
+    short_sym, long_sym = U.credit_spread(C.SYMBOL, ctx["date"], ctx["price"], sig["target"],
+                                          cfg["short_offset"], cfg["width"])
+    q = B.quotes([short_sym, long_sym])
+    if short_sym not in q or long_sym not in q:
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"{short_sym} no quote"})
+        return
+    credit = q[short_sym][0] - q[long_sym][1]
+    if not (cfg["min_credit"] <= credit < cfg["width"]):
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"{short_sym} credit {credit:.2f} outside range"})
+        return
+    bank = ctx["seats"][seat]["bankroll"]
+    budget = cfg["risk_pct"] * bank
+    n = int(budget // ((cfg["width"] - credit) * 100))
+    if n == 0:
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"budget ${budget:.0f} under 1 spread"})
+        return
+    filled_credit, filled = B.spread(tc, short_sym, long_sym, n, "cr", opening=True)
+    if not filled:
+        st["retry"][seat] = sig["target"]
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"{short_sym} spread unfilled, retry next check"})
+        return
+    st["retry"].pop(seat, None)
+    c = filled_credit if filled_credit is not None else credit
+    st["open"][seat] = {"side": sig["target"], "symbols": f"{short_sym}|{long_sym}", "qty": filled, "entry": c,
+                        "risked": (cfg["width"] - c) * 100 * filled, "time": ctx["stamp"]}
+    st["trades_today"][seat] = st["trades_today"].get(seat, 0) + 1
+
+
+SEAT_FUNCS = {"mom_shares": seat_shares, "mom_long_0dte": seat_long_0dte, "mom_credit_0dte": seat_credit_0dte}
+
+
+def close_seats(ctx, seats_to_close, reason: str):
+    for seat in seats_to_close:
+        if seat in ctx["state"]["open"]:
+            cfg = seat_cfg(seat)
+            sig = ctx["sig"].get(cfg["vm"], {"target": 0, "pos_before": 0})
+            SEAT_FUNCS[seat](ctx, seat, cfg, sig, force_close=True)
+
+
+def sweep(ctx, reason: str, options_only: bool = False):
+    left = B.positions(ctx["tc"])
+    if options_only:
+        left = {s: q for s, q in left.items() if s != C.SYMBOL}
+    if not left:
+        return
+    for s in left:
+        try:
+            ctx["tc"].close_position(s)
+        except Exception as e:
+            log("skips.csv", {"time": ctx["stamp"], "seat": "sweep", "detail": f"{s}: {e}"})
+    log("orders.csv", {"time": ctx["stamp"], "action": f"sweep_{reason}", "detail": json.dumps(left)})
+
+
+# ---------------- main ----------------
+def main():
+    tc = B.trading()
+    clock = tc.get_clock()
+    if not clock.is_open:
+        print("market closed")
+        return
+    session_end = S.minute_index(clock.next_close.astimezone(ET))   # 390 normally, 210 on half days
+    flatten_m = session_end - 5
+    opt_flat_m = min(C.OPTIONS_FLAT_MINUTE, session_end - 30)
+
+    now, dm = wait_for_decision(datetime.now(ET), flatten_m)
+    if dm < 0:
+        print("not near a decision time")
+        return
+    today = now.date().isoformat()
+    state = read_json(STATE, {})
+    if state.get("date") != today:
+        state = {"date": today, "signal": {}, "open": {}, "halted": False, "done": [], "trades_today": {}, "retry": {}}
+    if dm != flatten_m and dm in state["done"]:
+        print(f"decision {dm} already processed")
+        return
+    seats = load_seats()
+    acct = tc.get_account()
+    equity, last_equity = float(acct.equity), float(acct.last_equity)
+    ctx = {"tc": tc, "state": state, "seats": seats, "today": today, "date": now.date(), "dm": dm,
+           "stamp": now.strftime("%Y-%m-%d %H:%M:%S"), "sig": {}, "positions": B.positions(tc),
+           "price": None, "mult": 1.0, "open": None}
+
+    try:
+        if dm == 30 and not state["open"] and ctx["positions"]:
+            sweep(ctx, "overnight_leftover")
+
+        if dm >= flatten_m:
+            close_seats(ctx, list(SEAT_FUNCS), "eod")
+            sweep(ctx, "eod")
+            if not (LOGS / "equity.csv").exists() or today not in (LOGS / "equity.csv").read_text():
+                acct = tc.get_account()
+                log("equity.csv", {"date": today, "equity": float(acct.equity),
+                                   "day_pnl": round(float(acct.equity) - last_equity, 2),
+                                   **{f"{k}_bankroll": v["bankroll"] for k, v in seats.items()}})
+            import report
+            report.write(LOGS, seats)
+            return
+
+        if state["halted"]:
+            return
+        if equity < last_equity * (1 - C.BUG_STOP_PCT / 100):
+            close_seats(ctx, list(SEAT_FUNCS), "breaker")
+            sweep(ctx, "breaker")
+            state["halted"] = True
+            log("orders.csv", {"time": ctx["stamp"], "action": "malfunction_breaker", "detail": f"equity {equity}"})
+            return
+
+        # Analyst
+        hist, intraday = today_bars(now)
+        bars = pd.concat([hist, intraday]).sort_index()
+        wide = S.day_matrix(bars)
+        daily = S.daily_table(bars).loc[wide.index]
+        mult = S.size_multiplier(daily, now.date())
+        price = float(intraday["close"].iloc[-1])
+        tp = (intraday["high"] + intraday["low"] + intraday["close"]) / 3
+        vwap = float((tp * intraday["volume"]).sum() / intraday["volume"].sum())
+        cfgs = {seat: seat_cfg(seat) for seat in SEAT_FUNCS if C.SEATS[seat]["enabled"]}
+        i = dm - 1
+        for vm in sorted({c["vm"] for c in cfgs.values()}):
+            bands = S.bands_for_day(wide, daily, now.date(), vm)
+            if bands is None or mult is None:
+                print("not enough history")
+                return
+            ub, lb, o = bands
+            before = state["signal"].get(str(vm), 0)
+            target = S.decide(price, ub[i], lb[i], vwap)
+            ctx["sig"][vm] = {"target": target, "pos_before": before}
+            ctx["open"] = o
+            log("decisions.csv", {"time": ctx["stamp"], "minute": dm, "vm": vm, "price": round(price, 2),
+                                  "ub": round(ub[i], 2), "lb": round(lb[i], 2), "vwap": round(vwap, 2),
+                                  "pos_before": before, "target": target, "leverage": round(mult, 2)})
+        ctx.update(price=price, mult=mult)
+
+        for seat, cfg in cfgs.items():
+            force = seat in OPTION_SEATS and dm >= opt_flat_m
+            SEAT_FUNCS[seat](ctx, seat, cfg, ctx["sig"][cfg["vm"]], force_close=force)
+        if dm >= opt_flat_m:
+            ctx["positions"] = B.positions(tc)
+            sweep(ctx, "options_1530", options_only=True)
+
+        for vm, s in ctx["sig"].items():
+            state["signal"][str(vm)] = s["target"]
+        state["done"].append(dm)
+        print(f"{ctx['stamp']} " + " | ".join(f"vm{vm}: {s['pos_before']}->{s['target']}" for vm, s in ctx["sig"].items())
+              + f" | open {list(state['open'])}")
+    finally:
+        write_json(STATE, state)
+        write_json(SEATS_FILE, seats)
+
+
+if __name__ == "__main__":
+    main()

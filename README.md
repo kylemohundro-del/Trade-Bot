@@ -1,0 +1,56 @@
+# SPY trade bot v1.1 (paper only)
+
+One signal family, three ways to trade it, each with its own compounding bankroll in an Alpaca paper account.
+
+## What changed from v1.0
+Flaws fixed:
+1. **Signal bug.** v1.0 re-entered on the band alone, which disabled the VWAP stop (the paper's Sharpe went from 0.61 to 1.24 with that stop). Now long only when price > band AND > VWAP, short only when < band AND < VWAP.
+2. **Duplicate trades in winter.** The 3:45 backup run lands at 2:45 PM in EST and re-ran the 2:30 decision. Each decision now runs once.
+3. **Unfilled orders were logged as trades.** Now unfilled orders are canceled, the ledger only records real fills, and missed entries retry at the next check.
+4. **Spread fill prices were never read.** Alpaca only returns leg fills when asked for nested orders. Fixed.
+5. **VWAP used IEX volume only** (a few % of the market). Now consolidated volume, with IEX for the last 15 minutes.
+6. **Cherry-pick risk.** v1.0 would have let us choose the best variant after seeing all the data. Now walk-forward: pick on the first half, prove on the second.
+7. **Alpaca 0DTE rules made explicit.** No new SPY 0DTE positions after 3:30 PM, auto-liquidation from 3:45 PM. Entries end at the 3:00 check, exits by the 3:30 check.
+
+Strategy changes:
+- No dollar cap. Each options seat compounds its own bankroll (starts at $1,000).
+- Bet size = Kelly fraction from the backtest x `KELLY_MULT` (default 1.0, full Kelly), capped at 50% per trade.
+- Options seats can run a stricter signal (VM 1.5). Long strikes tested 0 to $5 out of the money, spreads $0 to $2.
+- The backtest picks the variant and the bet size. A seat that fails on unseen data drops to 2% probe size.
+
+## The team
+| Role | File | Job |
+|---|---|---|
+| Analyst | `strategy.py` | Noise-band + VWAP momentum, checks 10:00 to 15:30 on the half hour |
+| Seat 1: Shares | `bot.py` | SPY shares, $25k fixed, vol-targeted up to 4x. Baseline. |
+| Seat 2: Long 0DTE | `bot.py` | Buys calls/puts on the signal. Variant + size from `results/live_params.json` |
+| Seat 3: Credit 0DTE | `bot.py` | Sells credit spreads with the signal. Variant + size from `results/live_params.json` |
+| Quant | `backtest.py`, `backtest_options.py`, `sizing.py` | 10-yr shares test, walk-forward options test, Kelly + Monte Carlo bet-size menu |
+| Risk | `config.py` | Aggression knob, 50% per-trade ceiling, bust tracking, -10% account malfunction breaker |
+| Scorekeeper | `report.py` | `logs/report.md`: bankrolls, busts, +100% days, -50% days, drawdown |
+
+## Setup
+1. alpaca.markets: open the Paper account, generate API keys.
+2. Public GitHub repo with these files. Settings > Secrets > Actions: `ALPACA_KEY`, `ALPACA_SECRET`.
+3. Actions > `backtest` > Run workflow. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
+4. `paper-trade` runs every market day and picks up `results/live_params.json` automatically.
+
+## The aggression knob (`config.KELLY_MULT`)
+| Setting | What it means |
+|---|---|
+| 0.5 | About 3/4 of max growth, much smaller drawdowns |
+| 1.0 (default) | Fastest long-run growth. Expect deep drawdowns (about even odds of halving at some point) |
+| 2.0 | Growth near zero. Big days and big losses cancel out |
+| above 2.0 | The bankroll shrinks toward zero even if the strategy wins on average |
+
+## Before real money
+- The pattern day trader rule is gone since June 4, 2026. Margin accounts still need $2,000 minimum equity.
+- Under $2,000 means a cash account: sale proceeds can't be reused until they settle the next business day.
+- Gate per seat: positive on the unseen half of the backtest, 40+ paper trades, profit factor 1.3+, no busts.
+
+## Known limits
+- Free Alpaca data: live option quotes are approximate ("indicative"). Paper option fills are approximate.
+- Option history starts Feb 2024: about 1.4 years to pick on, 1.4 years to test on.
+- Backtest fills on 1-minute option bar closes plus slippage.
+- Kelly estimated from a backtest is usually too high, because the edge estimate is noisy. The unseen-half test is the check on that.
+- GitHub's scheduler can run late or skip runs. A run up to 20 minutes late still acts on the missed check.

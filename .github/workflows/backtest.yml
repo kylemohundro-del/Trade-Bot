@@ -1,0 +1,45 @@
+name: backtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYS: ${{ secrets.ALPACA_KEY != '' && secrets.ALPACA_SECRET != '' }}
+    timeout-minutes: 240
+    steps:
+      - name: Check keys
+        run: |
+          if [ "$HAS_KEYS" != "true" ]; then echo "Alpaca keys not set yet (Settings > Secrets > Actions). Skipping."; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: env.HAS_KEYS == 'true'
+      - uses: actions/cache@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          path: data
+          key: spy-minutes-${{ github.run_id }}
+          restore-keys: spy-minutes-
+      - name: Backtest
+        if: env.HAS_KEYS == 'true'
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+        run: |
+          python backtest.py
+          python backtest_options.py
+      - name: Commit results
+        if: env.HAS_KEYS == 'true'
+        run: |
+          git config user.name "spy-bot"
+          git config user.email "spy-bot@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet && exit 0
+          git commit -m "backtest results $(date -u +%F)"
+          git pull --rebase && git push

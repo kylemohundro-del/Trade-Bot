@@ -1,0 +1,39 @@
+"""Bot v1.1 settings. Change numbers here, not in the code."""
+
+SYMBOL = "SPY"
+VM = 1.0                    # noise-band multiplier for the shares seat (paper's base case)
+BUG_STOP_PCT = 10.0         # account-level circuit breaker for malfunctions only (paper acct ~$100k)
+
+# Alpaca rules for 0DTE SPY: no new positions after 3:30 PM ET, auto-liquidation from 3:45 PM ET.
+OPTIONS_LAST_ENTRY = 330    # 15:00 check is the last options entry
+OPTIONS_FLAT_MINUTE = 360   # 15:30 check closes all options
+
+# Sizing. No dollar cap. Each options seat compounds its own bankroll.
+# "auto": True -> use results/live_params.json from the walk-forward backtest
+#   (variant + bet size picked on the first half of history, kept only if it held up on the second half).
+KELLY_MULT = 1.0            # THE AGGRESSION KNOB. 1.0 = full Kelly = fastest long-run growth.
+                            # 0.5 = half the growth, far smaller drawdowns. 2.0 = zero growth. Above 2.0 = shrinks to zero.
+MAX_RISK_PCT = 0.50         # hard ceiling on risk per trade, whatever the knob says
+PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data (keeps it collecting evidence)
+
+SEATS = {
+    # Seat 1: SPY shares, vol-targeted up to 4x. The validated baseline. Fixed $25k, no compounding.
+    "mom_shares": {"enabled": True, "capital": 25_000},
+
+    # Seat 2: buy 0DTE calls on a long signal, puts on a short signal.
+    "mom_long_0dte": {"enabled": True, "auto": True, "vm": 1.0, "strike_offset": 2,
+                      "risk_pct": 0.10, "bankroll": 1_000, "max_trades_per_day": 4},
+
+    # Seat 3: sell 0DTE credit spreads in the signal's direction.
+    "mom_credit_0dte": {"enabled": True, "auto": True, "vm": 1.0, "short_offset": 1, "width": 1,
+                        "risk_pct": 0.10, "bankroll": 1_000, "min_credit": 0.10, "max_trades_per_day": 4},
+}
+# risk_pct = share of the seat's CURRENT bankroll put at risk per trade
+#   (long: premium paid; credit spread: max loss). 0.25 = a full loss costs 25% of the bankroll.
+# bankroll: starting virtual bankroll per seat. $1,000 mirrors a real starting stake.
+# A seat that drops below 10% of its start is marked BUSTED, counted, and reset (paper only).
+
+OPTION_COSTS = {
+    "alpaca": {"fee": 0.05, "slip": 0.02},   # per contract fee, per share slippage, per leg, per side
+    "schwab": {"fee": 0.65, "slip": 0.03},   # stress case
+}
