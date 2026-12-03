@@ -1,44 +1,65 @@
 name: paper-trade
+# One long run per trading day. GitHub's scheduler often skips or delays cron jobs, so several
+# start times are listed: the first one that fires runs the day; any later ones wait in line
+# (concurrency below) and exit at once because the day is already done.
 on:
   schedule:
-    # UTC. Covers 9:25 ET to 16:00 ET in both EST and EDT; the script exits fast when not needed.
-    - cron: "25,55 13-20 * * 1-5"
-    - cron: "45 19,20 * * 1-5"   # backup run that guarantees the 15:55 ET flatten
+    - cron: "5,35 13 * * 1-5"      # 8:05 / 8:35 ET in winter, 9:05 / 9:35 in summer
+    - cron: "5,35 14 * * 1-5"      # 9:05 / 9:35 ET in winter, 10:05 / 10:35 in summer
+    - cron: "5 15,16,17 * * 1-5"   # late fallbacks: catches the rest of the day
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/run-paper.txt"]   # lets Claude start a run (it exits at once outside market hours)
 concurrency:
-  group: paper-trade
+  group: paper-day
   cancel-in-progress: false
 permissions:
   contents: write
+env:
+  HAS_KEYS: ${{ secrets.ALPACA_KEY != '' && secrets.ALPACA_SECRET != '' }}
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
 jobs:
-  run:
+  morning:
     runs-on: ubuntu-latest
-    env:
-      HAS_KEYS: ${{ secrets.ALPACA_KEY != '' && secrets.ALPACA_SECRET != '' }}
-    timeout-minutes: 25
+    timeout-minutes: 340
     steps:
-      - name: Check keys
-        run: |
-          if [ "$HAS_KEYS" != "true" ]; then echo "Alpaca keys not set yet (Settings > Secrets > Actions). Skipping."; fi
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
+        if: env.HAS_KEYS == 'true'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
         if: env.HAS_KEYS == 'true'
-      - name: Trade
-        if: env.HAS_KEYS == 'true'
-        env:
-          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
-          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
-        run: python bot.py
-      - name: Commit logs
+      - name: Trade 10:00 to 12:30
         if: env.HAS_KEYS == 'true'
         run: |
           git config user.name "spy-bot"
           git config user.email "spy-bot@users.noreply.github.com"
-          git add logs || true
-          git diff --cached --quiet && exit 0
-          git commit -m "logs $(date -u +%F_%H%M)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          python run_day.py --part morning
+  afternoon:
+    needs: morning
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main            # latest logs/state from the morning job
+      - uses: actions/setup-python@v5
+        if: env.HAS_KEYS == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: env.HAS_KEYS == 'true'
+      - name: Trade 13:00 to close
+        if: env.HAS_KEYS == 'true'
+        run: |
+          git config user.name "spy-bot"
+          git config user.email "spy-bot@users.noreply.github.com"
+          python run_day.py --part afternoon

@@ -1,0 +1,2 @@
+Edit this file to start a paper-trade run (exits at once outside market hours).
+run 1: plumbing test after switching to one run per day

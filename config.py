@@ -14,7 +14,8 @@ OPTIONS_FLAT_MINUTE = 360   # 15:30 check closes all options
 KELLY_MULT = 1.0            # THE AGGRESSION KNOB. 1.0 = full Kelly = fastest long-run growth.
                             # 0.5 = half the growth, far smaller drawdowns. 2.0 = zero growth. Above 2.0 = shrinks to zero.
 MAX_RISK_PCT = 0.50         # hard ceiling on risk per trade, whatever the knob says
-PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data (keeps it collecting evidence)
+PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data; never less than 1 contract,
+                            # so the seat keeps producing live evidence
 
 SEATS = {
     # Seat 1: SPY shares, vol-targeted up to 4x. The validated baseline. Fixed $25k, no compounding.

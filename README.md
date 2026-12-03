@@ -38,6 +38,10 @@ Strategy changes:
 4. Actions > `backtest` > Run workflow (or edit `.github/run-backtest.txt`). Works with only the Databento key:
    SPY minute prices then come from Databento's Nasdaq feed (May 2018 on) instead of Alpaca. Read `results/options_summary.md`: every variant, the pick, the unseen-half result, and the bet-size menu.
 5. `paper-trade` runs every market day and picks up `results/live_params.json` automatically.
+   One long run per day (`run_day.py`, split into a morning and an afternoon job) instead of a cron job
+   every 30 minutes, because GitHub's scheduler skips and delays crons. Several start times are listed;
+   the first that fires runs the day. Logs are pushed after every decision.
+   `check-alpaca` (edit `.github/run-check.txt`) verifies keys, account settings and data feeds.
 
 ## The aggression knob (`config.KELLY_MULT`)
 | Setting | What it means |

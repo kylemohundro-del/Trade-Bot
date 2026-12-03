@@ -209,6 +209,8 @@ def seat_long_0dte(ctx, seat, cfg, sig, force_close=False):
     bank = ctx["seats"][seat]["bankroll"]
     budget = cfg["risk_pct"] * bank
     n = int(budget // (ask * 100)) if ask > 0 else 0
+    if n == 0 and ask > 0 and cfg.get("oos_pass") is False:
+        n = 1  # probe mode: one contract so the failed seat keeps producing live evidence
     if n == 0:
         log("skips.csv", {"time": ctx["stamp"], "seat": seat,
                           "detail": f"{sym} ask {ask}: budget ${budget:.0f} ({cfg['risk_pct']:.0%} of ${bank:.0f}) under 1 contract"})
@@ -265,6 +267,8 @@ def seat_credit_0dte(ctx, seat, cfg, sig, force_close=False):
     bank = ctx["seats"][seat]["bankroll"]
     budget = cfg["risk_pct"] * bank
     n = int(budget // ((cfg["width"] - credit) * 100))
+    if n == 0 and cfg.get("oos_pass") is False:
+        n = 1  # probe mode: one spread so the failed seat keeps producing live evidence
     if n == 0:
         log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"budget ${budget:.0f} under 1 spread"})
         return
