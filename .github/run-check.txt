@@ -1,0 +1,2 @@
+Edit this file to run the Alpaca connection check.
+check 1: first connection check
