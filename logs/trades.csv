@@ -1,0 +1,2 @@
+date,seat,side,symbols,qty,entry_time,entry,exit_time,exit,pnl,risked,r,bankroll_after,reason
+2026-12-03,mom_qqq,1,QQQ,21,2026-12-03 11:30:15,673.43,2026-12-03 13:00:15,673.59,3.36,19992.09,0.0002,20003.36,signal
