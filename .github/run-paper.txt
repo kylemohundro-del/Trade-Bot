@@ -1,2 +1,3 @@
 Edit this file to start a paper-trade run (exits at once outside market hours).
 run 1: plumbing test after switching to one run per day
+2026-12-03 run 2: cron skipped all morning start times, started by hand 15:42 UTC
