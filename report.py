@@ -54,6 +54,11 @@ def write(logs: Path = Path(__file__).parent / "logs", seats: dict | None = None
         lines.append(f"| {seat} | ${b['bankroll']:,.0f} (${b['start']:,.0f}) | {b['busts']} | {b['trades']} | {b['win']:.0%} | "
                      f"{b['avg_r']:+.2f} | {b['pf']:.2f} | {b['up100']} | {b['down50']} | {b['best_day']:+.0%} | "
                      f"{b['worst_day']:+.0%} | {b['mdd']:.0%} | {b['weeks_up']:.0%} | {gate(b)} |")
+    audit = logs / "data_audit.csv"
+    if audit.exists():
+        a = pd.read_csv(audit)
+        lines += ["", f"**Data check:** {int(a['different'].sum())} of {len(a)} decisions so far would have gone the other way "
+                  "with full-market prices (the $99/month data). Near zero means the free data is good enough."]
     lines += ["", "r = profit / money at risk on that trade. Bankrolls compound; a bust resets the seat to its start (paper only).", "",
               "## Last 15 trades", "", tr.tail(15).to_markdown(index=False)]
     (logs / "report.md").write_text("\n".join(lines) + "\n")

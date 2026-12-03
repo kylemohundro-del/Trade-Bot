@@ -313,6 +313,52 @@ def sweep(ctx, reason: str, options_only: bool = False):
     log("orders.csv", {"time": ctx["stamp"], "action": f"sweep_{reason}", "detail": json.dumps(left)})
 
 
+# ---------------- data audit ----------------
+def audit_data(ctx, now: datetime):
+    """End of day: redo each of today's decisions with full-market (SIP) prices, which the free plan
+    releases 15 minutes late, and log any decision the free IEX prices got wrong. This is the evidence
+    for whether the $99/month real-time data plan would change anything."""
+    path = LOGS / "decisions.csv"
+    if not path.exists():
+        return
+    d = pd.read_csv(path)
+    d = d[d["time"].astype(str).str.startswith(ctx["today"])]
+    if d.empty or "symbol" not in d.columns:
+        return
+    today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    flips = 0
+    for sym, rows in d.groupby("symbol"):
+        hist = fetch_minutes(sym, today0 - timedelta(days=30), today0, feed="sip")
+        sip = fetch_minutes(sym, today0, now - timedelta(minutes=16), feed="sip")
+        if sip.empty:
+            continue
+        bars = pd.concat([hist, sip]).sort_index()
+        wide = S.day_matrix(bars)
+        daily = S.daily_table(bars).loc[wide.index]
+        end_m = [S.minute_index(t + timedelta(minutes=1)) for t in sip.index]
+        tpv = ((sip["high"] + sip["low"] + sip["close"]) / 3 * sip["volume"]).cumsum().values
+        cv = sip["volume"].cumsum().values
+        for r in rows.itertuples():
+            m = int(r.minute)
+            if m not in end_m:
+                continue
+            k = end_m.index(m)
+            bands = S.bands_for_day(wide, daily, now.date(), float(r.vm))
+            if bands is None:
+                continue
+            ub, lb, _ = bands
+            sip_px = float(sip["close"].iloc[k])
+            sip_vwap = float(tpv[k] / cv[k]) if cv[k] else sip_px
+            sip_target = S.decide(sip_px, ub[m - 1], lb[m - 1], sip_vwap)
+            flipped = int(sip_target != int(r.target))
+            flips += flipped
+            log("data_audit.csv", {"time": r.time, "symbol": sym, "minute": m, "free_price": r.price,
+                                   "full_market_price": round(sip_px, 2), "free_vwap": r.vwap,
+                                   "full_market_vwap": round(sip_vwap, 2), "bot_decision": int(r.target),
+                                   "full_market_decision": sip_target, "different": flipped})
+    print(f"data audit: {flips} of {len(d)} decisions differ with full-market data")
+
+
 # ---------------- main ----------------
 def main():
     tc = B.trading()
@@ -353,6 +399,10 @@ def main():
                 log("equity.csv", {"date": today, "equity": float(acct.equity),
                                    "day_pnl": round(float(acct.equity) - last_equity, 2),
                                    **{f"{k}_bankroll": v["bankroll"] for k, v in seats.items()}})
+            try:
+                audit_data(ctx, now)
+            except Exception as e:
+                log("errors.csv", {"time": ctx["stamp"], "minute": dm, "error": f"data audit: {type(e).__name__}: {str(e)[:200]}"})
             import report
             report.write(LOGS, seats)
             return
