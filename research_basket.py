@@ -100,7 +100,7 @@ def main():
             L.append(R.table_row(name, port_series[name]))
 
     L += ["", "## Levered to the first-half Kelly leverage, scored on the unseen half", "",
-          "| Portfolio | Leverage | CAGR since | Max DD since | Median week | Weeks >= +5% | Worst week |",
+          f"| Portfolio | Leverage | CAGR since | Max DD since | Median week | Weeks >= {R.TARGET_LABEL} | Worst week |",
           "|---|---|---|---|---|---|---|"]
     for name, p in port_series.items():
         a, b = R.split(p)
@@ -111,7 +111,7 @@ def main():
             s = R.stats(R.levered(b, lev))
             if s:
                 L.append(f"| {name} | {lev:.1f}x ({tag}) | {s['cagr']:.1%} | {s['mdd']:.0%} | "
-                         f"{s['median_week']:+.2%} | {s['weeks_5']:.0%} | {s['worst_week']:+.1%} |")
+                         f"{s['median_week']:+.2%} | {s['weeks_target']:.0%} | {s['worst_week']:+.1%} |")
 
     corr = pick.corr()
     avg_corr = (corr.values[np.triu_indices_from(corr.values, 1)]).mean()

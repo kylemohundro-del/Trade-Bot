@@ -19,8 +19,8 @@ Strategy changes:
 - The backtest picks the variant and the bet size. A seat that fails on unseen data drops to 2% probe size.
 
 ## Goal and the math behind it
-Target: +5% a week. Compounded, that is 12.6x a year. A strategy's best possible long-run growth, at the
-growth-optimal (Kelly) leverage, is Sharpe^2 / 2 per year, so +5% a week needs a Sharpe of about 2.25 run at
+Target: +7% a week. Compounded, that is 33.7x a year. A strategy's best possible long-run growth, at the
+growth-optimal (Kelly) leverage, is Sharpe^2 / 2 per year, so +7% a week needs a Sharpe of about 2.65 run at
 full Kelly leverage (often 10x or more). Every study reports "best-case weekly at Kelly" so we can see how far
 each edge is from the target. Two ways to raise Sharpe: a stronger edge, or more independent edges at once
 (N uncorrelated edges ~ sqrt(N) x the Sharpe). The research below goes after the second.

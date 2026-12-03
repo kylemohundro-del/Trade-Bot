@@ -265,7 +265,7 @@ def summarize(dates, picks_by_day, minutes_by_day):
          f"Paper's sample: {START} to {PAPER_END}. **Unseen: 2024 on.** {len(dates)} trading days. "
          "Risk 1% per trade, up to 20 trades a day, exposure capped at 4x.",
          "Biases that flatter results: only stocks listed today, all assumed shortable.", "",
-         "| Costs | Period | Sharpe | CAGR | Max DD | Median week | Weeks >= +5% | Trades/day |",
+         f"| Costs | Period | Sharpe | CAGR | Max DD | Median week | Weeks >= {R.TARGET_LABEL} | Trades/day |",
          "|---|---|---|---|---|---|---|---|"]
     out = {}
     for tier, slip in TIERS.items():
@@ -277,16 +277,16 @@ def summarize(dates, picks_by_day, minutes_by_day):
             if not s:
                 continue
             L.append(f"| {tier} | {label} | {s['sharpe']:.2f} | {s['cagr']:.1%} | {s['mdd']:.0%} | "
-                     f"{s['median_week']:+.2%} | {s['weeks_5']:.0%} | {sub['trades'].mean():.1f} |")
+                     f"{s['median_week']:+.2%} | {s['weeks_target']:.0%} | {sub['trades'].mean():.1f} |")
     real = out["realistic (+5 bps slippage per side)"]
     s_u = R.stats(real["ret"][pd.Index(real.index) > PAPER_END])
     L += ["", f"Realistic costs, unseen: {R.fmt(s_u)}", "", "## By year (realistic costs)", "",
-          "| Year | Return | Sharpe | Max DD | Weeks >= +5% |", "|---|---|---|---|---|"]
+          f"| Year | Return | Sharpe | Max DD | Weeks >= {R.TARGET_LABEL} |", "|---|---|---|---|---|"]
     yrs = pd.Series([d.year for d in real.index], index=real.index)
     for y in sorted(yrs.unique()):
         s = R.stats(real["ret"][yrs == y])
         if s:
-            L.append(f"| {y} | {s['total']:.1%} | {s['sharpe']:.2f} | {s['mdd']:.0%} | {s['weeks_5']:.0%} |")
+            L.append(f"| {y} | {s['total']:.1%} | {s['sharpe']:.2f} | {s['mdd']:.0%} | {s['weeks_target']:.0%} |")
     OUT.mkdir(exist_ok=True)
     pd.DataFrame({k: v["ret"] for k, v in out.items()}).to_csv(OUT / "orb_daily_returns.csv")
     (OUT / "orb_summary.md").write_text("\n".join(L) + "\n")
