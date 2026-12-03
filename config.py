@@ -18,15 +18,21 @@ PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data; never 
                             # so the seat keeps producing live evidence
 
 SEATS = {
-    # Seat 1: SPY shares, vol-targeted up to 4x. The validated baseline. Fixed $25k, no compounding.
-    "mom_shares": {"enabled": True, "capital": 25_000},
+    # Momentum on shares, vol-targeted up to 4x, $25k each (paper account $100k).
+    # The four ETFs whose momentum Sharpe was > 0.5 before May 2024 (research_basket.py, chosen on the
+    # first half only). As a portfolio they held a 1.06 Sharpe on the unseen period.
+    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 25_000},
+    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 25_000},
+    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 25_000},
+    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 25_000},
 
     # Seat 2: buy 0DTE calls on a long signal, puts on a short signal.
-    "mom_long_0dte": {"enabled": True, "auto": True, "vm": 1.0, "strike_offset": 2,
+    "mom_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "SPY", "auto": True, "vm": 1.0, "strike_offset": 2,
                       "risk_pct": 0.10, "bankroll": 1_000, "max_trades_per_day": 4},
 
     # Seat 3: sell 0DTE credit spreads in the signal's direction.
-    "mom_credit_0dte": {"enabled": True, "auto": True, "vm": 1.0, "short_offset": 1, "width": 1,
+    "mom_credit_0dte": {"enabled": True, "kind": "credit_0dte", "symbol": "SPY", "auto": True, "vm": 1.0,
+                        "short_offset": 1, "width": 1,
                         "risk_pct": 0.10, "bankroll": 1_000, "min_credit": 0.10, "max_trades_per_day": 4},
 }
 # risk_pct = share of the seat's CURRENT bankroll put at risk per trade

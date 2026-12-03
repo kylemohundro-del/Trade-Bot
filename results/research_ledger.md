@@ -10,5 +10,5 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 |---|---|---|---|---|---|
 | 1 | 2026-12-01 | SPY noise-band + VWAP momentum, shares (paper rules) | 1 (+2 cost checks, VM 1.5) | May 2024 on | FAIL: Sharpe 0.30, CAGR 3.5% (was 1.86 before) |
 | 2 | 2026-12-01 | Same signal via 0DTE long calls/puts and credit spreads | 32 (pick-half winner tested) | Nov 2024 on | FAIL: long $1,000 -> $9; spreads $1,000 -> $183 |
-| 3 | 2026-12-02 | Same momentum rules + last-30-min momentum on 12 ETFs, equal-risk portfolio | 24 sleeves, 4 portfolios | May 2024 on | running |
+| 3 | 2026-12-02 | Same momentum rules + last-30-min momentum on 12 ETFs, equal-risk portfolio | 24 sleeves, 4 portfolios | May 2024 on | Last-30-min: FAIL on all 12 (dead since 2024). Momentum: 4 ETFs passed the first-half filter (SPY, QQQ, XLK, SMH); as an equal-risk portfolio unseen Sharpe 1.06 -> PASS to paper. QQQ alone 1.46 -> 1.33. |
 | 4 | 2026-12-02 | 5-min ORB on top-20 Stocks in Play (paper rules) | 1 rule set x 3 cost tiers | 2024 on | running |
