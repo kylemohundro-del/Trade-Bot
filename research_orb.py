@@ -8,11 +8,13 @@ Rules as published (no tuning):
   Direction           first 5-min candle up -> long only, down -> short only, flat -> skip
   Entry               stop order at the 5-min high (long) or low (short)
   Stop loss           10% of the 14-day ATR from entry
-  Exit                stop, or the close
+  Exit                stop, or the 15:59 close
   Size                risk 1% of equity per trade, total exposure capped at 4x (each position <= 4x/20)
 
 The paper's sample is 2016-2023, so 2024 on is unseen. Three cost tiers, because replications report
-that fills at the open on stop orders are where this strategy loses its edge.
+that fills at the open on stop orders are where this strategy loses its edge. 1-minute bars also hide
+the order of prices inside the entry minute; with a stop only 10% of ATR away that assumption can decide
+the result, so three stop conventions are reported (STOP_MODES).
 
 Known biases (both make results look BETTER than reality): today's listed stocks only
 (delisted names are missing), and every stock is assumed shortable.
@@ -45,6 +47,12 @@ MIN_PRICE, MIN_ADV, MIN_ATR, MIN_RVOL = 5.0, 1_000_000, 0.50, 1.0
 COMMISSION = 0.0035
 TIERS = {"paper costs (commission only)": 0.0, "realistic (+5 bps slippage per side)": 0.0005,
          "harsh (+15 bps per side)": 0.0015}
+STOP_MODES = {
+    "path": "entry minute read as open-low-high-close if it closed in the trade's favor, else open-high-low-close",
+    "next": "stop active from the minute after entry, as event-driven backtesters do",
+    "worst": "any entry minute whose range reached the stop counts as stopped",
+}
+MAIN_MODE = "path"
 
 
 # ---------------------------------------------------------------- data
@@ -165,39 +173,51 @@ def minute_bars(p, day: date, symbols: set) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- simulation
-def trade(bars: pd.DataFrame, side: int, trigger: float, atr: float):
-    """bars: 1-min bars from 9:35, in time order. Returns (entry, exit) raw prices or None."""
+def trade(bars: pd.DataFrame, side: int, trigger: float, atr: float, mode: str = MAIN_MODE):
+    """bars: regular-session 1-min bars from 9:35, in time order.
+    Returns (entry, exit, stopped_in_entry_minute) in raw prices, or None if the trigger never traded."""
     hi, lo, op, cl = (bars[c].values for c in ("high", "low", "open", "close"))
     hit = np.nonzero(hi >= trigger)[0] if side > 0 else np.nonzero(lo <= trigger)[0]
     if not len(hit):
         return None
     k = hit[0]
-    entry = max(trigger, op[k]) if side > 0 else min(trigger, op[k])
+    gap = op[k] >= trigger if side > 0 else op[k] <= trigger       # minute opened through the trigger
+    entry = op[k] if gap else trigger
     stop = entry - side * STOP_ATR * atr
-    # Same bar: assume the worst (stopped out) if its range also reached the stop.
-    after = np.arange(k, len(cl))
-    breach = (lo[after] <= stop) if side > 0 else (hi[after] >= stop)
+    touched = lo[k] <= stop if side > 0 else hi[k] >= stop
+    if mode == "worst" or (mode == "path" and gap):
+        quick = touched                                  # the whole minute traded after the entry
+    elif mode == "path":
+        favorable = cl[k] > op[k] if side > 0 else cl[k] < op[k]
+        # favorable minute: its adverse extreme came before the entry, so only the close can sit past the stop
+        quick = (cl[k] <= stop if side > 0 else cl[k] >= stop) if favorable else touched
+    else:                                                # "next"
+        quick = False
+    if quick:
+        return entry, stop, True
+    rest = np.arange(k + 1, len(cl))
+    breach = (lo[rest] <= stop) if side > 0 else (hi[rest] >= stop)
     if breach.any():
-        j = after[np.argmax(breach)]
-        if j == k:
-            return entry, stop                                    # stopped in the entry bar
-        return entry, (min(stop, op[j]) if side > 0 else max(stop, op[j]))   # a gap through the stop fills at the open
-    return entry, cl[-1]
+        j = rest[np.argmax(breach)]
+        return entry, (min(stop, op[j]) if side > 0 else max(stop, op[j])), False   # a gap through the stop fills at the open
+    return entry, cl[-1], False
 
 
-def run(days, picks_by_day, minutes_by_day, slip: float, start_equity=100_000.0):
-    equity, rows, stats_t = start_equity, [], []
+def run(days, picks_by_day, minutes_by_day, slip: float, mode: str = MAIN_MODE, start_equity=100_000.0):
+    """Compounds one account through `days`. Returns daily returns and per-trade results in R
+    (multiples of the planned risk: shares x stop distance)."""
+    equity, rows, trades = start_equity, [], []
     for d in days:
         pnl, ntr = 0.0, 0
         cap = MAX_LEV * equity / TOP_N
-        for sym, side, trigger, atr in picks_by_day.get(d, []):
+        for sym, side, trigger, atr in (picks_by_day.get(d, []) if equity > 0 else []):
             b = minutes_by_day.get(d, {}).get(sym)
             if b is None or b.empty:
                 continue
-            res = trade(b, side, trigger, atr)
+            res = trade(b, side, trigger, atr, mode)
             if res is None:
                 continue
-            entry, exitp = res
+            entry, exitp, quick = res
             e = entry * (1 + side * slip)
             x = exitp * (1 - side * slip)
             shares = int(min(RISK * equity / (STOP_ATR * atr), cap / entry))
@@ -206,11 +226,11 @@ def run(days, picks_by_day, minutes_by_day, slip: float, start_equity=100_000.0)
             p = shares * side * (x - e) - 2 * COMMISSION * shares
             pnl += p
             ntr += 1
-            stats_t.append(p / (RISK * equity))
-        rows.append((d, pnl / equity, ntr))
+            trades.append((p / (shares * STOP_ATR * atr), quick))
+        rows.append((d, pnl / equity if equity > 0 else 0.0, ntr))
         equity += pnl
     daily = pd.DataFrame(rows, columns=["date", "ret", "trades"]).set_index("date")
-    return daily, np.array(stats_t)
+    return daily, pd.DataFrame(trades, columns=["r", "quick"])
 
 
 # ---------------------------------------------------------------- main
@@ -254,6 +274,7 @@ def prepare(p, end: date):
         picks_by_day[d] = picks
         mb = minute_bars(p, d, {s for s, *_ in picks})
         if len(mb):
+            mb = mb[mb["timestamp"].dt.hour < 16]       # regular session only: exits at the 15:59 close
             minutes_by_day[d] = {s: g.sort_values("timestamp") for s, g in mb.groupby("symbol")}
         if i % 100 == 0:
             print(f"minute bars {d} ({i}/{len(dates)})", flush=True)
@@ -261,34 +282,54 @@ def prepare(p, end: date):
 
 
 def summarize(dates, picks_by_day, minutes_by_day):
+    periods = {"2016-2023 (paper)": [d for d in dates if d <= PAPER_END],
+               "2024 on (unseen)": [d for d in dates if d > PAPER_END]}
+    real_tier, harsh_tier = list(TIERS)[1], list(TIERS)[2]
     L = ["# Study 2: 5-minute ORB on Stocks in Play", "",
          f"Paper's sample: {START} to {PAPER_END}. **Unseen: 2024 on.** {len(dates)} trading days. "
-         "Risk 1% per trade, up to 20 trades a day, exposure capped at 4x.",
-         "Biases that flatter results: only stocks listed today, all assumed shortable.", "",
+         "Risk 1% per trade, up to 20 trades a day, exposure capped at 4x. Each period starts fresh at $100,000.",
+         "Biases that flatter results: only stocks listed today, all assumed shortable.",
+         f"Main stop convention: {MAIN_MODE} ({STOP_MODES[MAIN_MODE]}).", "",
          f"| Costs | Period | Sharpe | CAGR | Max DD | Median week | Weeks >= {R.TARGET_LABEL} | Trades/day |",
          "|---|---|---|---|---|---|---|---|"]
     out = {}
     for tier, slip in TIERS.items():
-        daily, _ = run(dates, picks_by_day, minutes_by_day, slip)
-        out[tier] = daily
-        for label, sub in [("2016-2023 (paper)", daily[pd.Index(daily.index) <= PAPER_END]),
-                           ("2024 on (unseen)", daily[pd.Index(daily.index) > PAPER_END])]:
-            s = R.stats(sub["ret"])
-            if not s:
-                continue
-            L.append(f"| {tier} | {label} | {s['sharpe']:.2f} | {s['cagr']:.1%} | {s['mdd']:.0%} | "
-                     f"{s['median_week']:+.2%} | {s['weeks_target']:.0%} | {sub['trades'].mean():.1f} |")
-    real = out["realistic (+5 bps slippage per side)"]
-    s_u = R.stats(real["ret"][pd.Index(real.index) > PAPER_END])
-    L += ["", f"Realistic costs, unseen: {R.fmt(s_u)}", "", "## By year (realistic costs)", "",
+        for label, ds in periods.items():
+            daily, _ = run(ds, picks_by_day, minutes_by_day, slip)
+            out[(tier, label)] = daily
+            s = R.stats(daily["ret"])
+            if s:
+                L.append(f"| {tier} | {label} | {s['sharpe']:.2f} | {s['cagr']:.1%} | {s['mdd']:.0%} | "
+                         f"{s['median_week']:+.2%} | {s['weeks_target']:.0%} | {daily['trades'].mean():.1f} |")
+    s_u = R.stats(out[(real_tier, "2024 on (unseen)")]["ret"])
+    s_h = R.stats(out[(harsh_tier, "2024 on (unseen)")]["ret"])
+    passed = bool(s_u and s_h and s_u["sharpe"] >= 1.0 and s_h["sharpe"] > 0)
+    L += ["", f"Realistic costs, unseen: {R.fmt(s_u)}",
+          f"Gate (unseen Sharpe >= 1.0 at realistic costs, positive at harsh): **{'PASS' if passed else 'FAIL'}**", "",
+          "## Stop convention check (realistic costs)", "",
+          "1-minute bars cannot show whether the stop traded before or after the entry inside the entry minute.",
+          "With a stop only 10% of ATR away, that assumption can decide the result, so all three are shown.", ""]
+    L += [f"- {m}: {txt}" for m, txt in STOP_MODES.items()]
+    L += ["", "| Convention | Period | Sharpe | CAGR | Max DD | Trades/day | Win rate | Avg trade (R) | Stopped in entry minute |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for mode in STOP_MODES:
+        for label, ds in periods.items():
+            daily, tr = run(ds, picks_by_day, minutes_by_day, TIERS[real_tier], mode)
+            s = R.stats(daily["ret"])
+            if s and len(tr):
+                L.append(f"| {mode} | {label} | {s['sharpe']:.2f} | {s['cagr']:.1%} | {s['mdd']:.0%} | "
+                         f"{daily['trades'].mean():.1f} | {(tr['r'] > 0).mean():.0%} | {tr['r'].mean():+.3f} | "
+                         f"{tr['quick'].mean():.0%} |")
+    L += ["", "## By year (main convention, realistic costs)", "",
           f"| Year | Return | Sharpe | Max DD | Weeks >= {R.TARGET_LABEL} |", "|---|---|---|---|---|"]
+    real = pd.concat([out[(real_tier, lab)] for lab in periods])
     yrs = pd.Series([d.year for d in real.index], index=real.index)
     for y in sorted(yrs.unique()):
         s = R.stats(real["ret"][yrs == y])
         if s:
             L.append(f"| {y} | {s['total']:.1%} | {s['sharpe']:.2f} | {s['mdd']:.0%} | {s['weeks_target']:.0%} |")
     OUT.mkdir(exist_ok=True)
-    pd.DataFrame({k: v["ret"] for k, v in out.items()}).to_csv(OUT / "orb_daily_returns.csv")
+    pd.DataFrame({t: pd.concat([out[(t, lab)]["ret"] for lab in periods]) for t in TIERS}).to_csv(OUT / "orb_daily_returns.csv")
     (OUT / "orb_summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -347,12 +388,12 @@ class Synthetic:
 
 
 def main():
-    global CACHE, PAPER_END
+    global CACHE, PAPER_END, OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
     args = ap.parse_args()
     if args.synthetic:
-        CACHE = Path("/tmp/orb_test_cache")
+        CACHE, OUT = Path("/tmp/orb_test_cache"), Path("/tmp/orb_test_out")   # never touch results/
         PAPER_END = date(2023, 12, 31)
         p, end = Synthetic(), date(2024, 3, 29)
     else:
