@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03",
+  "signal": {
+    "QQQ|1.0": 0,
+    "SMH|1.0": 1,
+    "SPY|1.0": 0,
+    "XLK|1.0": 0
+  },
+  "open": {
+    "mom_smh": {
+      "side": 1,
+      "symbols": "SMH",
+      "qty": 14,
+      "entry": 463.811429,
+      "risked": 19628.23875876625,
+      "time": "2026-12-03 10:43:29"
+    }
+  },
+  "halted": false,
+  "done": [
+    60
+  ],
+  "trades_today": {},
+  "retry": {},
+  "rebuilt": true
+}
