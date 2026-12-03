@@ -18,6 +18,24 @@ Strategy changes:
 - Options seats can run a stricter signal (VM 1.5). Long strikes tested 0 to $5 out of the money, spreads $0 to $2.
 - The backtest picks the variant and the bet size. A seat that fails on unseen data drops to 2% probe size.
 
+## Goal and the math behind it
+Target: +5% a week. Compounded, that is 12.6x a year. A strategy's best possible long-run growth, at the
+growth-optimal (Kelly) leverage, is Sharpe^2 / 2 per year, so +5% a week needs a Sharpe of about 2.25 run at
+full Kelly leverage (often 10x or more). Every study reports "best-case weekly at Kelly" so we can see how far
+each edge is from the target. Two ways to raise Sharpe: a stronger edge, or more independent edges at once
+(N uncorrelated edges ~ sqrt(N) x the Sharpe). The research below goes after the second.
+
+## Research protocol
+1. Test published rules exactly as written first. No tuning.
+2. The unseen period (after the paper's data) is never used to choose anything.
+3. Every test is logged in `results/research_ledger.md`, pass or fail.
+4. Paper trading only for strategies with unseen Sharpe >= 1.0 at realistic costs.
+5. Real money only after 40+ paper days that track the backtest, at half-Kelly size.
+
+Studies: `research_basket.py` (same rules on 12 ETFs + last-30-minute momentum, equal-risk portfolio) and
+`research_orb.py` (5-minute opening range breakout on the 20 "Stocks in Play" each day).
+Run both by editing `.github/run-research.txt`. Results land in `results/`.
+
 ## The team
 | Role | File | Job |
 |---|---|---|

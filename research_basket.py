@@ -1,0 +1,131 @@
+"""
+Study 1: breadth. Same rules, no tuning, across 12 liquid ETFs.
+
+Sleeve A  noise-band + VWAP momentum (Zarattini/Aziz/Barbon 2024), exactly as the SPY bot trades it
+Sleeve B  last-half-hour momentum (Gao/Han/Li/Zhou 2018; Baltussen/Da/Lammers/Martens 2021):
+          sign of the return from yesterday's close to 15:30 -> hold that direction 15:30 to 16:00
+
+Why: a portfolio of N uncorrelated edges has roughly sqrt(N) times the Sharpe of one, and Sharpe is
+what sets the ceiling on weekly returns (see research_common). No parameter is tuned here, so the
+"before May 2024" vs "since" comparison stays honest.
+
+  python research_basket.py [--csv-dir DIR]     # DIR/<SYMBOL>.csv for offline tests
+Writes results/basket_summary.md
+"""
+from __future__ import annotations
+
+import argparse
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import research_common as R
+import signals
+from backtest import run_shares
+
+SYMBOLS = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "SMH", "EEM", "GLD", "TLT", "USO"]
+COST_PER_SHARE = 0.0045   # $/share/side, same as the SPY backtest
+SLEEVE_VOL = 0.10         # each sleeve scaled to 10%/yr using FIRST-half volatility only
+OUT = Path(__file__).parent / "results"
+
+
+def load(symbol: str, csv_dir: str | None) -> pd.DataFrame:
+    if csv_dir:
+        b = pd.read_csv(Path(csv_dir) / f"{symbol}.csv", index_col="timestamp")
+        b.index = pd.to_datetime(b.index, utc=True).tz_convert("America/New_York")
+        return b
+    from data import load_history
+    return load_history(symbol, 2016)
+
+
+def last_half_hour(wide: pd.DataFrame, daily: pd.DataFrame) -> pd.Series:
+    p360, p390 = wide[360], wide[390]
+    prev = daily["prev_close"].reindex(wide.index)
+    sig = np.sign(p360 / prev - 1)
+    ret = sig * (p390 / p360 - 1) - (sig != 0) * 2 * COST_PER_SHARE / p360
+    return ret.dropna()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv-dir")
+    args = ap.parse_args()
+
+    sleeves, notes = {}, []
+    for sym in SYMBOLS:
+        t0 = time.time()
+        try:
+            bars = load(sym, args.csv_dir)
+            sig, wide, daily = signals.simulate(bars, 1.0)
+            eq = run_shares(sig)
+            sleeves[f"{sym} momentum"] = eq["ret"]
+            sleeves[f"{sym} last-30min"] = last_half_hour(wide, daily)
+            print(f"{sym}: {len(eq)} days ({time.time() - t0:.0f}s)", flush=True)
+        except Exception as e:
+            notes.append(f"{sym}: skipped ({type(e).__name__}: {str(e)[:120]})")
+            print(notes[-1], flush=True)
+
+    df = pd.DataFrame(sleeves).sort_index()
+    df.index = pd.Index(df.index)
+    pick = df[df.index < R.UNSEEN_FROM]
+    # Scale every sleeve to the same risk using first-half volatility only (no peeking).
+    scale = SLEEVE_VOL / (pick.std() * np.sqrt(252))
+    scaled = df * scale
+
+    L = ["# Study 1: same rules across 12 ETFs", "",
+         f"Unseen period starts {R.UNSEEN_FROM}. Nothing was tuned. Costs ${COST_PER_SHARE}/share/side.", ""]
+    L += notes and ["Skipped: " + "; ".join(notes), ""] or []
+    L += ["## Every sleeve", ""] + R.TABLE_HEAD
+    for name in df.columns:
+        L.append(R.table_row(name, df[name].dropna()))
+
+    def portfolio(cols):
+        return scaled[cols].mean(axis=1, skipna=True).dropna()
+
+    all_cols = list(df.columns)
+    good_cols = [c for c in all_cols if R.stats(pick[c].dropna()).get("sharpe", 0) > 0.5]
+    mom_cols = [c for c in all_cols if c.endswith("momentum")]
+    lh_cols = [c for c in all_cols if c.endswith("last-30min")]
+    ports = {f"All {len(all_cols)} sleeves, equal risk": all_cols, "Momentum sleeves only": mom_cols,
+             "Last-30min sleeves only": lh_cols,
+             f"Sleeves with Sharpe > 0.5 before May 2024 ({len(good_cols)})": good_cols}
+
+    L += ["", "## Portfolios (unlevered, each sleeve at 10%/yr risk)", ""] + R.TABLE_HEAD
+    port_series = {}
+    for name, cols in ports.items():
+        if cols:
+            port_series[name] = portfolio(cols)
+            L.append(R.table_row(name, port_series[name]))
+
+    L += ["", "## Levered to the first-half Kelly leverage, scored on the unseen half", "",
+          "| Portfolio | Leverage | CAGR since | Max DD since | Median week | Weeks >= +5% | Worst week |",
+          "|---|---|---|---|---|---|---|"]
+    for name, p in port_series.items():
+        a, b = R.split(p)
+        k = R.kelly_leverage(a)
+        for lev, tag in [(k, "Kelly"), (min(k, 4.0), "capped 4x"), (k / 2, "half Kelly")]:
+            if lev <= 0:
+                continue
+            s = R.stats(R.levered(b, lev))
+            if s:
+                L.append(f"| {name} | {lev:.1f}x ({tag}) | {s['cagr']:.1%} | {s['mdd']:.0%} | "
+                         f"{s['median_week']:+.2%} | {s['weeks_5']:.0%} | {s['worst_week']:+.1%} |")
+
+    corr = pick.corr()
+    avg_corr = (corr.values[np.triu_indices_from(corr.values, 1)]).mean()
+    L += ["", f"Average correlation between sleeves (before May 2024): {avg_corr:.2f}. "
+          "Lower is better: it is what lets a portfolio's Sharpe beat its parts.", ""]
+    mc = [c for c in mom_cols]
+    if mc:
+        L += ["Momentum sleeve correlations (before May 2024):", "", pick[mc].corr().round(2).to_markdown(), ""]
+
+    OUT.mkdir(exist_ok=True)
+    df.to_csv(OUT / "basket_daily_returns.csv")
+    (OUT / "basket_summary.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()
