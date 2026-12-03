@@ -23,5 +23,6 @@
   ],
   "trades_today": {},
   "retry": {},
-  "rebuilt": true
+  "rebuilt": true,
+  "eod_done": true
 }
