@@ -18,13 +18,14 @@ PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data; never 
                             # so the seat keeps producing live evidence
 
 SEATS = {
-    # Momentum on shares, vol-targeted up to 4x, $25k each (paper account $100k).
+    # Momentum on shares, vol-targeted up to 4x, $20k each: at most $320k of the paper account's $400k
+    # buying power, so orders are never rejected for lack of buying power.
     # The four ETFs whose momentum Sharpe was > 0.5 before May 2024 (research_basket.py, chosen on the
     # first half only). As a portfolio they held a 1.06 Sharpe on the unseen period.
-    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 25_000},
-    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 25_000},
-    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 25_000},
-    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 25_000},
+    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 20_000},
+    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 20_000},
+    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 20_000},
+    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 20_000},
 
     # Seat 2: buy 0DTE calls on a long signal, puts on a short signal.
     "mom_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "SPY", "auto": True, "vm": 1.0, "strike_offset": 2,

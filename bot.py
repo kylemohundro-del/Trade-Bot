@@ -96,7 +96,7 @@ def wait_for_decision(now: datetime, flatten_m: int):
     if target_m > 360:
         return now, -1
     target = now.replace(hour=9, minute=30, second=0, microsecond=0) + timedelta(minutes=target_m)
-    wait = (target - now).total_seconds() + 8
+    wait = (target - now).total_seconds() + 15   # give the data feed time to publish the decision bar
     if wait > 6 * 60:
         return now, -1
     if wait > 0:
@@ -149,6 +149,79 @@ def record_close(ctx, seat: str, t: dict, qty: int, exit_px: float, pnl: float, 
 
 def held_qty(ctx, symbol: str) -> int:
     return abs(ctx["positions"].get(symbol, 0))
+
+
+# ---------------- reconciliation ----------------
+def reconcile(ctx):
+    """Make each shares seat's ledger match what the broker actually holds. Guards against a lost
+    state file (e.g. a failed git push between the morning and afternoon jobs) double-buying."""
+    held = B.position_details(ctx["tc"])
+    for seat, cfg in C.SEATS.items():
+        if not cfg.get("enabled") or cfg.get("kind", "shares") != "shares":
+            continue
+        sym = cfg["symbol"]
+        t = ctx["state"]["open"].get(seat)
+        ledger = (t["side"] * t["qty"]) if t else 0
+        qty, avg = held.get(sym, (0, 0.0))
+        if qty == ledger:
+            continue
+        log("reconcile.csv", {"time": ctx["stamp"], "seat": seat, "symbol": sym, "ledger_qty": ledger, "broker_qty": qty})
+        if qty == 0:
+            ctx["state"]["open"].pop(seat, None)
+        else:
+            ctx["state"]["open"][seat] = {"side": 1 if qty > 0 else -1, "symbols": sym, "qty": abs(qty), "entry": avg,
+                                          "risked": float(cfg["capital"]), "time": ctx["stamp"] + " (reconciled)"}
+    adopt_options(ctx, held)
+
+
+def adopt_options(ctx, held: dict):
+    """Option positions the ledger doesn't know (lost state file): a short leg plus a long leg of the same
+    expiry and type is the credit seat's spread; a lone long contract is the long seat's."""
+    st = ctx["state"]["open"]
+    known = set()
+    for seat in OPTION_SEATS:
+        if seat in st:
+            known.update(st[seat]["symbols"].split("|"))
+    unknown = {s: v for s, v in held.items() if len(s) > 6 and s[-8:].isdigit() and s not in known}
+    if not unknown:
+        return
+    shorts = [s for s, (q, _) in unknown.items() if q < 0]
+    for short in shorts:
+        longs = [s for s, (q, _) in unknown.items() if q > 0 and s[:-8] == short[:-8]]
+        if not longs or "mom_credit_0dte" in st:
+            continue
+        lng = longs[0]
+        qty = abs(unknown[short][0])
+        credit = unknown[short][1] - unknown[lng][1]
+        width = abs(int(short[-8:]) - int(lng[-8:])) / 1000
+        st["mom_credit_0dte"] = {"side": 1 if short[-9] == "P" else -1, "symbols": f"{short}|{lng}", "qty": qty,
+                                 "entry": credit, "risked": (width - credit) * 100 * qty, "time": ctx["stamp"] + " (adopted)"}
+        unknown.pop(short); unknown.pop(lng)
+        log("reconcile.csv", {"time": ctx["stamp"], "seat": "mom_credit_0dte", "symbol": f"{short}|{lng}", "ledger_qty": 0, "broker_qty": qty})
+    for sym, (q, avg) in list(unknown.items()):
+        if q > 0 and "mom_long_0dte" not in st:
+            st["mom_long_0dte"] = {"side": 1 if sym[-9] == "C" else -1, "symbols": sym, "qty": q, "entry": avg,
+                                   "risked": avg * 100 * q, "time": ctx["stamp"] + " (adopted)"}
+            log("reconcile.csv", {"time": ctx["stamp"], "seat": "mom_long_0dte", "symbol": sym, "ledger_qty": 0, "broker_qty": q})
+
+
+def rebuild_signals(state: dict, held: dict):
+    """After a lost state file mid-day, restart each signal from the side the shares seat is holding,
+    so seats don't read a fake 'new signal' and open duplicate trades."""
+    for seat, cfg in C.SEATS.items():
+        if cfg.get("enabled") and cfg.get("kind", "shares") == "shares":
+            q = held.get(cfg["symbol"], (0, 0.0))[0]
+            if q:
+                state["signal"][f"{cfg['symbol']}|{seat_cfg(seat)['vm']}"] = 1 if q > 0 else -1
+    for seat in OPTION_SEATS:
+        cfg = seat_cfg(seat)
+        key = f"{cfg['symbol']}|{cfg['vm']}"
+        if key not in state["signal"]:
+            # options seat on a band width no shares seat uses: infer from any held contract's type
+            for sym, (q, _) in held.items():
+                if len(sym) > 6 and sym[-8:].isdigit() and q:
+                    state["signal"][key] = (1 if sym[-9] == "C" else -1) * (1 if q > 0 else -1)
+                    break
 
 
 # ---------------- seats ----------------
@@ -378,6 +451,9 @@ def main():
     state = read_json(STATE, {})
     if state.get("date") != today:
         state = {"date": today, "signal": {}, "open": {}, "halted": False, "done": [], "trades_today": {}, "retry": {}}
+        if dm > 30:  # a new state file after the first decision means the old one was lost
+            rebuild_signals(state, B.position_details(tc))
+            state["rebuilt"] = True
     if dm != flatten_m and dm in state["done"]:
         print(f"decision {dm} already processed")
         return
@@ -390,10 +466,16 @@ def main():
     try:
         if dm == 30 and not state["open"] and ctx["positions"]:
             sweep(ctx, "overnight_leftover")
+            ctx["positions"] = B.positions(tc)
+        reconcile(ctx)
 
         if dm >= flatten_m:
             close_seats(ctx, list(SEAT_FUNCS), "eod")
             sweep(ctx, "eod")
+            if state.get("eod_done"):
+                print("end-of-day bookkeeping already done")
+                return
+            state["eod_done"] = True
             if not (LOGS / "equity.csv").exists() or today not in (LOGS / "equity.csv").read_text():
                 acct = tc.get_account()
                 log("equity.csv", {"date": today, "equity": float(acct.equity),

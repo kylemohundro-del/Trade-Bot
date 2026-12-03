@@ -81,5 +81,17 @@ def quotes(symbols: list[str]) -> dict:
     return {s: (float(v.bid_price or 0), float(v.ask_price or 0)) for s, v in q.items()}
 
 
+def _signed_qty(p) -> int:
+    q = abs(float(p.qty))
+    side = str(getattr(p.side, "value", p.side)).lower()
+    return int(-q if side == "short" else q)
+
+
 def positions(tc) -> dict:
-    return {p.symbol: int(float(p.qty)) for p in tc.get_all_positions()}
+    """symbol -> signed quantity (negative = short)."""
+    return {p.symbol: _signed_qty(p) for p in tc.get_all_positions()}
+
+
+def position_details(tc) -> dict:
+    """symbol -> (signed quantity, average entry price)."""
+    return {p.symbol: (_signed_qty(p), float(p.avg_entry_price or 0)) for p in tc.get_all_positions()}

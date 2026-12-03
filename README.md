@@ -36,16 +36,42 @@ Studies: `research_basket.py` (same rules on 12 ETFs + last-30-minute momentum, 
 `research_orb.py` (5-minute opening range breakout on the 20 "Stocks in Play" each day).
 Run both by editing `.github/run-research.txt`. Results land in `results/`.
 
+## Paper test plan (decided before any paper results)
+- Runs 40 trading days, to early February 2027. No rule changes mid-test; fixes for bugs only.
+- What 40 days CAN prove: the bot does what the backtest says. Checked every Saturday by `tracking.py`
+  (`results/tracking.md`) and every day by the data audit on the scoreboard. Pass: daily correlation with the
+  backtest of 0.8 or better per seat, no more than 2 missed days, data audit differences under 5% of decisions.
+- What 40 days CANNOT prove: that the edge is real. A Sharpe ratio measured over 40 days is uncertain by about
+  plus or minus 2.5, so one good or bad stretch means little. The edge case rests on the backtest's unseen period
+  plus however long paper trading continues.
+
+## Before real money (checklist)
+1. Account size decides the vehicle. The pattern day trader rule ended June 4, 2026, but margin accounts still
+   need $2,000. Under that: cash account, no shorting, no margin, and sale proceeds settle the next business day.
+2. Small-account route: run the QQQ signal through TQQQ (long signals) and SQQQ (short signals) for 3x without
+   margin. Needs its own backtest first (queued below).
+3. Size: start at half the paper size. Scale up only after 3 months of live results that track the backtest.
+4. Kill switch: stop and review if live drawdown passes the backtest's worst drawdown.
+5. Taxes: gains are short-term (taxed like income), and rebuying the same ETF within 30 days of a loss
+   triggers wash-sale rules. Keep the broker's 1099-B and ask a CPA.
+
+## Research queue (each one goes in the ledger, pass or fail)
+1. Stocks-in-Play ORB (running). If it passes: live module plus real-time data ($99/month Alpaca, or Schwab's API).
+2. TQQQ/SQQQ wrapper for the QQQ signal (the small-account route).
+3. Overnight hold (close to next open) as a sleeve that never overlaps the intraday trades.
+
 ## The team
 | Role | File | Job |
 |---|---|---|
 | Analyst | `strategy.py` | Noise-band + VWAP momentum, checks 10:00 to 15:30 on the half hour |
-| Seats 1-4: Shares | `bot.py` | Momentum on SPY, QQQ, XLK, SMH, $25k each, vol-targeted up to 4x. Chosen by Study 1 on first-half data only; unseen Sharpe 1.06 as a group. |
+| Seats 1-4: Shares | `bot.py` | Momentum on SPY, QQQ, XLK, SMH, $20k each, vol-targeted up to 4x. Chosen by Study 1 on first-half data only; unseen Sharpe 1.06 as a group. |
 | Seat 2: Long 0DTE | `bot.py` | Buys calls/puts on the signal. Variant + size from `results/live_params.json` |
 | Seat 3: Credit 0DTE | `bot.py` | Sells credit spreads with the signal. Variant + size from `results/live_params.json` |
 | Quant | `backtest.py`, `backtest_options.py`, `sizing.py` | 10-yr shares test, walk-forward options test, Kelly + Monte Carlo bet-size menu |
 | Risk | `config.py` | Aggression knob, 50% per-trade ceiling, bust tracking, -10% account malfunction breaker |
-| Scorekeeper | `report.py` | `logs/report.md`: bankrolls, busts, +100% days, -50% days, drawdown |
+| Scorekeeper | `report.py` | `logs/report.md`: bankrolls, busts, +100% days, -50% days, drawdown, data audit |
+| Auditor | `tracking.py` | Saturdays: re-runs the backtest on the paper days and compares, seat by seat |
+| Safety net | `bot.py` | Reconciles the ledger with the broker every run; recovers from a lost state file without duplicate trades |
 
 ## Setup
 1. alpaca.markets: open the Paper account, generate API keys.
