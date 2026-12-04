@@ -1,37 +1,69 @@
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/common/rest.py", line 201, in _one_request
-    response.raise_for_status()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py", line 1167, in raise_for_status
-    raise HTTPError(http_error_msg, response=self)
-requests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?start=2026-10-19T00%3A00%3A00%2B00%3A00&end=2026-12-04T00%3A00%3A00%2B00%3A00&timeframe=1Min&adjustment=raw&feed=sip&symbols=SPY&limit=10000
+# Paper vs backtest tracking
 
-During handling of the above exception, another exception occurred:
+Each row re-runs the backtest on the days the bot ran. Good tracking: correlation near 1, small gap per day, no missed days.
 
-Traceback (most recent call last):
-  File "/home/runner/work/Trade-Bot/Trade-Bot/tracking.py", line 112, in <module>
-    main()
-  File "/home/runner/work/Trade-Bot/Trade-Bot/tracking.py", line 65, in main
-    bars = load_bars(cfg["symbol"], (first - timedelta(days=45)).to_pydatetime(),
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Trade-Bot/Trade-Bot/tracking.py", line 35, in load_bars
-    return fetch_minutes(sym, start, end, feed="sip")
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Trade-Bot/Trade-Bot/data.py", line 38, in fetch_minutes
-    df = _client().get_stock_bars(req).df
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/data/historical/stock.py", line 87, in get_stock_bars
-    raw_bars = self._get_marketdata(
-               ^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/common/rest.py", line 396, in _get_marketdata
-    response = self.get(path=path, data=params)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/common/rest.py", line 228, in get
-    return self._request("GET", path, data, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/common/rest.py", line 131, in _request
-    return self._one_request(method, url, opts, retry)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alpaca/common/rest.py", line 210, in _one_request
-    raise APIError(error, http_error)
-alpaca.common.exceptions.APIError: {"message":"subscription does not permit querying recent SIP data"}
+Dollar figures are daily returns times the seat's capital.
 
+| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days |
+|---|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 1 | 0 | 0 | +0 | nan | 0 | 0 |
+| mom_qqq (QQQ) | 1 | 3 | 20 | -16 | nan | 0 | 0 |
+| mom_xlk (XLK) | 1 | 7 | 19 | -11 | nan | 0 | 0 |
+| mom_smh (SMH) | 1 | 45 | 68 | -23 | nan | 0 | 0 |
+
+Biggest daily gaps:
+
+- mom_qqq 2026-12-03: paper +3.36 vs backtest +19.57
+- mom_xlk 2026-12-03: paper +7.06 vs backtest +18.51
+- mom_smh 2026-12-03: paper +44.78 vs backtest +67.88
+
+## Decisions on 2026-12-03: bot / backtest
+
+Bot values come from free real-time data at the moment it ran (a late run shows its clock time); backtest values come from full-market minute bars at the scheduled time.
+
+| Time | ETF | Price | Upper band | Lower band | VWAP | Target | Leverage |
+|---|---|---|---|---|---|---|---|
+| 10:43 | SPY | 735.70 / 736.25 | 741.96 / 741.96 | 729.98 / 729.98 | 735.17 / 734.96 | +0 / +0 | 1.05 / 1.05 |
+| 11:00 | SPY | 736.78 / 736.80 | 742.60 / 742.60 | 729.35 / 729.35 | 735.31 / 735.33 | +0 / +0 | 1.05 / 1.05 |
+| 11:30 | SPY | 738.54 / 738.53 | 742.90 / 742.90 | 729.05 / 729.05 | 736.04 / 736.13 | +0 / +0 | 1.05 / 1.05 |
+| 12:00 | SPY | 739.08 / 739.13 | 743.38 / 743.38 | 728.58 / 728.58 | 736.55 / 736.52 | +0 / +0 | 1.05 / 1.05 |
+| 12:30 | SPY | 739.55 / 739.59 | 743.61 / 743.61 | 728.35 / 728.35 | 736.81 / 736.90 | +0 / +0 | 1.05 / 1.05 |
+| 13:00 | SPY | 739.63 / 739.63 | 744.87 / 744.87 | 727.09 / 727.09 | 737.18 / 737.14 | +0 / +0 | 1.05 / 1.05 |
+| 13:30 | SPY | 738.38 / 738.43 | 744.94 / 744.94 | 727.02 / 727.02 | 737.43 / 737.43 | +0 / +0 | 1.05 / 1.05 |
+| 14:00 | SPY | 737.93 / 737.94 | 744.74 / 744.74 | 727.22 / 727.22 | 737.49 / 737.49 | +0 / +0 | 1.05 / 1.05 |
+| 14:30 | SPY | 737.78 / 737.78 | 745.69 / 745.69 | 726.28 / 726.28 | 737.53 / 737.53 | +0 / +0 | 1.05 / 1.05 |
+| 15:00 | SPY | 737.51 / 737.51 | 745.69 / 745.69 | 726.28 / 726.28 | 737.55 / 737.55 | +0 / +0 | 1.05 / 1.05 |
+| 15:30 | SPY | 738.51 / 738.43 | 745.96 / 745.96 | 726.01 / 726.01 | 737.61 / 737.60 | +0 / +0 | 1.05 / 1.05 |
+| 10:43 | QQQ | 668.87 / 669.14 | 671.00 / 671.00 | 658.79 / 658.79 | 667.32 / 666.96 | +0 / +0 | 0.71 / 0.71 |
+| 11:00 | QQQ | 671.19 / 671.08 | 672.29 / 672.29 | 657.51 / 657.51 | 667.84 / 667.71 | +0 / +0 | 0.71 / 0.71 |
+| 11:30 | QQQ | 672.80 / 672.76 | 672.51 / 672.51 | 657.29 / 657.29 | 669.04 / 668.93 | +1 / +1 | 0.71 / 0.71 |
+| 12:00 | QQQ | 673.42 / 673.41 | 673.14 / 673.14 | 656.66 / 656.66 | 669.68 / 669.59 | +1 / +1 | 0.71 / 0.71 |
+| 12:30 | QQQ | 673.51 / 673.54 | 672.49 / 672.49 | 657.31 / 657.31 | 669.93 / 669.94 | +1 / +1 | 0.71 / 0.71 |
+| 13:00 | QQQ | 673.73 / 673.72 | 674.02 / 674.02 | 655.78 / 655.78 | 670.31 / 670.28 | +0 / +0 | 0.71 / 0.71 |
+| 13:30 | QQQ | 671.68 / 671.70 | 674.13 / 674.13 | 655.67 / 655.67 | 670.51 / 670.48 | +0 / +0 | 0.71 / 0.71 |
+| 14:00 | QQQ | 670.51 / 670.46 | 674.28 / 674.28 | 655.53 / 655.53 | 670.53 / 670.52 | +0 / +0 | 0.71 / 0.71 |
+| 14:30 | QQQ | 670.18 / 670.13 | 674.97 / 674.97 | 654.83 / 654.83 | 670.54 / 670.55 | +0 / +0 | 0.71 / 0.71 |
+| 15:00 | QQQ | 670.14 / 670.14 | 675.52 / 675.52 | 654.29 / 654.29 | 670.55 / 670.55 | +0 / +0 | 0.71 / 0.71 |
+| 15:30 | QQQ | 671.74 / 671.72 | 675.91 / 675.91 | 653.90 / 653.90 | 670.62 / 670.63 | +0 / +0 | 0.71 / 0.71 |
+| 10:43 | XLK | 165.65 / 165.74 | 165.95 / 165.95 | 162.32 / 162.32 | 165.21 / 165.07 | +0 / +0 | 0.54 / 0.54 |
+| 11:00 | XLK | 166.63 / 166.62 | 166.36 / 166.36 | 161.92 / 161.92 | 165.28 / 165.27 | +1 / +1 | 0.54 / 0.54 |
+| 11:30 | XLK | 167.28 / 167.27 | 166.51 / 166.51 | 161.76 / 161.76 | 165.71 / 165.71 | +1 / +1 | 0.54 / 0.54 |
+| 12:00 | XLK | 167.65 / 167.66 | 166.62 / 166.62 | 161.65 / 161.65 | 166.00 / 166.22 | +1 / +1 | 0.54 / 0.54 |
+| 12:30 | XLK | 167.75 / 167.77 | 166.39 / 166.39 | 161.88 / 161.88 | 166.38 / 166.43 | +1 / +1 | 0.54 / 0.54 |
+| 13:00 | XLK | 167.80 / 167.78 | 166.84 / 166.84 | 161.43 / 161.43 | 166.61 / 166.60 | +1 / +1 | 0.54 / 0.54 |
+| 13:30 | XLK | 166.91 / 166.90 | 166.88 / 166.88 | 161.39 / 161.39 | 166.65 / 166.66 | +1 / +1 | 0.54 / 0.54 |
+| 14:00 | XLK | 166.57 / 166.57 | 166.85 / 166.85 | 161.42 / 161.42 | 166.67 / 166.67 | +0 / +0 | 0.54 / 0.54 |
+| 14:30 | XLK | 166.58 / 166.51 | 167.08 / 167.08 | 161.19 / 161.19 | 166.67 / 166.67 | +0 / +0 | 0.54 / 0.54 |
+| 15:00 | XLK | 166.52 / 166.51 | 167.24 / 167.24 | 161.03 / 161.03 | 166.67 / 166.67 | +0 / +0 | 0.54 / 0.54 |
+| 15:30 | XLK | 166.93 / 166.91 | 167.32 / 167.32 | 160.95 / 160.95 | 166.69 / 166.69 | +0 / +0 | 0.54 / 0.54 |
+| 10:43 | SMH | 463.24 / 463.58 | 462.85 / 462.85 | 447.20 / 447.20 | 460.74 / 460.47 | +1 / +1 | 0.33 / 0.33 |
+| 11:00 | SMH | 468.85 / 468.70 | 464.54 / 464.54 | 445.51 / 445.51 | 461.71 / 461.80 | +1 / +1 | 0.33 / 0.33 |
+| 11:30 | SMH | 469.80 / 469.75 | 465.06 / 465.06 | 444.99 / 444.99 | 464.18 / 464.17 | +1 / +1 | 0.33 / 0.33 |
+| 12:00 | SMH | 470.60 / 470.61 | 465.71 / 465.71 | 444.34 / 444.34 | 464.94 / 465.14 | +1 / +1 | 0.33 / 0.33 |
+| 12:30 | SMH | 469.55 / 469.53 | 464.32 / 464.32 | 445.73 / 445.73 | 465.72 / 465.80 | +1 / +1 | 0.33 / 0.33 |
+| 13:00 | SMH | 470.05 / 470.01 | 466.01 / 466.01 | 444.04 / 444.04 | 466.30 / 466.50 | +1 / +1 | 0.33 / 0.33 |
+| 13:30 | SMH | 466.33 / 466.35 | 465.89 / 465.89 | 444.16 / 444.16 | 466.65 / 466.66 | +0 / +0 | 0.33 / 0.33 |
+| 14:00 | SMH | 464.83 / 464.75 | 465.77 / 465.77 | 444.28 / 444.28 | 466.58 / 466.55 | +0 / +0 | 0.33 / 0.33 |
+| 14:30 | SMH | 464.90 / 464.86 | 466.55 / 466.55 | 443.50 / 443.50 | 466.50 / 466.50 | +0 / +0 | 0.33 / 0.33 |
+| 15:00 | SMH | 464.81 / 464.73 | 467.29 / 467.29 | 442.76 / 442.76 | 466.46 / 466.43 | +0 / +0 | 0.33 / 0.33 |
+| 15:30 | SMH | 467.25 / 467.25 | 467.46 / 467.46 | 442.59 / 442.59 | 466.47 / 466.49 | +0 / +0 | 0.33 / 0.33 |
