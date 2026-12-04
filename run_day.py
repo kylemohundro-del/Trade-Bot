@@ -45,6 +45,11 @@ def main():
     if not clock.is_open and clock.next_open.astimezone(ET).date() != now.date():
         print("not a trading day (or already closed)")
         return
+    if now.hour < 9:
+        # GitHub sometimes delivers scheduled starts hours early (Dec 4: 3:16 AM). A run that early hits
+        # the 6-hour job limit before the close, so exit and leave the day to a start at 9:00 or later.
+        print("too early: a run started now would time out before the close; exiting")
+        return
     session_end = S.minute_index(clock.next_close.astimezone(ET))   # 390, or 210 on half days
     flatten_m = session_end - 5
     minutes = [m for m in range(30, 361, 30) if m < flatten_m - 16] + [flatten_m]
