@@ -508,7 +508,7 @@ def main():
                 bars = pd.concat([hist, intraday]).sort_index()
                 wide = S.day_matrix(bars)
                 daily = S.daily_table(bars).loc[wide.index]
-                mult = S.size_multiplier(daily, now.date())
+                mult = S.size_multiplier(daily, now.date(), S.TARGET_VOL * C.SIZE_MULT)
                 price = float(intraday["close"].iloc[-1])
                 tp = (intraday["high"] + intraday["low"] + intraday["close"]) / 3
                 vwap = float((tp * intraday["volume"]).sum() / intraday["volume"].sum())

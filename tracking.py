@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 import config as C
+import strategy as S
 import signals
 from backtest import run_shares
 
@@ -69,6 +70,9 @@ def main():
             bars = load_bars(cfg["symbol"], (first - timedelta(days=45)).to_pydatetime(),
                              (last + timedelta(days=1)).to_pydatetime(), args.csv)
             sig, _, _ = signals.simulate(bars, cfg.get("vm", C.VM))
+            # Same size the bot used each day: the paper's size before SIZE_MULT_FROM, SIZE_MULT x after (cap unchanged).
+            k = np.where(sig["date"].astype(str) >= C.SIZE_MULT_FROM, C.SIZE_MULT, 1.0)
+            sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * k)
             bt = run_shares(sig, start_equity=float(cfg["capital"]))
             bt.index = [str(d) for d in bt.index]
             days = [d for d in bt.index if d in run_days]

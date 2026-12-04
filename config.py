@@ -2,6 +2,12 @@
 
 SYMBOL = "SPY"
 VM = 1.0                    # noise-band multiplier for the shares seat (paper's base case)
+# Size of the shares seats, as a multiple of the paper's 2% daily volatility target. Per-seat cap stays 4x.
+# 3.0 since 2026-12-04: about a third of the backtest's growth-optimal (Kelly) multiple of 8.6x, and still
+# below Kelly if the real edge is only half the backtest's. Backtest since May 2024 at 3x: about 38% a year,
+# worst drawdown about -36%, worst day about -8.5% of the seats' capital (less in calm markets, where the cap binds).
+SIZE_MULT = 3.0
+SIZE_MULT_FROM = "2026-12-04"   # first trading day at this size (tracking uses 1.0 before it)
 BUG_STOP_PCT = 10.0         # account-level circuit breaker for malfunctions only (paper acct ~$100k)
 
 # Alpaca rules for 0DTE SPY: no new positions after 3:30 PM ET, auto-liquidation from 3:45 PM ET.

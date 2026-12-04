@@ -96,8 +96,9 @@ def bands_for_day(
     return ub, lb, o
 
 
-def size_multiplier(daily: pd.DataFrame, date) -> float | None:
-    """min(MAX_LEV, TARGET_VOL / 14-day realized daily vol), using days before `date`."""
+def size_multiplier(daily: pd.DataFrame, date, target_vol: float | None = None) -> float | None:
+    """min(MAX_LEV, target_vol / 14-day realized daily vol), using days before `date`.
+    target_vol defaults to the paper's TARGET_VOL; the live bot passes TARGET_VOL * config.SIZE_MULT."""
     dates = list(daily.index)
     i = dates.index(date)
     if i < LOOKBACK + 1:
@@ -106,7 +107,7 @@ def size_multiplier(daily: pd.DataFrame, date) -> float | None:
     vol = rets.std(ddof=1)
     if not np.isfinite(vol) or vol <= 0:
         return None
-    return min(MAX_LEV, TARGET_VOL / vol)
+    return min(MAX_LEV, (TARGET_VOL if target_vol is None else target_vol) / vol)
 
 
 def decide(price: float, ub: float, lb: float, vwap: float) -> int:
