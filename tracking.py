@@ -32,7 +32,11 @@ def load_bars(sym: str, start, end, csv: str | None) -> pd.DataFrame:
         b.index = pd.to_datetime(b.index, utc=True).tz_convert("America/New_York")
         return b
     from data import fetch_minutes
-    return fetch_minutes(sym, start, end, feed="sip")
+    # The free plan serves full-market (SIP) bars only once they are 15+ minutes old.
+    et = "America/New_York"
+    start = pd.Timestamp(start).tz_localize(et)
+    end = min(pd.Timestamp(end).tz_localize(et), pd.Timestamp.now(tz=et) - pd.Timedelta(minutes=16))
+    return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="sip")
 
 
 def main():

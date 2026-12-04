@@ -1,2 +1,3 @@
 Edit this file to run the paper-vs-backtest tracking check.
 2026-12-04 day-1 check: decision-by-decision bot vs backtest
+2026-12-04 rerun: cap SIP end at 16 minutes ago
