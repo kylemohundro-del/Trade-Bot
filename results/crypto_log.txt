@@ -1,12 +1,9 @@
-ETH-USD minutes 2026-05: 7800 bars
-ETH-USD minutes 2026-06: 8190 bars
-ETH-USD minutes 2026-07: 8580 bars
-ETH-USD minutes 2026-08: 8190 bars
-ETH-USD minutes 2026-09: 8190 bars
-ETH-USD minutes 2026-10: 8580 bars
-ETH-USD minutes 2026-11: 7800 bars
+BTC-USD: 92113 hourly candles from 2016-06-01 00:00:00+00:00 (5s)
+BTC-USD minutes 2026-12: 780 bars
+BTC-USD: 874380 US-hours minute bars (3s)
+ETH-USD: 92113 hourly candles from 2016-06-01 00:00:00+00:00 (5s)
 ETH-USD minutes 2026-12: 780 bars
-ETH-USD: 874380 US-hours minute bars (648s)
+ETH-USD: 874380 US-hours minute bars (3s)
 # Study 5: outside tech (Bitcoin and Ether)
 
 Unseen period starts 2024-05-01. Nothing was tuned. Trend rule: hold the share of 7, 14, 28-day trailing returns that are positive, decided at 16:00 ET. US-hours momentum: the bot's own rules on crypto, 9:30-16:00 ET. Data: Coinbase.
