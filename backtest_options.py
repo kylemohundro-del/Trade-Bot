@@ -1,8 +1,10 @@
 """
-Seats 2 and 3: 0DTE option variants on real SPY option prices (Alpaca, Feb 2024 on), walk-forward.
+Seats 2 and 3: 0DTE option variants on real option prices, walk-forward. SPY by default.
 
-  python backtest_options.py        # needs ALPACA_KEY / ALPACA_SECRET
+  python backtest_options.py                 # SPY; needs ALPACA_KEY / ALPACA_SECRET (+ DATABENTO_KEY)
+  python backtest_options.py --symbol QQQ    # QQQ (daily expirations also began Nov 14, 2022)
 Writes results/options_summary.md, results/options_trades.csv, results/live_params.json
+(other symbols: results/options_<sym>_summary.md, options_<sym>_trades.csv, live_params_<sym>.json)
 
 Walk-forward: every variant is scored on the FIRST half of the data only. The best one per seat
 is then run, with the bet size picked on the first half, on the SECOND half it has never seen.
@@ -32,7 +34,8 @@ from backtest import load_bars
 
 OUT = Path(__file__).parent / "results"
 ALPACA_START = pd.Timestamp("2024-02-01").date()     # Alpaca option history begins Feb 2024
-DATABENTO_START = pd.Timestamp("2022-11-14").date()  # SPY got 0DTE expirations every weekday from Nov 14, 2022
+DATABENTO_START = pd.Timestamp("2022-11-14").date()  # SPY and QQQ got expirations every weekday from Nov 14, 2022
+SYMBOL = C.SYMBOL                                    # set by --symbol
 STALE_MIN = 10
 LAST_ENTRY, FLAT = 330, 360
 VMS = [1.0, 1.5]
@@ -100,9 +103,9 @@ def needed_symbols(day_sigs: dict, date) -> set:
         for r in ds.itertuples():
             if r.target != 0 and r.target != r.pos_before and r.m <= LAST_ENTRY:
                 for off in LONG_OFFSETS:
-                    syms.add(U.long_contract(C.SYMBOL, date, r.price, r.target, off))
+                    syms.add(U.long_contract(SYMBOL, date, r.price, r.target, off))
                 for so, w in CREDIT_SET:
-                    syms.update(U.credit_spread(C.SYMBOL, date, r.price, r.target, so, w))
+                    syms.update(U.credit_spread(SYMBOL, date, r.price, r.target, so, w))
     return syms
 
 
@@ -137,13 +140,13 @@ def simulate_day(day_sig, date, prices, closes, seat, p, cost, min_credit=0.10):
                 close(m, "signal")
             if row.target != 0 and m <= LAST_ENTRY:
                 if seat == "long":
-                    sym = U.long_contract(C.SYMBOL, date, row.price, row.target, p["strike_offset"])
+                    sym = U.long_contract(SYMBOL, date, row.price, row.target, p["strike_offset"])
                     _, ask, _ = quote(prices, sym, m, cost)
                     if ask:
                         open_t = {"sym": sym, "side": row.target, "entry_m": m, "entry": ask,
                                   "outlay": ask * 100 + fee}
                 else:
-                    s_sym, l_sym = U.credit_spread(C.SYMBOL, date, row.price, row.target, p["short_offset"], p["width"])
+                    s_sym, l_sym = U.credit_spread(SYMBOL, date, row.price, row.target, p["short_offset"], p["width"])
                     bid_s, _, _ = quote(prices, s_sym, m, cost)
                     _, ask_l, _ = quote(prices, l_sym, m, cost)
                     if bid_s is not None and ask_l:
@@ -173,12 +176,17 @@ def growth_per_year(g_trade: float, n_trades: int, n_days: int) -> float:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv")
+    ap.add_argument("--symbol", default=C.SYMBOL)
     args = ap.parse_args()
+    global SYMBOL
+    SYMBOL = args.symbol.upper()
+    tag = "" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}"
+    seat_root = "mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}"
 
     use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
     start = DATABENTO_START if use_db else ALPACA_START
     source = "Databento OPRA minute quotes (fills at bid/ask)" if use_db else "Alpaca option trade bars (fills at last trade +/- slippage)"
-    bars = load_bars(args.csv, start.year - 1 if start.month <= 2 else start.year)
+    bars = load_bars(args.csv, start.year - 1 if start.month <= 2 else start.year, SYMBOL)
     OPTIONS_START = start
     sigs, wide = {}, None
     for vm in VMS:
@@ -203,10 +211,10 @@ def main():
         OUT.mkdir(exist_ok=True)
         msg = (f"Databento option quotes needed: {plan_days} days, estimated ${est:.2f} "
                f"(budget ${dbn.budget:.0f}; new accounts get $125 free).")
-        (OUT / "databento_estimate.md").write_text(msg + "\n")
+        (OUT / f"databento_estimate{tag}.md").write_text(msg + "\n")
         print(msg, flush=True)
         if est > dbn.budget:
-            (OUT / "options_summary.md").write_text(f"# Options backtest not run\n\n{msg}\nRaise the repo variable "
+            (OUT / f"options{tag}_summary.md").write_text(f"# Options backtest not run\n\n{msg}\nRaise the repo variable "
                                                     "DATABENTO_BUDGET or shorten the date range.\n")
             raise SystemExit(msg)
     else:
@@ -236,14 +244,14 @@ def main():
 
     tr = pd.DataFrame(rows)
     OUT.mkdir(exist_ok=True)
-    tr.to_csv(OUT / "options_trades.csv", index=False)
+    tr.to_csv(OUT / f"options{tag}_trades.csv", index=False)
 
     split = days[len(days) // 2]
     sel_days, test_days = [d for d in days if d < split], [d for d in days if d >= split]
     base = tr[tr["cost"] == "alpaca"]
 
-    L = ["# Seats 2 and 3: 0DTE options walk-forward", "", f"Source: {source}." + (f" {stopped}" if stopped else ""), "",
-         f"Real SPY 0DTE prices {days[0]} to {days[-1]}. **Pick half:** {sel_days[0]} to {sel_days[-1]}. "
+    L = [f"# {SYMBOL} 0DTE options walk-forward", "", f"Source: {source}." + (f" {stopped}" if stopped else ""), "",
+         f"Real {SYMBOL} 0DTE prices {days[0]} to {days[-1]}. **Pick half:** {sel_days[0]} to {sel_days[-1]}. "
          f"**Test half (unseen):** {test_days[0]} to {test_days[-1]}.", "",
          "r = profit / money at risk per trade. Kelly = growth-maximizing % of bankroll to risk per trade.", "",
          "## Every variant (Alpaca costs)", "",
@@ -264,7 +272,7 @@ def main():
 
     params = {"generated": datetime.utcnow().isoformat(timespec="seconds") + "Z",
               "pick_half": [str(sel_days[0]), str(sel_days[-1])], "test_half": [str(test_days[0]), str(test_days[-1])]}
-    for seat, live_name in [("long", "mom_long_0dte"), ("credit", "mom_credit_0dte")]:
+    for seat, live_name in [("long", f"{seat_root}_long_0dte"), ("credit", f"{seat_root}_credit_0dte")]:
         cands = [s for s in scored if s[1] == seat and s[4] >= MIN_TRADES and s[5] > 0]
         L += ["", f"## Seat {live_name}", ""]
         if not cands:
@@ -293,8 +301,8 @@ def main():
             L.append("")
             L.append(f"**Failed on unseen data.** Live seat drops to probe size ({C.PROBE_RISK_PCT:.0%}).")
 
-    (OUT / "live_params.json").write_text(json.dumps(params, indent=2))
-    (OUT / "options_summary.md").write_text("\n".join(L) + "\n")
+    (OUT / f"live_params{tag}.json").write_text(json.dumps(params, indent=2))
+    (OUT / f"options{tag}_summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

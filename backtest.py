@@ -23,13 +23,13 @@ PUBLISHED_THROUGH = pd.Timestamp("2024-04-30").date()  # after this = true out-o
 OUT = Path(__file__).parent / "results"
 
 
-def load_bars(csv: str | None, start_year: int) -> pd.DataFrame:
+def load_bars(csv: str | None, start_year: int, symbol: str | None = None) -> pd.DataFrame:
     if csv:
         bars = pd.read_csv(csv, index_col="timestamp")
         bars.index = pd.to_datetime(bars.index, utc=True).tz_convert("America/New_York")
         return bars
     from data import load_history
-    return load_history(C.SYMBOL, start_year)
+    return load_history(symbol or C.SYMBOL, start_year)
 
 
 def run_shares(sig: pd.DataFrame, cost_mult: float = 1.0, start_equity: float = 100_000.0) -> pd.DataFrame:
