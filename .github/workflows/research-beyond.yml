@@ -1,0 +1,31 @@
+name: research-beyond
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/run-beyond.txt"]   # editing this file starts Study 6
+permissions:
+  contents: write
+concurrency:
+  group: research-beyond
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  beyond:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Study 6 - volatility, cross-asset trend, overnight
+        run: python research_beyond.py 2>&1 | tee beyond_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "study 6" results/beyond_summary.md results/beyond_daily_returns.csv beyond_log.txt
