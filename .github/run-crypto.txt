@@ -1,0 +1,2 @@
+Edit this file to run the crypto study (research_crypto.py).
+2026-12-04 run 1: BTC and ETH, daily trend + US-hours momentum
