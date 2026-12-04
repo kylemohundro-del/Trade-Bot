@@ -1,0 +1,45 @@
+downloading QQQ 2022 (Alpaca SIP) ...
+downloading QQQ 2023 (Alpaca SIP) ...
+downloading QQQ 2024 (Alpaca SIP) ...
+downloading QQQ 2025 (Alpaca SIP) ...
+downloading QQQ 2026 (Alpaca SIP) ...
+Databento option quotes needed: 576 days, estimated $0.38 (budget $100; new accounts get $125 free).
+2023-01-27 (50/1018)
+2023-04-11 (100/1018)
+2023-06-22 (150/1018)
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240202C00429000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240216P00429000.
+  df = self.client.timeseries.get_range(**req).to_df()
+2024-04-09 (350/1018)
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request contained one or more days which have reduced quality: 2024-06-03 (degraded). See: https://databento.com/docs/api-reference-historical/metadata/metadata-get-dataset-condition
+  df = self.client.timeseries.get_range(**req).to_df()
+2024-06-20 (400/1018)
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240705C00501000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request contained one or more days which have reduced quality: 2024-07-25 (degraded). See: https://databento.com/docs/api-reference-historical/metadata/metadata-get-dataset-condition
+  df = self.client.timeseries.get_range(**req).to_df()
+2025-04-08 (600/1018)
+2025-06-20 (650/1018)
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request contained one or more days which have reduced quality: 2025-10-22 (degraded). See: https://databento.com/docs/api-reference-historical/metadata/metadata-get-dataset-condition
+  df = self.client.timeseries.get_range(**req).to_df()
+2026-01-26 (800/1018)
+Traceback (most recent call last):
+  File "/home/runner/work/Trade-Bot/Trade-Bot/backtest_options.py", line 310, in <module>
+    main()
+  File "/home/runner/work/Trade-Bot/Trade-Bot/backtest_options.py", line 230, in main
+    prices = option_prices(loader(sorted(syms), date))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py", line 70, in day
+    df = self.client.timeseries.get_range(**req).to_df()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/databento/historical/api/timeseries.py", line 127, in get_range
+    return self._stream(
+           ^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/databento/common/http.py", line 134, in _stream
+    check_http_error(response)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/databento/common/http.py", line 249, in check_http_error
+    raise BentoClientError(
+databento.common.error.BentoClientError: 403 license_not_found_unauthorized
+A live data license is required to access OPRA.PILLAR data after 2026-12-04T14:30:00.000000000Z.
+documentation: https://databento.com/docs
