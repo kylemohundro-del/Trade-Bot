@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "signal": {
     "QQQ|1.0": 0,
     "SMH|1.0": 0,
@@ -9,20 +9,8 @@
   "open": {},
   "halted": false,
   "done": [
-    60,
-    90,
-    120,
-    150,
-    180,
-    210,
-    240,
-    270,
-    300,
-    330,
-    360
+    30
   ],
   "trades_today": {},
-  "retry": {},
-  "rebuilt": true,
-  "eod_done": true
+  "retry": {}
 }
