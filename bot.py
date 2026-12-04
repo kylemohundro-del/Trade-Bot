@@ -31,8 +31,11 @@ ROOT = Path(__file__).parent
 LOGS = ROOT / "logs"
 STATE = LOGS / "state.json"
 SEATS_FILE = LOGS / "seats.json"
-PARAMS = ROOT / "results" / "live_params.json"
-OPTION_SEATS = ("mom_long_0dte", "mom_credit_0dte")
+PARAMS_DIR = ROOT / "results"          # live_params.json (SPY) plus live_params_<sym>.json per underlying
+OPTION_KINDS = ("long_0dte", "credit_0dte")
+OPTION_SEATS = tuple(s for s, c in C.SEATS.items() if c.get("kind") in OPTION_KINDS)
+# credit seats first: when adopting lost positions, a spread's long leg must not be taken for a lone long
+OPTION_SEATS = tuple(sorted(OPTION_SEATS, key=lambda s: C.SEATS[s]["kind"] != "credit_0dte"))
 
 
 # ---------------- files ----------------
@@ -59,10 +62,26 @@ def write_json(path: Path, obj):
     path.write_text(json.dumps(obj, indent=2))
 
 
+def option_root(sym: str) -> str:
+    """OCC symbol -> underlying: ROOT + YYMMDD + C/P + 8-digit strike."""
+    return sym[:-15]
+
+
+def is_option(sym: str) -> bool:
+    return len(sym) > 15 and sym[-8:].isdigit()
+
+
+def all_params() -> dict:
+    p = {}
+    for f in sorted(PARAMS_DIR.glob("live_params*.json")):
+        p.update(read_json(f, {}))
+    return p
+
+
 def seat_cfg(seat: str) -> dict:
     cfg = dict(C.SEATS[seat])
     if cfg.get("auto"):
-        p = read_json(PARAMS, {}).get(seat)
+        p = all_params().get(seat)
         if p:
             cfg.update({k: v for k, v in p.items() if k in ("vm", "strike_offset", "short_offset", "width", "risk_pct")})
             if p.get("oos_pass") and p.get("kelly_pick_half"):
@@ -175,34 +194,43 @@ def reconcile(ctx):
 
 
 def adopt_options(ctx, held: dict):
-    """Option positions the ledger doesn't know (lost state file): a short leg plus a long leg of the same
-    expiry and type is the credit seat's spread; a lone long contract is the long seat's."""
+    """Option positions the ledger doesn't know (lost state file), matched to seats by underlying:
+    a short leg plus a long leg of the same expiry and type is that underlying's credit seat's spread;
+    a lone long contract is its long seat's."""
     st = ctx["state"]["open"]
     known = set()
     for seat in OPTION_SEATS:
         if seat in st:
             known.update(st[seat]["symbols"].split("|"))
-    unknown = {s: v for s, v in held.items() if len(s) > 6 and s[-8:].isdigit() and s not in known}
-    if not unknown:
-        return
-    shorts = [s for s, (q, _) in unknown.items() if q < 0]
-    for short in shorts:
-        longs = [s for s, (q, _) in unknown.items() if q > 0 and s[:-8] == short[:-8]]
-        if not longs or "mom_credit_0dte" in st:
+    unknown = {s: v for s, v in held.items() if is_option(s) and s not in known}
+    for seat in OPTION_SEATS:               # credit seats come first
+        if not unknown or seat in st:
             continue
-        lng = longs[0]
-        qty = abs(unknown[short][0])
-        credit = unknown[short][1] - unknown[lng][1]
-        width = abs(int(short[-8:]) - int(lng[-8:])) / 1000
-        st["mom_credit_0dte"] = {"side": 1 if short[-9] == "P" else -1, "symbols": f"{short}|{lng}", "qty": qty,
-                                 "entry": credit, "risked": (width - credit) * 100 * qty, "time": ctx["stamp"] + " (adopted)"}
-        unknown.pop(short); unknown.pop(lng)
-        log("reconcile.csv", {"time": ctx["stamp"], "seat": "mom_credit_0dte", "symbol": f"{short}|{lng}", "ledger_qty": 0, "broker_qty": qty})
-    for sym, (q, avg) in list(unknown.items()):
-        if q > 0 and "mom_long_0dte" not in st:
-            st["mom_long_0dte"] = {"side": 1 if sym[-9] == "C" else -1, "symbols": sym, "qty": q, "entry": avg,
-                                   "risked": avg * 100 * q, "time": ctx["stamp"] + " (adopted)"}
-            log("reconcile.csv", {"time": ctx["stamp"], "seat": "mom_long_0dte", "symbol": sym, "ledger_qty": 0, "broker_qty": q})
+        cfg = C.SEATS[seat]
+        mine = {s: v for s, v in unknown.items() if option_root(s) == cfg.get("symbol", C.SYMBOL)}
+        if cfg["kind"] == "credit_0dte":
+            for short in [s for s, (q, _) in mine.items() if q < 0]:
+                longs = [s for s, (q, _) in mine.items() if q > 0 and s[:-8] == short[:-8]]
+                if not longs:
+                    continue
+                lng = longs[0]
+                qty = abs(mine[short][0])
+                credit = mine[short][1] - mine[lng][1]
+                width = abs(int(short[-8:]) - int(lng[-8:])) / 1000
+                st[seat] = {"side": 1 if short[-9] == "P" else -1, "symbols": f"{short}|{lng}", "qty": qty,
+                            "entry": credit, "risked": (width - credit) * 100 * qty, "time": ctx["stamp"] + " (adopted)"}
+                unknown.pop(short)
+                unknown.pop(lng)
+                log("reconcile.csv", {"time": ctx["stamp"], "seat": seat, "symbol": f"{short}|{lng}", "ledger_qty": 0, "broker_qty": qty})
+                break
+        else:
+            for sym, (q, avg) in mine.items():
+                if q > 0:
+                    st[seat] = {"side": 1 if sym[-9] == "C" else -1, "symbols": sym, "qty": q, "entry": avg,
+                                "risked": avg * 100 * q, "time": ctx["stamp"] + " (adopted)"}
+                    unknown.pop(sym)
+                    log("reconcile.csv", {"time": ctx["stamp"], "seat": seat, "symbol": sym, "ledger_qty": 0, "broker_qty": q})
+                    break
 
 
 def rebuild_signals(state: dict, held: dict):
@@ -219,7 +247,7 @@ def rebuild_signals(state: dict, held: dict):
         if key not in state["signal"]:
             # options seat on a band width no shares seat uses: infer from any held contract's type
             for sym, (q, _) in held.items():
-                if len(sym) > 6 and sym[-8:].isdigit() and q:
+                if is_option(sym) and q and option_root(sym) == cfg["symbol"]:
                     state["signal"][key] = (1 if sym[-9] == "C" else -1) * (1 if q > 0 else -1)
                     break
 
