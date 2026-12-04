@@ -42,35 +42,37 @@ def main():
     args = ap.parse_args()
 
     path = Path(args.logs) / "trades.csv"
+    dec_path = Path(args.logs) / "decisions.csv"
+    tr = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["date", "seat", "pnl"])
+    dec = pd.read_csv(dec_path) if dec_path.exists() else pd.DataFrame(columns=["time", "minute", "symbol"])
+    tr["date"] = tr["date"].astype(str)
+    run_days = sorted({str(x)[:10] for x in dec["time"]} | set(tr["date"]))   # every day the bot ran
     L = ["# Paper vs backtest tracking", ""]
-    if not path.exists():
-        L.append("No paper trades yet.")
+    if not run_days:
+        L.append("No paper trading days yet.")
     else:
-        tr = pd.read_csv(path)
-        L += ["Each row re-runs the backtest on the days the bot traded. Good tracking: correlation near 1, "
+        L += ["Each row re-runs the backtest on the days the bot ran. Good tracking: correlation near 1, "
               "small gap per day, no missed days.", "",
               "Dollar figures are daily returns times the seat's capital.", "",
               "| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days |",
               "|---|---|---|---|---|---|---|---|"]
-        details = []
+        details, checks = [], []
+        first, last = pd.Timestamp(run_days[0]), pd.Timestamp(run_days[-1])
         for seat, cfg in C.SEATS.items():
             if not cfg.get("enabled") or cfg.get("kind", "shares") != "shares":
                 continue
             t = tr[tr["seat"] == seat]
-            if t.empty:
-                continue
-            first, last = pd.Timestamp(t["date"].min()), pd.Timestamp(t["date"].max())
             bars = load_bars(cfg["symbol"], (first - timedelta(days=45)).to_pydatetime(),
                              (last + timedelta(days=1)).to_pydatetime(), args.csv)
             sig, _, _ = signals.simulate(bars, cfg.get("vm", C.VM))
             bt = run_shares(sig, start_equity=float(cfg["capital"]))
             bt.index = [str(d) for d in bt.index]
-            days = [d for d in bt.index if first.strftime("%Y-%m-%d") <= d <= last.strftime("%Y-%m-%d")]
+            days = [d for d in bt.index if d in run_days]
             if not days:
                 continue
             cap = float(cfg["capital"])
             # Compare daily returns on the seat's capital, so backtest compounding can't distort the scale.
-            paper = t.groupby("date")["pnl"].sum().reindex(days, fill_value=0.0) / cap * cap
+            paper = t.groupby("date")["pnl"].sum().reindex(days, fill_value=0.0)
             back = bt["ret"].reindex(days, fill_value=0.0) * cap
             gap = paper - back
             corr = np.corrcoef(paper, back)[0, 1] if len(days) > 2 and paper.std() > 0 and back.std() > 0 else np.nan
@@ -81,9 +83,26 @@ def main():
             worst = gap.abs().sort_values(ascending=False).head(3)
             for d in worst.index:
                 if abs(gap[d]) > 0:
-                    details.append(f"- {seat} {d}: paper {paper[d]:+,.0f} vs backtest {back[d]:+,.0f}")
+                    details.append(f"- {seat} {d}: paper {paper[d]:+,.2f} vs backtest {back[d]:+,.2f}")
+            # Decision by decision on the latest day: did the bot see what the backtest sees?
+            dd = dec[(dec["time"].astype(str).str[:10] == run_days[-1]) & (dec["symbol"] == cfg["symbol"])]
+            s = sig[sig["date"].astype(str) == run_days[-1]].set_index("m")
+            for r in dd.itertuples():
+                if r.minute not in s.index:
+                    continue
+                b = s.loc[r.minute]
+                flag = " **differs**" if int(r.target) != int(b["target"]) else ""
+                checks.append(f"| {str(r.time)[11:16]} | {cfg['symbol']} | {r.price:.2f} / {b['price']:.2f} | "
+                              f"{r.ub:.2f} / {b['ub']:.2f} | {r.lb:.2f} / {b['lb']:.2f} | {r.vwap:.2f} / {b['vwap']:.2f} | "
+                              f"{int(r.target):+d} / {int(b['target']):+d}{flag} | {r.leverage:.2f} / {b['mult']:.2f} |")
         if details:
             L += ["", "Biggest daily gaps:", ""] + details
+        if checks:
+            L += ["", f"## Decisions on {run_days[-1]}: bot / backtest", "",
+                  "Bot values come from free real-time data at the moment it ran (a late run shows its clock time); "
+                  "backtest values come from full-market minute bars at the scheduled time.", "",
+                  "| Time | ETF | Price | Upper band | Lower band | VWAP | Target | Leverage |",
+                  "|---|---|---|---|---|---|---|---|"] + checks
     OUT.mkdir(exist_ok=True)
     (OUT / "tracking.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
