@@ -3,40 +3,16 @@
   "signal": {
     "QQQ|1.0": 0,
     "SMH|1.0": 0,
-    "SPY|1.0": -1,
+    "SPY|1.0": 0,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_shares": {
-      "side": -1,
-      "symbols": "SPY",
-      "qty": 86,
-      "entry": 730.41,
-      "risked": 19867.051699293665,
-      "time": "2026-12-04 10:30:15"
-    },
-    "mom_long_0dte": {
-      "side": -1,
-      "symbols": "SPY261204P00730000",
-      "qty": 1,
-      "entry": 2.27,
-      "risked": 227.0,
-      "time": "2026-12-04 10:30:15"
-    },
-    "mom_credit_0dte": {
-      "side": -1,
-      "symbols": "SPY261204C00731000|SPY261204C00732000",
-      "qty": 1,
-      "entry": 0.4099999999999999,
-      "risked": 59.00000000000001,
-      "time": "2026-12-04 10:30:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
     60,
-    90
+    90,
+    120
   ],
   "trades_today": {
     "mom_long_0dte": 1,

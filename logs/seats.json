@@ -1,6 +1,6 @@
 {
   "mom_shares": {
-    "bankroll": 20000.0,
+    "bankroll": 19927.27,
     "start": 20000.0,
     "peak": 20000.0,
     "busts": 0
@@ -24,13 +24,13 @@
     "busts": 0
   },
   "mom_long_0dte": {
-    "bankroll": 1000.0,
+    "bankroll": 893.0,
     "start": 1000.0,
     "peak": 1000.0,
     "busts": 0
   },
   "mom_credit_0dte": {
-    "bankroll": 1000.0,
+    "bankroll": 989.0,
     "start": 1000.0,
     "peak": 1000.0,
     "busts": 0
