@@ -6,16 +6,7 @@
     "SPY|1.0": -1,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_shares": {
-      "side": -1,
-      "symbols": "SPY",
-      "qty": 86,
-      "entry": 726.894186,
-      "risked": 19771.42204128912,
-      "time": "2026-12-04 15:30:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
@@ -35,5 +26,6 @@
     "mom_long_0dte": 1,
     "mom_credit_0dte": 1
   },
-  "retry": {}
+  "retry": {},
+  "eod_done": true
 }
