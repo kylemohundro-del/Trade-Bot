@@ -1,0 +1,23 @@
+{
+  "generated": "2026-12-05T00:10:17Z",
+  "pick_half": [
+    "2022-11-14",
+    "2024-11-20"
+  ],
+  "test_half": [
+    "2024-11-21",
+    "2026-12-03"
+  ],
+  "mom_qqq_long_0dte": {
+    "vm": 1.0,
+    "strike_offset": 0,
+    "risk_pct": 0.175,
+    "kelly_pick_half": 0.175,
+    "oos_pass": true
+  },
+  "mom_qqq_credit_0dte": {
+    "risk_pct": 0.02,
+    "oos_pass": false,
+    "note": "no edge in pick half"
+  }
+}
