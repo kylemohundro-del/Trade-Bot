@@ -194,6 +194,9 @@ def main():
         sigs[vm] = s[s["date"] >= OPTIONS_START]
         wide = w if wide is None else wide
     days = sorted(sigs[VMS[0]]["date"].unique())
+    # Historical option data stops at the previous session: today's needs a live data license.
+    today = pd.Timestamp.now(tz="America/New_York").date()
+    days = [d for d in days if d < today]
     if len(days) < 60:
         raise SystemExit("not enough option history")
 
@@ -230,6 +233,13 @@ def main():
             prices = option_prices(loader(sorted(syms), date))
         except BudgetExceeded as e:
             stopped = f"Data budget reached at {date}: {e}"
+            print(stopped)
+            days = [d for d in days if d < date]
+            break
+        except Exception as e:                      # e.g. a day not yet released to historical data
+            if "license" not in str(e).lower():
+                raise
+            stopped = f"Data not available from {date} on: {str(e).splitlines()[0]}"
             print(stopped)
             days = [d for d in days if d < date]
             break
