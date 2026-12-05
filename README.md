@@ -65,8 +65,9 @@ Run both by editing `.github/run-research.txt`. Results land in `results/`.
 |---|---|---|
 | Analyst | `strategy.py` | Noise-band + VWAP momentum, checks 10:00 to 15:30 on the half hour |
 | Seats 1-4: Shares | `bot.py` | Momentum on SPY, QQQ, XLK, SMH, $20k each, vol-targeted at 3x the paper's size (`SIZE_MULT`, from Dec 4, 2026), capped at 4x per seat. Chosen by Study 1 on first-half data only; unseen Sharpe 1.06 as a group. |
-| Seat 2: Long 0DTE | `bot.py` | Buys calls/puts on the signal. Variant + size from `results/live_params.json` |
-| Seat 3: Credit 0DTE | `bot.py` | Sells credit spreads with the signal. Variant + size from `results/live_params.json` |
+| QQQ long 0DTE | `bot.py` | Buys an at-the-money QQQ call/put on QQQ's signal, 8.75% of a $10k bankroll per trade (half Kelly, Study 7). From Dec 7, 2026 |
+| Seat 2: SPY long 0DTE | `bot.py` | Off since Dec 7, 2026 (failed walk-forward). Was: calls/puts on SPY's signal |
+| Seat 3: SPY credit 0DTE | `bot.py` | Off since Dec 7, 2026 (failed walk-forward). Was: credit spreads on SPY's signal |
 | Quant | `backtest.py`, `backtest_options.py`, `sizing.py` | 10-yr shares test, walk-forward options test, Kelly + Monte Carlo bet-size menu |
 | Risk | `config.py` | Aggression knob, 50% per-trade ceiling, bust tracking, -10% account malfunction breaker |
 | Scorekeeper | `report.py` | `logs/report.md`: bankrolls, busts, +100% days, -50% days, drawdown, data audit |

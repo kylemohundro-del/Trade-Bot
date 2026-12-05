@@ -33,12 +33,21 @@ SEATS = {
     "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 20_000},
     "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 20_000},
 
+    # QQQ 0DTE: buy an at-the-money call on a long signal, a put on a short signal (Study 7). Avg profit per
+    # dollar risked: +0.145 on the pick half, +0.101 on the unseen half (403 trades). Bets half the pick-half
+    # Kelly (17.5% -> 8.75% of the seat's bankroll per trade): full Kelly busted in 27% of reshuffled test years,
+    # half Kelly in 1% (median 2.2x a year, but an 83% chance of a 50% drawdown in a year).
+    "mom_qqq_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "QQQ", "auto": False, "vm": 1.0,
+                          "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4},
+
+    # SPY 0DTE seats: failed walk-forward (Study 2) as SPY's signal faded. Off since Dec 7, 2026; QQQ's seat
+    # replaces them. Their history stays in the logs.
     # Seat 2: buy 0DTE calls on a long signal, puts on a short signal.
-    "mom_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "SPY", "auto": True, "vm": 1.0, "strike_offset": 2,
+    "mom_long_0dte": {"enabled": False, "kind": "long_0dte", "symbol": "SPY", "auto": True, "vm": 1.0, "strike_offset": 2,
                       "risk_pct": 0.10, "bankroll": 1_000, "max_trades_per_day": 4},
 
     # Seat 3: sell 0DTE credit spreads in the signal's direction.
-    "mom_credit_0dte": {"enabled": True, "kind": "credit_0dte", "symbol": "SPY", "auto": True, "vm": 1.0,
+    "mom_credit_0dte": {"enabled": False, "kind": "credit_0dte", "symbol": "SPY", "auto": True, "vm": 1.0,
                         "short_offset": 1, "width": 1,
                         "risk_pct": 0.10, "bankroll": 1_000, "min_credit": 0.10, "max_trades_per_day": 4},
 }
