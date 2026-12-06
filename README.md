@@ -113,3 +113,7 @@ The realistic target is beating the stock market. Each study reports how far its
 - QQQ's edge is thin per trade: it is gone if fills run about 2.4 hundredths of a percent worse than the
   backtest on every buy and sell. `results/tracking.md` measures that gap every day.
 - A backtest that passes every test can still stop working. SPY's did.
+- Fill timing matters (Study 45): filling one minute after each decision cuts QQQ's Sharpe since May 2024 from 1.32
+  to 0.96. The bot fills within about 20 seconds; the tracking report's gap column shows what that costs.
+- For a small real-money account, the QQQ signal through TQQQ / SQQQ with hourly decisions held up best at high
+  costs (Study 47: 1.31 since May 2024, 1.00 with 3 bp per side).
