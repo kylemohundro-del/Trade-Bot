@@ -42,3 +42,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 39 | Momentum on volatility ETFs (research-custom, tag vol_etfs) | Volatility products move in bursts; untested so far | running |
 | 40 | Leveraged-ETF rebalancing flow on big-move days (`research_levflow.py`) | A specific, documented reason for late-day momentum on big days | done: FAIL |
 | 41 | The bot's momentum rule on stocks in play (`research_inplay.py`) | News days trend; Study 4's breakout on such stocks failed on costs, this uses the bot's own rule | running |
+| 42 | SPY same-day options with hourly decisions (`backtest_options.py --symbol SPY --step 60`) | Halving trades halves the option spreads paid | running |

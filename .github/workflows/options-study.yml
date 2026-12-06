@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: options-study
+  group: options-study-${{ github.event.inputs.symbol }}-${{ github.event.inputs.dte }}-${{ github.event.inputs.step }}   # one waiting run per variant (a newer one would cancel it)
   cancel-in-progress: false
 jobs:
   run:

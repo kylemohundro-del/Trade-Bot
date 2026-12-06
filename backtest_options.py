@@ -192,7 +192,7 @@ def main():
     SYMBOL = args.symbol.upper()
     DTE = args.dte
     suffix = ("_1dte" if DTE else "") + (f"_step{args.step}" if args.step != 30 else "")
-    tag = ("" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}") + suffix
+    tag = ("" if SYMBOL == "SPY" and not suffix else f"_{SYMBOL.lower()}") + suffix   # workflow commits options_<sym><suffix>_*
     seat_root = ("mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}") + suffix
 
     use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
