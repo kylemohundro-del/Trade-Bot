@@ -31,8 +31,8 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 28 | QQQ same-day options with hourly decisions (`backtest_options.py --step 60`) | Hourly passed for shares by halving costs (Study 23); options pay more per trade | running |
 | 29 | Momentum across country ETFs, monthly (`research_countries.py`) | One of the most documented effects in finance; monthly, so costs barely matter | done: FAIL |
 | 30 | QQQ strategy with SPY confirmation (`research_confirm.py`) | A broad-market second opinion may filter QQQ-only noise | done: no improvement |
-| 31 | Monthly momentum across sector ETFs (`research_countries.py --universe sectors`) | Same documented effect, another universe | running |
-| 32 | Monthly momentum across asset classes (`research_countries.py --universe assets`) | Ranks assets against each other; Study 6 only tested each one's own trend | running |
+| 31 | Monthly momentum across sector ETFs (`research_countries.py --universe sectors`) | Same documented effect, another universe | done: FAIL |
+| 32 | Monthly momentum across asset classes (`research_countries.py --universe assets`) | Ranks assets against each other; Study 6 only tested each one's own trend | done: FAIL |
 | 33 | Hourly momentum on the 12 ETFs (research-custom, step 60, tag etfs_h60) | Hourly beat half-hourly for QQQ by halving costs | running |
 | 34 | Hourly momentum on the 10 largest stocks (research-custom, step 60, tag megacaps_h60) | Single stocks pay more per trade, so halving trades may matter more | running |
 | 35 | Short-term reversal on 25 large ETFs (`research_reversal.py --universe etfs`) | Reversal is documented for sector and index funds even where it fails on stocks | running |
