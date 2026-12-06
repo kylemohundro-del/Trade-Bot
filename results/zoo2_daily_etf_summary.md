@@ -95,7 +95,7 @@ Rules fixed before the run (top of research_zoo2.py). Split at 2024-05-01. Turno
 | 153 50-day average UUP | 0.46 | 0.75 | 0.66 | 0.06 |
 | 154 SVXY above 10-day average | 0.64 | 0.05 | -0.01 | 0.16 |
 | 154 VXX 5-day momentum | 0.08 | -0.56 | -0.61 | 0.32 |
-| 155 short TQQQ and SQQQ | -3.53 | -9.01 | -9.01 | 0.00 |
+| 155 short TQQQ and SQQQ | 0.06 | 0.09 | 0.09 | 0.05 |
 | 156 sector 1-month reversal | -0.03 | -0.77 | -0.83 | 0.13 |
 | 157 IWM in January | 0.09 | 0.77 | 0.76 | 0.01 |
 | 157 Santa rally SPY | 0.27 | -0.13 | -0.16 | 0.01 |
