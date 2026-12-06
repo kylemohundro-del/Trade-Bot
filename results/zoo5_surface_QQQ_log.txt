@@ -1,0 +1,16 @@
+downloading QQQ 2026 (Alpaca SIP) ...
+QQQ window 10 done
+QQQ window 15 done
+QQQ window 20 done
+QQQ window 30 done
+QQQ window 45 done
+QQQ window 60 done
+QQQ window 90 done
+| 217 QQQ pressure 60 min above 0.55 | 1.64 | 0.95 | 0.40 | 1.29 |
+| 217 QQQ pressure 60 min above 0.58 | 0.93 | 0.64 | 0.17 | 0.84 |
+| 217 QQQ pressure 60 min above 0.60 | 0.75 | 0.60 | 0.21 | 0.55 |
+| 217 QQQ pressure 90 min above 0.50 | 1.81 | 1.33 | 0.66 | 1.72 |
+| 217 QQQ pressure 90 min above 0.52 | 1.72 | 1.22 | 0.54 | 1.55 |
+| 217 QQQ pressure 90 min above 0.55 | 1.35 | 0.84 | 0.28 | 1.16 |
+| 217 QQQ pressure 90 min above 0.58 | 0.88 | 0.54 | 0.08 | 0.67 |
+| 217 QQQ pressure 90 min above 0.60 | 1.05 | 0.55 | 0.21 | 0.39 |
