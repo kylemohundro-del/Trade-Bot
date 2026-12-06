@@ -10,6 +10,11 @@ One signal: intraday momentum (Zarattini, Aziz, Barbon 2024). Every half hour fr
 bot compares the price with a "noise band" around the open and with the day's average price (VWAP). Above
 both: long. Below both: short. Otherwise flat. Everything is closed by 15:55.
 
+Between those decisions every seat is watched every minute (`watch.csv` logs price, VWAP, band and position
+for each seat each minute). A seat sells the minute the price crosses back through VWAP against its position,
+then waits for its next decision to buy again. Buys happen only at decisions. The minute exit acts from 10:00
+to the last decision at 15:30, the window the studies tested.
+
 | Seat | What | Money | Why this size |
 |---|---|---|---|
 | `mom_qqq` | QQQ shares | $60,000 | The one ETF that passed every test: Sharpe 1.59 before May 2024, 1.32 since |
@@ -63,14 +68,20 @@ The realistic target is beating the stock market. Each study reports how far its
 
 ## Paper test plan
 
-- 40 trading days, to early February 2027. Fixes for bugs only. No changes in response to paper results.
+- Restarted Monday Dec 7, 2026 (`TEST_START` in `config.py`): new seat sizes, hourly options decisions, and every
+  seat watched every minute. The 40 trading days count from that day, to about Feb 3, 2027. Fixes for bugs
+  only. No changes in response to paper results.
+- Kyle's standing rule (Dec 6): "All seats, any seats, everything is looked at as frequently as possible."
+  "Nothing stays on half hour decisions. Everything is minute. If there's an issue, it's with how we
+  interpret the data, not with how frequently we view it."
 - Dec 5, 2026: a full audit found two backtest bugs (stock splits were not adjusted in the signal data, and
   backtests exited at 16:00 while the bot exits at 15:55). After the fix and the luck test, seat sizes were
   set once from backtest evidence: QQQ up, SPY, XLK and SMH down, TSLA added small.
 - Pending decision for the February review: Study 23 found hourly decisions beat half-hourly for QQQ (1.51 vs 1.32 since
   May 2024, mostly from lower costs). The live seat stays half-hourly until then.
-  Also for February: Study 51 found that watching the QQQ seat every minute and exiting on a VWAP cross edged out the
-  live rule (1.39 vs 1.32 since May 2024), though not at harsher costs (0.71 vs 0.76).
+- The minute VWAP exit tested better on QQQ, SPY, XLK and TSLA (Studies 51 and 55). It tested worse on SMH and on
+  the options seat (Studies 55 and 57); those two run it anyway under the standing rule, and tracking scores
+  every seat against a backtest of that exact rule.
 - What 40 days can prove: the bot does what the backtest says. Pass per seat: daily correlation with the
   backtest of 0.8 or better, no more than 2 missed days, data differences on under 5% of decisions.
 - What 40 days cannot prove: that the edge is real. Forty days of results are mostly noise. The case for

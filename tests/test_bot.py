@@ -17,6 +17,8 @@ Scenarios
   8  backtests exit at 15:55, the minute the bot closes
   9  a run started before 8:30 exits; a run started at 8:35 trades the morning
   10 seat sizes: shares seats fit the buying power; a re-sized seat keeps its books straight
+  11 minute watcher: logs every seat every minute; sells the minute price crosses VWAP against a position
+  12 minute watcher: a data outage is logged and changes nothing else
 """
 from __future__ import annotations
 
@@ -80,6 +82,7 @@ class World:
         self.reset()
 
     def reset(self, start="09:25", close="16:00", positions=None, outage_from=None, close_fails=0, relay_ok=True, keep=False):
+        bot._HIST.clear()          # a new test day: the watcher's per-job cache starts empty
         self.now = dt.datetime.combine(TEST_DAY, dt.time.fromisoformat(start), ET)
         self.close = dt.time.fromisoformat(close)
         self.outage_from = dt.time.fromisoformat(outage_from) if outage_from else None
@@ -318,6 +321,83 @@ def scenario_backtest_exit():
     check("8 backtest: flat_m=390 exits at the close", int(close[close["date"] == TEST_DAY]["m"].iloc[-1]) == 390)
 
 
+def reversal_bars(turn: int = 45) -> pd.DataFrame:
+    """Same history, but the test day rises hard until minute `turn` (45 = 10:15) and then falls, crossing VWAP."""
+    b = BARS.copy()
+    day = b.index.date == TEST_DAY
+    idx = b.index[day]
+    o = float(b.loc[day, "open"].iloc[0])
+    mins = np.arange(1, len(idx) + 1)
+    up, down = (0.0009, 0.0009) if turn <= 60 else (0.00006, 0.004)
+    path = np.where(mins <= turn, 1 + up * mins, 1 + up * turn - down * (mins - turn))
+    c = o * path
+    op = np.r_[o, c[:-1]]
+    b.loc[day, "close"], b.loc[day, "open"] = c, op
+    b.loc[day, "high"], b.loc[day, "low"] = np.maximum(op, c) * 1.0001, np.minimum(op, c) * 0.9999
+    return b
+
+
+def scenario_watch():
+    global BARS
+    W.reset()
+    quiet(run, "all")
+    w = W.read("watch.csv")
+    seats = [s for s, c in C.SEATS.items() if c.get("enabled")]
+    check("11 watcher: every seat logged every minute between decisions",
+          not w.empty and set(w["seat"]) == set(seats) and w.groupby("seat").size().min() > 250, str(w.groupby("seat").size().to_dict() if not w.empty else {}))
+    check("11 watcher: no exits when price stays on the right side of VWAP",
+          (w["action"].fillna("") == "").all() and "vwap_exit" not in set(W.read("trades.csv")["reason"]))
+    saved = BARS
+    BARS = reversal_bars()
+    try:
+        W.reset()
+        quiet(run, "all")
+    finally:
+        BARS = saved
+    tr = W.read("trades.csv")
+    ex = tr[tr["reason"] == "vwap_exit"]
+    watched = [s for s, c in C.SEATS.items() if c.get("enabled") and c.get("exit_watch") == "vwap"]
+    check("11 watcher: every watched seat sells when price falls back through VWAP", set(ex["seat"]) == set(watched), str(sorted(ex["seat"])))
+    times = {pd.Timestamp(t).minute for t in ex["exit_time"]}
+    check("11 watcher: those sells happen between decisions, not at them", bool(times) and all(m not in (0, 30) for m in times), str(times))
+    w = W.read("watch.csv")
+    first_cross = w[(w["position"] > 0) & (w["price"] < w["vwap"])]["time"].min()
+    check("11 watcher: the sell comes the same minute the cross is seen",
+          isinstance(first_cross, str) and ex["exit_time"].min() == first_cross, f"{first_cross} vs {ex['exit_time'].min()}")
+    check("11 watcher: still flat at the end, no errors", W.pos == {} and W.read("errors.csv").empty, str(W.pos))
+    BARS = reversal_bars(turn=370)          # rises all day, falls hard from 15:40: past the tested window
+    try:
+        W.reset()
+        quiet(run, "all")
+    finally:
+        BARS = saved
+    tr = W.read("trades.csv")
+    w = W.read("watch.csv")
+    late = w[(w["position"] > 0) & (w["price"] < w["vwap"]) & (w["time"].str[11:16] > "15:30")]
+    check("11 watcher: a cross after 15:30 is logged but not acted on (the 15:55 close-out handles it)",
+          not late.empty and "vwap_exit" not in set(tr["reason"]) and W.pos == {}, f"late rows {len(late)}, reasons {sorted(set(tr['reason']))}")
+
+
+def scenario_watch_data_error():
+    W.reset()
+    real = bot.fetch_minutes
+
+    def flaky(sym, start, end, feed="sip", adjustment="raw"):
+        if feed == "iex" and dt.time(11, 2) <= W.now.time() < dt.time(11, 20) and W.now.second > 0:
+            raise RuntimeError("simulated data outage")
+        return real(sym, start, end, feed, adjustment)
+
+    bot.fetch_minutes = flaky
+    try:
+        quiet(run, "all")
+    finally:
+        bot.fetch_minutes = real
+    err = W.read("errors.csv")
+    check("12 watcher data error: logged, day carries on, decisions unaffected",
+          not err.empty and err["error"].str.contains("watch").all() and len(W.read("decisions.csv")) == 12 * len(set(SHARES)), str(err.head(2).to_dict() if not err.empty else {}))
+    check("12 watcher data error: flat at the end", W.pos == {} and W.state().get("eod_done") is True, str(W.pos))
+
+
 def scenario_early_start():
     W.reset(start="08:20")
     quiet(run, "morning")
@@ -357,7 +437,7 @@ def main():
     try:
         for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
                    scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit,
-                   scenario_early_start, scenario_seat_sizes):
+                   scenario_early_start, scenario_seat_sizes, scenario_watch, scenario_watch_data_error):
             try:
                 fn()
             except Exception as e:

@@ -39,15 +39,21 @@ SEATS = {
     #         idea on a list picked without it.
     # capital_log: (first trading day at that size, capital). tracking.py scores each day at the size the bot
     # really used. Add a line here whenever a seat's capital changes.
-    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 5_000,
+    # Kyle's standing rule (Dec 6): every seat is watched every minute ("Nothing stays on half-hour decisions.
+    # Everything is minute. If there's an issue, it's with how we interpret the data, not with how frequently
+    # we view it."). exit_watch "vwap": between decisions, the seat goes flat the minute price crosses VWAP
+    # against it (Studies 51, 55), then waits for the next decision. Entries stay on the decision times: every
+    # minute-level entry rule tested so far lost (Studies 52 to 54, 58, 60).
+    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 5_000, "exit_watch": "vwap",
                    "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
-    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 60_000,
+    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 60_000, "exit_watch": "vwap",
                 "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 60_000)]},
-    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 5_000,
+    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 5_000, "exit_watch": "vwap",
                 "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
-    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 5_000,
+    # SMH: on history the minute exit cost it a little (1.12 / 0.72 vs 1.26 / 0.75); on by Kyle's rule.
+    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 5_000, "exit_watch": "vwap",
                 "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
-    "mom_tsla": {"enabled": True, "kind": "shares", "symbol": "TSLA", "capital": 5_000,
+    "mom_tsla": {"enabled": True, "kind": "shares", "symbol": "TSLA", "capital": 5_000, "exit_watch": "vwap",
                  "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
 
     # QQQ 0DTE: buy an at-the-money call on a long signal, a put on a short signal (Study 7). Avg profit per
@@ -63,6 +69,9 @@ SEATS = {
     "mom_qqq_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "QQQ", "auto": False, "vm": 1.0,
                           "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4,
                           "step": 60,               # hourly decisions, 10:00 to 15:00, flat 15:30 (Study 28)
+                          # Watched every minute; sells when QQQ crosses VWAP against the trade (Kyle's rule).
+                          # On history this lowered profit per dollar risked from +0.142 to +0.106 (Study 57).
+                          "exit_watch": "vwap",
                           "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
 
     # SPY 0DTE seats: failed walk-forward (Study 2) as SPY's signal faded. Off since Dec 7, 2026; QQQ's seat
@@ -102,3 +111,7 @@ def seat_capital(seat: str, day) -> float:
 
 
 SHARES_CAPITAL_LIMIT = 80_000   # sum of enabled shares seats; x4 leverage cap = $320k of $400k buying power
+
+# The 40-day paper test restarted on this day with the Dec 5-6 changes (new sizes, hourly options entries,
+# every seat watched every minute). tracking.py compares paper with backtest from here.
+TEST_START = "2026-12-07"

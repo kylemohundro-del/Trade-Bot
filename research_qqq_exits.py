@@ -30,32 +30,12 @@ import pandas as pd
 
 import research_common as R
 import signals
+from signals import day_targets      # moved to signals.py so tracking.py replays the same rule
 import strategy as S
 from backtest import run_shares
 from research_pairs import bars
 
 ROOT = Path(__file__).parent
-
-
-def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30) -> np.ndarray:
-    pos, entry, out = 0, np.nan, []
-    for m, raw, p, v in zip(g["m"].values, g["target"].values, g["price"].values, g["vwap"].values):
-        if m % entry_step == (0 if entry_step == 30 else 30):      # decision times: every 30 min, or hourly from 10:00
-            if raw != pos:
-                pos, entry = int(raw), p
-        elif pos != 0:
-            hit = False
-            if rule == "A":
-                hit = raw != pos
-            elif rule == "B":
-                hit = (pos > 0 and p < v) or (pos < 0 and p > v)
-            elif rule in ("C", "D") and np.isfinite(sigma30):
-                k = 1.0 if rule == "C" else 2.0
-                hit = pos * (p / entry - 1) <= -k * sigma30
-            if hit:
-                pos = 0
-        out.append(pos)
-    return np.array(out)
 
 
 def main():

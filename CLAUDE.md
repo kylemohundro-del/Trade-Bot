@@ -15,6 +15,19 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
 5. **No rule changes to fit recent results.** A change to what the bot trades goes through a study
    (see Research protocol). Fixing a bug or making the bot match its backtest is not a rule change.
 
+## Kyle's standing rule (Dec 6, 2026)
+
+"All seats, any seats, everything is looked at as frequently as possible." "Nothing stays on half hour
+decisions. Everything is minute. If there's an issue, it's with how we interpret the data, not with how
+frequently we view it." So every seat is watched every minute (`bot.watch()`, called by `run_day.py`
+between decisions). Research on how to read minute data is the priority (see the queue).
+
+The paper test restarted Monday Dec 7, 2026 (`config.TEST_START`): new seat sizes, hourly options decisions,
+every seat watched every minute, VWAP-cross exit (`"exit_watch": "vwap"`) on every seat. The 40 trading days
+count from that day. Buys still happen only at decisions. The minute exit acts up to the last decision
+(15:30), the window Studies 51/55/57 tested; `tracking.py` replays exactly that (`signals.day_targets` rule B
+for shares, `research_optexits.simulate_day` rule G for options) from `TEST_START`.
+
 ## How it runs
 
 - Market data and keys are reachable only from GitHub Actions. Run studies and checks there
@@ -29,7 +42,7 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
   `gh api "repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/runs?per_page=5"`
   A scheduled Claude task ("Paper bot morning start", weekdays 8:43 and 9:43 AM ET, a fresh session each
   time) does this every trading day. Do not create or re-arm per-day start reminders.
-- Live logs: `logs/` (`decisions.csv`, `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
+- Live logs: `logs/` (`decisions.csv`, `watch.csv` (every seat, every minute), `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
 - Settings: `config.py` (seats, sizes). Signal: `strategy.py` + `signals.py` (shared by bot and backtests).

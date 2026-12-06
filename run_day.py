@@ -109,6 +109,28 @@ def safety(tc, open_time: datetime, session_end: int, deadline: datetime, log):
     push_logs(f"safety {datetime.now(ET):%Y-%m-%d %H:%M}")
 
 
+def watch_until(wake: datetime, bot):
+    """Kyle's standing rule: between decisions, every seat is watched every minute (bot.watch). Runs each
+    minute 15 seconds after the bar closes, so the data feed has published it, and stops before `wake`."""
+    while True:
+        now = datetime.now(ET)
+        nxt = (now + timedelta(minutes=1)).replace(second=15, microsecond=0)
+        if nxt >= wake:
+            if wake > now:
+                time.sleep((wake - now).total_seconds())
+            return
+        time.sleep((nxt - now).total_seconds())
+        try:
+            bot.watch()
+        except Exception as e:  # the watcher must never stop the day
+            print(f"watch ERROR {type(e).__name__}: {e}", flush=True)
+            try:
+                bot.log("errors.csv", {"time": datetime.now(ET).strftime("%Y-%m-%d %H:%M:%S"), "minute": "watch",
+                                       "error": f"{type(e).__name__}: {str(e)[:300]}"})
+            except Exception:
+                pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", choices=["morning", "afternoon", "all", "safety"], default="all")
@@ -177,7 +199,7 @@ def main():
             return
         wake = target - timedelta(seconds=20)
         if wake > now:
-            time.sleep((wake - now).total_seconds())
+            watch_until(wake, bot)
         try:
             bot.main()
         except Exception as e:  # one bad decision must not end the day

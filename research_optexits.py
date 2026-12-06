@@ -64,7 +64,7 @@ def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: di
         bid, _, _ = BO.quote(prices, t["sym"], m, cost, closes[m - 1], True)
         bid = bid or 0.0
         pnl = bid * 100 * t["qty"] - fee * t["qty"] - t["outlay"]
-        out.append({"date": date, "entry_m": t["m"], "exit_m": m, "reason": reason, "qty": t["qty"],
+        out.append({"date": date, "entry_m": t["m"], "exit_m": m, "reason": reason, "qty": t["qty"], "sym": t["sym"], "entry": t["entry"],
                     "pnl": round(pnl, 2), "r": round(pnl / t["outlay"], 5)})
         t = None
 

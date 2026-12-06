@@ -45,6 +45,19 @@ def load_bars(sym: str, start, end, csv: str | None) -> pd.DataFrame:
     return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="sip", adjustment="split")
 
 
+def bot_signals(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """The backtest of what the bot really did each day. Before TEST_START: half-hour decisions only.
+    From TEST_START, for exit_watch="vwap" seats: the same decisions plus the minute VWAP-cross exit
+    (Study 51 rule B, shared code in signals.day_targets)."""
+    base, _, _ = signals.simulate(bars, cfg.get("vm", C.VM))
+    if cfg.get("exit_watch") != "vwap":
+        return base
+    sig1, _, _ = signals.simulate(bars, cfg.get("vm", C.VM), None, 1)
+    new = signals.watched_exits(sig1, "B", cfg.get("step", 30))
+    return pd.concat([base[base["date"].astype(str) < C.TEST_START], new[new["date"].astype(str) >= C.TEST_START]],
+                     ignore_index=True)
+
+
 def options_section(tr: pd.DataFrame, run_days: list[str], first, last) -> list[str]:
     """Each options trade the bot made vs the same trade priced from real quotes."""
     seats = {s: c for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind") == "long_0dte"}
@@ -67,21 +80,32 @@ def options_section(tr: pd.DataFrame, run_days: list[str], first, last) -> list[
         step = cfg.get("step", 30)
         sig, wide, _ = signals.simulate(bars, cfg.get("vm", C.VM), BO.FLAT if step != 30 else None, step)
         BO.SYMBOL = sym
+        # From TEST_START a watched seat also sells the minute QQQ crosses VWAP (Study 57 rule G) and may buy
+        # again at the next decision: replay it with the study's own simulator.
+        watched = cfg.get("exit_watch") == "vwap"
+        under_all = {}
+        if watched:
+            import research_optexits as OE
+            OE.SYMBOL = sym
+            s1, _, _ = signals.simulate(bars, cfg.get("vm", C.VM), BO.FLAT, 1)
+            under_all = {d: dict(zip(g["m"].astype(int), zip(g["price"], g["vwap"]))) for d, g in s1.groupby("date")}
         t = tr[tr["seat"] == seat]
         paper_r, back_r, entry_gaps, exit_gaps, n_paper, n_back = [], [], [], [], 0, 0
         for d in days:
             dd = pd.Timestamp(d).date()
             day_sig = sig[sig["date"] == dd]
             paper = t[t["date"] == d]
+            w_day = watched and d >= C.TEST_START
             want = {U.long_contract(sym, dd, r.price, r.target, cfg["strike_offset"]) for r in day_sig.itertuples()
-                    if r.target != 0 and r.target != r.pos_before and r.m <= BO.LAST_ENTRY}
+                    if r.target != 0 and (w_day or r.target != r.pos_before) and r.m <= BO.LAST_ENTRY}
             syms = sorted(want | set(paper["symbols"]))
             if not syms or dd not in wide.index:
                 continue
             prices = BO.option_prices(dbn.day(syms, dd))
             closes = wide.loc[dd].values
-            back = {b["entry_m"]: b for b in BO.simulate_day(day_sig, dd, prices, closes, "long",
-                                                             {"strike_offset": cfg["strike_offset"]}, cost)}
+            sims = (OE.simulate_day(day_sig, dd, prices, {"vwap": True}, cost, closes, under_all.get(dd)) if w_day else
+                    BO.simulate_day(day_sig, dd, prices, closes, "long", {"strike_offset": cfg["strike_offset"]}, cost))
+            back = {b["entry_m"]: b for b in sims}
             seen = set()
             for p in paper.itertuples():
                 et = pd.Timestamp(p.entry_time)
@@ -159,7 +183,7 @@ def main():
             t = tr[tr["seat"] == seat]
             bars = load_bars(cfg["symbol"], (first - timedelta(days=45)).to_pydatetime(),
                              (last + timedelta(days=1)).to_pydatetime(), args.csv)
-            sig, _, _ = signals.simulate(bars, cfg.get("vm", C.VM))
+            sig = bot_signals(bars, cfg)
             # Same size the bot used each day: the paper's size before SIZE_MULT_FROM, SIZE_MULT x after (cap unchanged).
             k = np.where(sig["date"].astype(str) >= C.SIZE_MULT_FROM, C.SIZE_MULT, 1.0)
             sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * k)

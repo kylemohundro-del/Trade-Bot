@@ -46,3 +46,39 @@ def simulate(bars: pd.DataFrame, vm: float = 1.0, flat_m: int | None = None, ste
             rows.append((date, m, px, ub[m - 1], lb[m - 1], vw, pos, target, o, mult))
             pos = target
     return pd.DataFrame(rows, columns=COLUMNS), wide, daily
+
+
+def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30) -> np.ndarray:
+    """One day of step-1 signals (no flat-minute row) -> positions with minute-watched exits (Study 51).
+    Entries only at decisions; rule "B" (the live exit_watch="vwap") goes flat when price crosses VWAP."""
+    pos, entry, out = 0, np.nan, []
+    for m, raw, p, v in zip(g["m"].values, g["target"].values, g["price"].values, g["vwap"].values):
+        if m % entry_step == (0 if entry_step == 30 else 30):      # decision times: every 30 min, or hourly from 10:00
+            if raw != pos:
+                pos, entry = int(raw), p
+        elif pos != 0:
+            hit = False
+            if rule == "A":
+                hit = raw != pos
+            elif rule == "B":
+                hit = (pos > 0 and p < v) or (pos < 0 and p > v)
+            elif rule in ("C", "D") and np.isfinite(sigma30):
+                k = 1.0 if rule == "C" else 2.0
+                hit = pos * (p / entry - 1) <= -k * sigma30
+            if hit:
+                pos = 0
+        out.append(pos)
+    return np.array(out)
+
+
+def watched_exits(sig1: pd.DataFrame, rule: str = "B", entry_step: int = 30, sigma30=None) -> pd.DataFrame:
+    """Apply day_targets to every day of simulate(..., step=1) output; the flat-minute row stays 0."""
+    s = sig1.copy()
+    parts = []
+    for d, g in s.groupby("date", sort=False):
+        body = g[g["m"] < g["m"].max()]
+        sg = np.nan if sigma30 is None else sigma30.get(d, np.nan)
+        parts.append(np.r_[day_targets(body, rule, sg, entry_step), 0])
+    s["target"] = np.concatenate(parts).astype(int)
+    s["pos_before"] = s.groupby("date")["target"].shift(1).fillna(0).astype(int)
+    return s

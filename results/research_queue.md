@@ -7,6 +7,9 @@ the unseen half gets a $5k paper "probe" seat before it gets real size.
 
 Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 
+**Priority (Kyle's standing rule, Dec 6, 2026):** every seat is watched every minute. The open problem is how
+to read minute data, never how often to look. Minute-native rules for buying and selling come first in the queue.
+
 | # | Study | Why it might work | Status |
 |---|---|---|---|
 | 9 | QQQ's intraday momentum (same rules) on QQQ's 10 biggest stocks: AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA COST NFLX | QQQ's signal is our strongest; its biggest stocks drive it. Caveat: today's biggest stocks were picked with hindsight | done: TSLA passed (probe seat), NFLX close, the rest faded |
@@ -62,3 +65,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 59 | Option pricing filter for the QQQ options seat: buy only when the at-the-money straddle is cheap against QQQ's recent realized intraday move (and the opposite) | Kyle's question: use the options' own pricing and decay | done: FAIL as a filter; lead for sizing |
 | 60 | More minute-native QQQ entries: volatility hysteresis, persistence 20/30 and 25/30 (`research_qqq_minute4.py`) | Kyle's rule; last designs on this question for now | done: FAIL |
 | 61 | Options seat sizing by option price: bet more (for example 1.5x) when the at-the-money straddle is cheap against QQQ's recent moves, less (0.5x) when expensive, every signal still traded | Study 59: cheap-option trades earned more per dollar on both halves | queued |
+| 62 | Minute VWAP exit from 15:31 to 15:54 as well (Studies 51 and 55 watched only up to the 15:30 decision) | The bot now watches those minutes; acting on them needs its own test | queued |

@@ -133,6 +133,12 @@ def today_bars(now: datetime, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     with IEX volume scaled to SIP so VWAP stays consolidated-volume weighted."""
     today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     hist = fetch_minutes(symbol, today0 - timedelta(days=30), today0, feed="sip", adjustment="split")
+    return hist, intraday_bars(now, symbol)
+
+
+def intraday_bars(now: datetime, symbol: str) -> pd.DataFrame:
+    """Today's minute bars only (the stitched SIP + IEX feed described in today_bars)."""
+    today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     iex = fetch_minutes(symbol, today0, now, feed="iex")
     cutoff = now - timedelta(minutes=16)
     sip = fetch_minutes(symbol, today0, cutoff, feed="sip") if cutoff.hour * 60 + cutoff.minute > 9 * 60 + 31 else iex.iloc[0:0]
@@ -145,7 +151,7 @@ def today_bars(now: datetime, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         today = pd.concat([sip, tail])
     else:
         today = iex
-    return hist, today[~today.index.duplicated()].sort_index()
+    return today[~today.index.duplicated()].sort_index()
 
 
 # ---------------- ledger ----------------
@@ -270,7 +276,8 @@ def seat_shares(ctx, seat, cfg, sig, force_close=False):
         px, filled = B.market(ctx["tc"], sym, t["qty"], "sell" if t["side"] > 0 else "buy", seat[:6])
         if filled:
             px = px or mk.get("price") or t["entry"]
-            record_close(ctx, seat, t, filled, px, t["side"] * filled * (px - t["entry"]), "eod" if force_close else "signal")
+            record_close(ctx, seat, t, filled, px, t["side"] * filled * (px - t["entry"]),
+                         ctx.get("close_reason") or ("eod" if force_close else "signal"))
         if seat in st["open"]:
             log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "close not fully filled, retry"})
             return
@@ -301,7 +308,8 @@ def seat_long_0dte(ctx, seat, cfg, sig, force_close=False):
             px, filled = B.market(tc, sym, t["qty"], "sell", "lo", PositionIntent.SELL_TO_CLOSE)
             if filled:
                 px = px if px is not None else B.quotes([sym]).get(sym, (0, 0))[0]
-                record_close(ctx, seat, t, filled, px, (px - t["entry"]) * 100 * filled, "flat" if force_close else "signal")
+                record_close(ctx, seat, t, filled, px, (px - t["entry"]) * 100 * filled,
+                             ctx.get("close_reason") or ("flat" if force_close else "signal"))
         if seat in st["open"]:
             log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": "close not fully filled, retry"})
             return
@@ -436,6 +444,100 @@ def close_everything(reason: str):
         sweep(ctx, reason)
         state["halted"] = True
         log("orders.csv", {"time": ctx["stamp"], "action": "close_everything", "detail": reason})
+    finally:
+        write_json(STATE, state)
+        write_json(SEATS_FILE, seats)
+
+
+# ---------------- minute watcher ----------------
+_HIST: dict = {}   # (symbol, date) -> history before today, fetched once per job
+
+
+def watch():
+    """Kyle's standing rule: every seat is watched every minute between decisions. Each minute this logs
+    price, VWAP, band and position for every enabled seat to watch.csv, and for seats with
+    "exit_watch": "vwap" closes the position the minute price crosses VWAP against it (Studies 51, 55, 57).
+    The seat then waits for its next decision (an options seat may buy again there if the signal still
+    says so). Entries only ever happen at decisions. Acts only between 10:00 and the last decision (15:30),
+    the window the studies tested; after that it keeps logging and the 15:55 close-out does the rest."""
+    now = datetime.now(ET)
+    tc = B.trading()
+    clock = tc.get_clock()
+    if not clock.is_open:
+        return
+    session_end = S.minute_index(clock.next_close.astimezone(ET))
+    flatten_m = session_end - 5
+    opt_flat_m = min(C.OPTIONS_FLAT_MINUTE, session_end - 30)
+    m = S.minute_index(now)
+    if m <= 30 or m >= flatten_m:
+        return
+    last_dec = max(x for x in range(30, 361, 30) if x < flatten_m - 16)     # same list run_day.py uses
+    today = now.date().isoformat()
+    state = read_json(STATE, {})
+    if state.get("date") != today or state.get("halted"):
+        return
+    stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    cfgs = {seat: seat_cfg(seat) for seat in SEAT_FUNCS if C.SEATS[seat]["enabled"]}
+    looks = {}
+    for sym in sorted({c["symbol"] for c in cfgs.values()}):
+        try:
+            key = (sym, today)
+            if key not in _HIST:
+                today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+                _HIST[key] = fetch_minutes(sym, today0 - timedelta(days=30), today0, feed="sip", adjustment="split")
+            intraday = intraday_bars(now, sym)
+            price = float(intraday["close"].iloc[-1])
+            tp = (intraday["high"] + intraday["low"] + intraday["close"]) / 3
+            vwap = float((tp * intraday["volume"]).sum() / intraday["volume"].sum())
+            bkey = (sym, today, "bands")
+            if bkey not in _HIST:          # the day's bands depend only on past days and today's open: once a day
+                bars = pd.concat([_HIST[key], intraday]).sort_index()
+                wide = S.day_matrix(bars)
+                daily = S.daily_table(bars).loc[wide.index]
+                _HIST[bkey] = {vm: S.bands_for_day(wide, daily, now.date(), vm) for vm in {c["vm"] for c in cfgs.values() if c["symbol"] == sym}}
+            bands = {vm: (float(bd[0][m - 1]), float(bd[1][m - 1])) for vm, bd in _HIST[bkey].items() if bd is not None}
+            looks[sym] = {"price": price, "vwap": vwap, "bands": bands}
+        except Exception as e:
+            log("errors.csv", {"time": stamp, "minute": m, "error": f"watch {sym}: {type(e).__name__}: {str(e)[:200]}"})
+    exits = []
+    for seat, cfg in cfgs.items():
+        lk = looks.get(cfg["symbol"])
+        if not lk:
+            continue
+        t = state["open"].get(seat)
+        side = t["side"] if t else 0
+        ub, lb = lk["bands"].get(cfg["vm"], (float("nan"), float("nan")))
+        bid = ""
+        if t and is_option(t["symbols"]):
+            try:
+                bid = B.quotes([t["symbols"]]).get(t["symbols"], (0, 0))[0]
+            except Exception:
+                bid = ""
+        fire = bool(cfg.get("exit_watch") == "vwap" and side and
+                    ((side > 0 and lk["price"] < lk["vwap"]) or (side < 0 and lk["price"] > lk["vwap"])))
+        if fire and seat in OPTION_SEATS and m >= opt_flat_m:
+            fire = False
+        if fire and seat not in OPTION_SEATS and m >= last_dec:
+            fire = False       # Studies 51/55 watched exits only up to the last decision (15:30); after it, log only
+        log("watch.csv", {"time": stamp, "seat": seat, "symbol": cfg["symbol"], "price": round(lk["price"], 2),
+                          "vwap": round(lk["vwap"], 2), "ub": round(ub, 2), "lb": round(lb, 2), "position": side,
+                          "held": t["symbols"] if t else "", "option_bid": bid, "action": "vwap_exit" if fire else ""})
+        if fire:
+            exits.append((seat, cfg, side))
+    if not exits:
+        return
+    seats = load_seats()
+    ctx = {"tc": tc, "state": state, "seats": seats, "today": today, "date": now.date(), "dm": m, "stamp": stamp,
+           "sig": {}, "positions": B.positions(tc), "mk": {s: {"price": l["price"], "vwap": l["vwap"]} for s, l in looks.items()},
+           "close_reason": "vwap_exit"}
+    try:
+        for seat, cfg, side in exits:
+            try:
+                SEAT_FUNCS[seat](ctx, seat, cfg, {"target": 0, "pos_before": side})
+                if seat in OPTION_SEATS and seat not in state["open"]:
+                    state["retry"][seat] = side   # may buy again at the next decision if the signal still says so
+            except Exception as e:
+                log("errors.csv", {"time": stamp, "minute": m, "error": f"watch {seat}: {type(e).__name__}: {str(e)[:200]}"})
     finally:
         write_json(STATE, state)
         write_json(SEATS_FILE, seats)
