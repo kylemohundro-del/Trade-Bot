@@ -54,12 +54,15 @@ SEATS = {
     # dollar risked: +0.145 on the pick half, +0.101 on the unseen half (403 trades). Bets half the pick-half
     # Kelly (17.5% -> 8.75% of the seat's bankroll per trade): full Kelly busted in 27% of reshuffled test years,
     # half Kelly in 1% (median 2.2x a year, but an 83% chance of a 50% drawdown in a year).
+    # Decides hourly from its first day (Kyle, Dec 5): Study 28 found hourly beat half-hourly on both halves
+    # (+0.175 / +0.142 per dollar risked vs +0.144 / +0.102), mostly by paying the option spread half as often.
     # Against every trial on record its luck-adjusted score is 0.68 (two years of option data is a short
     # history), so it is a test seat riding a proven signal. Bankroll stays $10k until it meets the scoreboard
     # gate on paper (40 trades, profit factor 1.3 or better, logs/report.md) with fills that match real quotes
     # (results/tracking.md, options table); then $20k.
     "mom_qqq_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "QQQ", "auto": False, "vm": 1.0,
                           "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4,
+                          "step": 60,               # hourly decisions, 10:00 to 15:00, flat 15:30 (Study 28)
                           "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
 
     # SPY 0DTE seats: failed walk-forward (Study 2) as SPY's signal faded. Off since Dec 7, 2026; QQQ's seat

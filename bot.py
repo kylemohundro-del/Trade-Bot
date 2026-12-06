@@ -599,6 +599,15 @@ def main():
             if sig is None:
                 continue  # no data for this symbol this time; positions stay as they are
             force = seat in OPTION_SEATS and dm >= opt_flat_m
+            if cfg.get("step", 30) == 60 and not force:
+                # Hourly seat (Study 28): acts at 10:00, 11:00 ... 15:00 only. Its own previous decision is the
+                # "before", so skipped half-hours don't look like signal changes. After a lost state file,
+                # the side of the position it holds stands in.
+                if dm % 60 != 30:
+                    continue
+                held = state["open"].get(seat, {}).get("side", 0)
+                sig = {"target": sig["target"], "pos_before": state.setdefault("seat_signal", {}).get(seat, held)}
+                state["seat_signal"][seat] = sig["target"]
             try:
                 SEAT_FUNCS[seat](ctx, seat, cfg, sig, force_close=force)
             except Exception as e:

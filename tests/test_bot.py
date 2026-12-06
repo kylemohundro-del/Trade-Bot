@@ -225,6 +225,10 @@ def scenario_normal_day():
     check("1 normal day: every seat opens at 10:00", len(opened) == len(SHARES) + len(OPTION_SEATS), str(opened))
     opt_exit = [o for o in W.orders if len(o[3]) > 6 and o[1] == "sell"]
     check("1 normal day: options are sold at 15:30", bool(OPTION_SEATS) and all(o[0] == "15:30" for o in opt_exit), str(opt_exit))
+    hourly = {f"{10 + k}:00" for k in range(6)} | {"15:30"}
+    opt_orders = [o for o in W.orders if len(o[3]) > 6]
+    check("1 normal day: hourly options seat trades only on the hour (and the 15:30 close)",
+          all(o[0] in hourly for o in opt_orders) or not any(c.get("step") == 60 for c in C.SEATS.values() if c.get("enabled")), str(opt_orders))
     check("1 normal day: flat at the end, bookkeeping done", W.pos == {} and W.state().get("eod_done") is True, str(W.pos))
     check("1 normal day: one trade logged per seat", len(tr) == len(SHARES) + len(OPTION_SEATS) and set(tr["reason"]) <= {"eod", "flat"})
     check("1 normal day: 12 decisions per symbol", len(W.read("decisions.csv")) == 12 * len(set(SHARES)))

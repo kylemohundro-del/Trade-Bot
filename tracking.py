@@ -64,7 +64,8 @@ def options_section(tr: pd.DataFrame, run_days: list[str], first, last) -> list[
             continue
         sym = cfg["symbol"]
         bars = load_bars(sym, (first - timedelta(days=45)).to_pydatetime(), (last + timedelta(days=1)).to_pydatetime(), None)
-        sig, wide, _ = signals.simulate(bars, cfg.get("vm", C.VM))
+        step = cfg.get("step", 30)
+        sig, wide, _ = signals.simulate(bars, cfg.get("vm", C.VM), BO.FLAT if step != 30 else None, step)
         BO.SYMBOL = sym
         t = tr[tr["seat"] == seat]
         paper_r, back_r, entry_gaps, exit_gaps, n_paper, n_back = [], [], [], [], 0, 0

@@ -15,7 +15,7 @@ both: long. Below both: short. Otherwise flat. Everything is closed by 15:55.
 | `mom_qqq` | QQQ shares | $60,000 | The one ETF that passed every test: Sharpe 1.59 before May 2024, 1.32 since |
 | `mom_tsla` | TSLA shares | $5,000 | New winner (Study 9): 1.61 before, 1.10 since. New winners start small |
 | `mom_shares`, `mom_xlk`, `mom_smh` | SPY, XLK, SMH shares | $5,000 each | Did not clear the luck test. Kept small so their record continues |
-| `mom_qqq_long_0dte` | Same-day QQQ call on a long signal, put on a short signal | $10,000 bankroll, 8.75% per trade | Study 7: about +10 cents per dollar risked on unseen data. Still a test seat |
+| `mom_qqq_long_0dte` | Same-day QQQ call on a long signal, put on a short signal, decided hourly (10:00 to 15:00) | $10,000 bankroll, 8.75% per trade | Studies 7 and 28: about +14 cents per dollar risked on unseen data with hourly decisions. Still a test seat |
 
 Shares seats are sized by recent volatility, up to 4 times their money (`SIZE_MULT` in `config.py`).
 Sharpe is return per unit of risk. Above 1.0 is good, above 2.0 is rare.
