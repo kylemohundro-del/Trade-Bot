@@ -36,6 +36,12 @@ OUT = Path(__file__).parent / "results"
 ALPACA_START = pd.Timestamp("2024-02-01").date()     # Alpaca option history begins Feb 2024
 DATABENTO_START = pd.Timestamp("2022-11-14").date()  # SPY and QQQ got expirations every weekday from Nov 14, 2022
 SYMBOL = C.SYMBOL                                    # set by --symbol
+DTE = 0                                              # set by --dte: 0 = same-day expiry, 1 = next trading day (Study 11)
+EXPIRY: dict = {}                                    # trading day -> expiry of the contracts traded that day
+
+
+def exp(date):
+    return EXPIRY.get(date, date) if DTE else date
 STALE_MIN = 10
 LAST_ENTRY, FLAT = 330, 360
 VMS = [1.0, 1.5]
@@ -103,9 +109,9 @@ def needed_symbols(day_sigs: dict, date) -> set:
         for r in ds.itertuples():
             if r.target != 0 and r.target != r.pos_before and r.m <= LAST_ENTRY:
                 for off in LONG_OFFSETS:
-                    syms.add(U.long_contract(SYMBOL, date, r.price, r.target, off))
+                    syms.add(U.long_contract(SYMBOL, exp(date), r.price, r.target, off))
                 for so, w in CREDIT_SET:
-                    syms.update(U.credit_spread(SYMBOL, date, r.price, r.target, so, w))
+                    syms.update(U.credit_spread(SYMBOL, exp(date), r.price, r.target, so, w))
     return syms
 
 
@@ -140,13 +146,13 @@ def simulate_day(day_sig, date, prices, closes, seat, p, cost, min_credit=0.10):
                 close(m, "signal")
             if row.target != 0 and m <= LAST_ENTRY:
                 if seat == "long":
-                    sym = U.long_contract(SYMBOL, date, row.price, row.target, p["strike_offset"])
+                    sym = U.long_contract(SYMBOL, exp(date), row.price, row.target, p["strike_offset"])
                     _, ask, _ = quote(prices, sym, m, cost)
                     if ask:
                         open_t = {"sym": sym, "side": row.target, "entry_m": m, "entry": ask,
                                   "outlay": ask * 100 + fee}
                 else:
-                    s_sym, l_sym = U.credit_spread(SYMBOL, date, row.price, row.target, p["short_offset"], p["width"])
+                    s_sym, l_sym = U.credit_spread(SYMBOL, exp(date), row.price, row.target, p["short_offset"], p["width"])
                     bid_s, _, _ = quote(prices, s_sym, m, cost)
                     _, ask_l, _ = quote(prices, l_sym, m, cost)
                     if bid_s is not None and ask_l:
@@ -177,11 +183,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv")
     ap.add_argument("--symbol", default=C.SYMBOL)
+    ap.add_argument("--dte", type=int, default=0, choices=[0, 1],
+                    help="1 = trade next-day contracts on the same signal and timing (Study 11)")
     args = ap.parse_args()
-    global SYMBOL
+    global SYMBOL, DTE
     SYMBOL = args.symbol.upper()
-    tag = "" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}"
-    seat_root = "mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}"
+    DTE = args.dte
+    tag = ("" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}") + ("_1dte" if DTE else "")
+    seat_root = ("mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}") + ("_1dte" if DTE else "")
 
     use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
     start = DATABENTO_START if use_db else ALPACA_START
@@ -198,6 +207,11 @@ def main():
     # Historical option data stops at the previous session: today's needs a live data license.
     today = pd.Timestamp.now(tz="America/New_York").date()
     days = [d for d in days if d < today]
+    if DTE:
+        # Study 11 (rules fixed 2026-12-05 before the run): same signal, grid, entries (to 15:00) and exits
+        # (by 15:30) as Study 7; only the contract changes to the one expiring the next trading day.
+        EXPIRY.update(zip(days[:-1], days[1:]))
+        days = days[:-1]
     if len(days) < 60:
         raise SystemExit("not enough option history")
 
@@ -261,7 +275,7 @@ def main():
     sel_days, test_days = [d for d in days if d < split], [d for d in days if d >= split]
     base = tr[tr["cost"] == "alpaca"]
 
-    L = [f"# {SYMBOL} 0DTE options walk-forward", "", f"Source: {source}." + (f" {stopped}" if stopped else ""), "",
+    L = [f"# {SYMBOL} {'1DTE (next-day expiry)' if DTE else '0DTE'} options walk-forward", "", f"Source: {source}." + (f" {stopped}" if stopped else ""), "",
          f"Real {SYMBOL} 0DTE prices {days[0]} to {days[-1]}. **Pick half:** {sel_days[0]} to {sel_days[-1]}. "
          f"**Test half (unseen):** {test_days[0]} to {test_days[-1]}.", "",
          "r = profit / money at risk per trade. Kelly = growth-maximizing % of bankroll to risk per trade.", "",
