@@ -31,6 +31,25 @@ Unseen period starts 2024-05-01. Nothing was tuned. Costs $0.0045/share/side. Sp
 | USO momentum | -0.43 | -1.13 | -11.8% | -36% | +0.00% |
 | USO last-30min | -3.04 | -0.82 | -3.7% | -17% | +0.00% |
 
+## Cost stress: momentum sleeves with worse fills
+
+Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). The gate wants a sleeve still positive at harsh costs.
+
+| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp |
+|---|---|---|---|---|
+| SPY momentum | 0.50 | -0.34 | -1.95 | -1.29 |
+| QQQ momentum | 1.32 | 0.76 | -0.34 | -0.36 |
+| IWM momentum | -0.23 | -0.77 | -1.82 | -1.61 |
+| DIA momentum | 0.36 | -0.57 | -2.31 | -2.45 |
+| XLK momentum | 0.82 | 0.35 | -0.55 | -0.90 |
+| XLF momentum | -0.26 | -0.97 | -2.35 | -2.83 |
+| XLE momentum | -0.43 | -0.98 | -2.04 | -2.18 |
+| SMH momentum | 0.75 | 0.42 | -0.22 | -0.09 |
+| EEM momentum | -0.22 | -0.86 | -2.07 | -3.26 |
+| GLD momentum | 0.42 | -0.31 | -1.74 | -3.09 |
+| TLT momentum | -0.71 | -1.80 | -3.82 | -3.59 |
+| USO momentum | -1.13 | -1.59 | -2.46 | -1.54 |
+
 ## Portfolios (unlevered, each sleeve at 10%/yr risk)
 
 | Strategy | Sharpe before May 2024 | Sharpe since (unseen) | CAGR since | Max DD since | Best-case weekly at Kelly (since) |
