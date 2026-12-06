@@ -41,7 +41,7 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 38 | Momentum on crypto-linked US securities: BITO IBIT COIN MSTR (research-custom, tag crypto_us) | Study 5's crypto momentum died on fees; these trade with stock-like costs | done: FAIL |
 | 39 | Momentum on volatility ETFs (research-custom, tag vol_etfs) | Volatility products move in bursts; untested so far | done: FAIL |
 | 40 | Leveraged-ETF rebalancing flow on big-move days (`research_levflow.py`) | A specific, documented reason for late-day momentum on big days | done: FAIL |
-| 41 | The bot's momentum rule on stocks in play (`research_inplay.py`) | News days trend; Study 4's breakout on such stocks failed on costs, this uses the bot's own rule | running |
+| 41 | The bot's momentum rule on stocks in play (`research_inplay.py`) | News days trend; Study 4's breakout on such stocks failed on costs, this uses the bot's own rule | done: FAIL |
 | 42 | SPY same-day options with hourly decisions (`backtest_options.py --symbol SPY --step 60`) | Halving trades halves the option spreads paid | done: FAIL |
 | 43 | Overnight and intraday persistence across large stocks (`research_overnight.py`) | Trades the hours the bot never holds; documented in a top journal | done: FAIL |
 | 44 | Pairs trading on same-industry stocks, daily (`research_stockpairs.py`) | The original stat-arb strategy; days-to-weeks horizon, unlike Study 15 | done: FAIL |
@@ -51,7 +51,7 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 48 | Fill-delay check for hourly QQQ (`research_delay.py`, rerun) | Decides how much to trust the best real-money setup | done: hourly is just as sensitive to late fills |
 | 49 | Fewer trades for QQQ: long only, one trade a day (`research_qqq_fewer.py`) | Costs are the edge's weak point | done: FAIL |
 | 50 | Stop-loss, take-profit and add-to-winner rules for the QQQ options seat, checked every minute (`research_optexits.py`) | Watching every minute costs nothing; only a rule that fires trades | done: FAIL |
-| 51 | QQQ shares seat: entries at the half-hour decisions as now, exits watched every minute (rule stops agreeing, VWAP cross, or a stop at 1x / 2x the normal 30-minute move) (`research_qqq_exits.py`) | Kyle's question: check often, trade only when a rule fires | running |
+| 51 | QQQ shares seat: entries at the half-hour decisions as now, exits watched every minute (rule stops agreeing, VWAP cross, or a stop at 1x / 2x the normal 30-minute move) (`research_qqq_exits.py`) | Kyle's question: check often, trade only when a rule fires | done: VWAP-cross exit slightly better; February review |
 | 52 | QQQ's rule checked every 5 minutes and every minute (research-custom, step 5 and 1) | Kyle's question: does constant monitoring of the entry rule beat half-hourly? | done: FAIL |
 | 53 | QQQ watched every minute with a deadband: act only on a confirmed signal (held 5 or 15 minutes), or enter on the band and exit only on a VWAP cross (`research_qqq_minute.py`) | Kyle's point: constant monitoring plus a rule that ignores noise should beat checking every half hour | done: FAIL |
-| 54 | Using every minute of QQQ data, smoothed: averaged price, minimum holds, narrower exit band (`research_qqq_minute2.py`) | Kyle's point: a rule that sees every minute should be able to beat a half-hour snapshot | running |
+| 54 | Using every minute of QQQ data, smoothed: averaged price, minimum holds, narrower exit band (`research_qqq_minute2.py`) | Kyle's point: a rule that sees every minute should be able to beat a half-hour snapshot | done: FAIL |
