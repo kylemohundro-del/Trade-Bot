@@ -26,3 +26,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 23 | QQQ strategy timing and band width (`research_qqq_tune.py`) | The paper reported other settings; each is a new trial | running |
 | 24 | Event drift without an earnings calendar: big move on big volume, trade its direction (`research_events.py`) | Post-earnings drift is one of the most robust anomalies on record; replaces Study 16's calendar problem | running |
 | 25 | 52-week-high momentum on the 50 most traded stocks (`research_events.py`) | Documented in many markets; monthly, so costs are low | running |
+| 26 | Month-end pension rebalancing, SPY vs TLT (`research_rebalance.py`) | Documented flow-driven effect (Harvey et al. 2023); daily, low turnover, unrelated to intraday momentum | running |

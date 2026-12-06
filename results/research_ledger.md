@@ -32,3 +32,4 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 23 | 2026-12-05 | QQQ strategy timing and band: decide every 15 or 60 minutes, band multiplier 0.8 or 1.2 | 4 | May 2024 on | running |
 | 24 | 2026-12-05 | Event drift on the 50 most traded stocks: after a 3x-normal move on 3x-normal volume, trade its direction for 20 or 5 days | 2 | May 2024 on | running |
 | 25 | 2026-12-05 | 52-week high: buy the 10 of the 50 most traded stocks nearest their 52-week high, short the 10 farthest, monthly | 1 | May 2024 on | running |
+| 26 | 2026-12-05 | Month-end pension rebalancing: short SPY / buy TLT in the last 4 days of months when stocks beat bonds (reverse when bonds won); every month, or big-spread months only | 2 | May 2024 on | running |
