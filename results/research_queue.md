@@ -221,3 +221,6 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 213 | Shock reversal on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: MIXED |
 | 214 | 20 portfolios of those effects by fund group (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: LEAD HOLDS, below the luck bar |
 | 215 | Shock skip and pressure filter on the live rule, 20 funds intraday (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: SPLIT VERDICT across 20 funds |
+| 216 | Buying-pressure filter on 40 more funds, three versions (`research_zoo5.py`) | Is the filter general? | running |
+| 217 | Pressure filter window x threshold surface on the five live seats (`research_zoo5.py`) | Plateau or spike? | running |
+| 218 | Seven daily effects on 100 single stocks, plus five hedged stock portfolios (`research_zoo5.py`) | Do the fund effects carry to stocks? | running |
