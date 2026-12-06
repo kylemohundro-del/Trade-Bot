@@ -1,0 +1,24 @@
+205 IBS 0.2 done
+206 IBS 0.3 done
+207 RSI(2) done
+208 Bollinger reversion done
+209 three down closes done
+210 overnight done
+211 turn of the month done
+212 200-day trend done
+213 shock reversal done
+| 213 shock reversal IUSV | 0.46 | 0.64 | 0.59 | 0.05 |
+
+## Breadth: how many funds each effect works on
+
+| Effect | Funds | Positive in both halves | Median Sharpe before May 2024 | Median since |
+|---|---|---|---|---|
+| 205 IBS 0.2 | 100 | 72% | 0.28 | 0.63 |
+| 206 IBS 0.3 | 100 | 76% | 0.32 | 0.81 |
+| 207 RSI(2) | 100 | 59% | 0.15 | 0.50 |
+| 208 Bollinger reversion | 100 | 77% | 0.24 | 0.51 |
+| 209 three down closes | 100 | 61% | 0.18 | 0.54 |
+| 210 overnight | 100 | 31% | -0.13 | 0.21 |
+| 211 turn of the month | 100 | 71% | 0.39 | 0.48 |
+| 212 200-day trend | 100 | 76% | 0.39 | 0.59 |
+| 213 shock reversal | 100 | 55% | 0.22 | 0.43 |
