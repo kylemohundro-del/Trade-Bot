@@ -6,20 +6,20 @@ Dollar figures are daily returns times the seat's capital.
 
 | Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days |
 |---|---|---|---|---|---|---|---|
-| mom_shares (SPY) | 2 | -241 | -266 | +12 | nan | 0 | 0 |
+| mom_shares (SPY) | 2 | -241 | -287 | +23 | nan | 0 | 0 |
 | mom_qqq (QQQ) | 2 | 26 | 25 | +1 | nan | 0 | 0 |
 | mom_xlk (XLK) | 2 | -12 | 5 | -8 | nan | 0 | 0 |
 | mom_smh (SMH) | 2 | 45 | 58 | -6 | nan | 0 | 1 |
 
 Biggest daily gaps:
 
-- mom_shares 2026-12-04: paper -241.39 vs backtest -265.85
-- mom_qqq 2026-12-04: paper +22.94 vs backtest +5.14
-- mom_qqq 2026-12-03: paper +3.36 vs backtest +19.57
-- mom_xlk 2026-12-03: paper +7.06 vs backtest +18.51
-- mom_xlk 2026-12-04: paper -18.59 vs backtest -13.63
-- mom_smh 2026-12-03: paper +44.78 vs backtest +67.88
-- mom_smh 2026-12-04: paper +0.25 vs backtest -10.20
+- mom_shares 2026-12-04: paper -241.39 vs backtest -287.49
+- mom_qqq 2026-12-04: paper +22.94 vs backtest +5.13
+- mom_qqq 2026-12-03: paper +3.36 vs backtest +19.53
+- mom_xlk 2026-12-03: paper +7.06 vs backtest +18.45
+- mom_xlk 2026-12-04: paper -18.59 vs backtest -13.65
+- mom_smh 2026-12-03: paper +44.78 vs backtest +68.15
+- mom_smh 2026-12-04: paper +0.25 vs backtest -10.24
 
 ## Decisions on 2026-12-04: bot / backtest
 
