@@ -210,14 +210,14 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 202 | LIVE-Q: 10 sizing rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | done: NO CHANGE |
 | 203 | The other shares seats with the pressure and shock rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | done: See 188 |
 | 204 | TQQQ / SQQQ with the pressure and shock rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | done: INFO |
-| 205 | IBS below 0.2 on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 206 | IBS below 0.3 on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 207 | RSI(2) on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 208 | Bollinger reversion on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 209 | Three down closes on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 210 | Overnight hold on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 211 | Turn of the month on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 212 | 200-day trend on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 213 | Shock reversal on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 214 | 20 portfolios of those effects by fund group (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
-| 215 | Shock skip and pressure filter on the live rule, 20 funds intraday (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | running |
+| 205 | IBS below 0.2 on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: BROAD, SMALL |
+| 206 | IBS below 0.3 on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: BROAD, SMALL |
+| 207 | RSI(2) on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: MIXED |
+| 208 | Bollinger reversion on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: BROAD, SMALL |
+| 209 | Three down closes on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: MIXED |
+| 210 | Overnight hold on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: FAIL |
+| 211 | Turn of the month on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: BROAD, SMALL |
+| 212 | 200-day trend on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: BROAD, SMALL |
+| 213 | Shock reversal on 100 funds (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: MIXED |
+| 214 | 20 portfolios of those effects by fund group (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: LEAD HOLDS, below the luck bar |
+| 215 | Shock skip and pressure filter on the live rule, 20 funds intraday (`research_zoo4.py`) | Zoo 4: 1,000-test breadth check, registered before any ran | done: SPLIT VERDICT across 20 funds |

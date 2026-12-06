@@ -209,3 +209,14 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 202 | 2026-12-06 | Zoo 3: LIVE-Q: 10 sizing rules | 10 | May 2024 on | NO CHANGE: none of 10 sizing rules beats LIVE-Q on all three counts. |
 | 203 | 2026-12-06 | Zoo 3: Other shares seats with the pressure and shock rules | 12 | May 2024 on | See 188: pressure + shock skip on SPY / XLK / SMH / TSLA; results in zoo3_sizing_seats_summary.md. No clean gain beyond the shock skip itself. |
 | 204 | 2026-12-06 | Zoo 3: TQQQ / SQQQ with the pressure and shock rules | 2 | May 2024 on | INFO: TQQQ / SQQQ with the shock skip; results in zoo3_sizing_seats_summary.md. |
+| 205 | 2026-12-06 | Zoo 4: IBS below 0.2, 100 funds | 100 | May 2024 on | BROAD, SMALL: positive in both halves on 72% of 100 funds (median Sharpe 0.28 before May 2024, 0.63 since). Long-only, so part of it is the market's drift. |
+| 206 | 2026-12-06 | Zoo 4: IBS below 0.3, 100 funds | 100 | May 2024 on | BROAD, SMALL: 76% of funds positive in both halves (median 0.32 / 0.81). |
+| 207 | 2026-12-06 | Zoo 4: RSI(2), 100 funds | 100 | May 2024 on | MIXED: 59% (median 0.15 / 0.50). |
+| 208 | 2026-12-06 | Zoo 4: Bollinger reversion, 100 funds | 100 | May 2024 on | BROAD, SMALL: 77% (median 0.24 / 0.51). |
+| 209 | 2026-12-06 | Zoo 4: Three down closes, 100 funds | 100 | May 2024 on | MIXED: 61% (median 0.18 / 0.54). |
+| 210 | 2026-12-06 | Zoo 4: Overnight hold, 100 funds | 100 | May 2024 on | FAIL: overnight holds work on only 31% of funds after costs (median -0.13 / 0.21). |
+| 211 | 2026-12-06 | Zoo 4: Turn of the month, 100 funds | 100 | May 2024 on | BROAD, SMALL: 71% (median 0.39 / 0.48). |
+| 212 | 2026-12-06 | Zoo 4: 200-day trend, 100 funds | 100 | May 2024 on | BROAD, SMALL: 76% (median 0.39 / 0.59); mostly the market's own trend. |
+| 213 | 2026-12-06 | Zoo 4: Shock reversal, 100 funds | 100 | May 2024 on | MIXED: 55% (median 0.22 / 0.43). |
+| 214 | 2026-12-06 | Zoo 4: 20 portfolios by fund group | 20 | May 2024 on | LEAD HOLDS, below the luck bar: IBS on the tech funds 1.27 / 1.18 / 1.04 (harsh), the best portfolio; IBS on all equity funds 0.76 / 1.36; RSI(2) portfolios 0.17-0.33 before May 2024 and 0.84-1.38 since (recent only); overnight portfolios fail at harsh costs. |
+| 215 | 2026-12-06 | Zoo 4: Shock skip and pressure on the live rule, 20 funds intraday | 80 | May 2024 on | SPLIT VERDICT across 20 funds: the pressure filter beats the plain live rule on 16 of 20 before May 2024 and 15 of 20 since (average +0.08 both halves): broad support for the QQQ seat's filter. The shock skip beats it on 18 of 20 before but only 9 of 20 since (average +0.10 then -0.02): its edge was an older-half effect except on QQQ. Hourly + shock skip: 15 and 12 of 20. |
