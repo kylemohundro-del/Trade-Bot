@@ -7,7 +7,7 @@ the unseen half gets a $5k paper "probe" seat before it gets real size.
 
 Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 
-**Batch of Dec 6 (Studies 61 to 80):** all twenty registered before any ran, so they run side by side.
+**Batches of Dec 6 (Studies 61 to 83, then 84 to 133):** all twenty registered before any ran, so they run side by side.
 
 **Priority (Kyle's standing rule, Dec 6, 2026):** every seat is watched every minute. The open problem is how
 to read minute data, never how often to look. Minute-native rules for buying and selling come first in the queue.
@@ -89,3 +89,37 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 81 | Study 71's buying-pressure filter on SPY, XLK, SMH, TSLA (`research_batch.py`) | Is the QQQ lead general? | done: holds since 2024 on all four; mixed before |
 | 82 | Study 71's filter with a 16-minute lag (full-market data the bot can see) (`research_batch.py`) | Can the bot compute it from exact data? | done: FAIL, the edge is in the newest minutes |
 | 83 | Study 71's filter on the bot's own data, IEX for the newest 15 minutes (`research_batch.py`) | What the bot will really trade | done: QQQ better on all counts; live on QQQ from Dec 7 |
+| 100 | realism: LIVE-Q at +1, +2, +3 bp per side (0) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 101 | Options seat with the QQQ buying-pressure filter on entries (research_optexits.py --batch2, K) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 102 | Options seat entries only 10:00 to 13:00 (--batch2, L) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 103 | Options seat held to 15:45 in place of 15:30 (--batch2, N) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 104 | Options seat entries only past the band by 0.1 of a normal 30-minute move (--batch2, O) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 105 | overnight hold: buy 15:55, sell 9:31. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 106 | IBS: buy 15:55 when (price - day low) / (day high - day low) < 0.2, sell next day 15:55. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 107 | RSI(2) below 10 and price above its 200-day average: buy 15:55; sell at a 15:55 with RSI(2) above 70 or after 5 days. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 108 | turn of the month: hold from 15:55 on the last trading day of the month to 15:55 on the third trading day of the next. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 109 | daily reversal: after a day down more than one 14-day daily std, buy 15:55, sell next day 15:55. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 110 | overnight after up days: buy 15:55 only when the day rose from its open, sell 9:31. SPY, QQQ (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 111 | TQQQ / SQQQ with LIVE-Q's signal (half-hourly, VWAP exit, pressure), as Study 20 (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 112 | TQQQ / SQQQ with hourly decisions and the pressure filter (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 113 | minute autocorrelation: entries only when the last 30 one-minute returns are positively autocorrelated (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 114 | variance ratio: entries only when 5-minute returns since the open vary more than 5x the 1-minute ones (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 115 | minute trend: a long needs the average of the last 15 minute closes above the 15 before (short below) (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 116 | volume trend: entries only when the last 30 minutes' volume beats the 30 minutes before (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 117 | rejection wicks: no long if a bar in the last 5 minutes had an upper wick over twice its body and over 0.05% of price (short: lower wick) (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 118 | pressure from 5-minute bars (the last six) in place of 1-minute bars (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 119 | pressure from all bars since the open in place of the last 30 minutes (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 120 | pressure exit at decisions: while holding, exit at a decision when the last 30 minutes' close location is below 0.3 (long) or above 0.7 (short) (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 121 | first breakout: the first minute (10:00 to 15:30) the band rule says a side, enter; VWAP exit; one trade a day. QQQ (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 122 | volatility breakout (Larry Williams): long the first minute price is above the open by half of yesterday's range, short below by half; flat 15:55; one trade a day. QQQ, SPY (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 123 | prior-day high/low breakout: at half-hour decisions, long above yesterday's high and VWAP, short below yesterday's low and VWAP, else flat; minute VWAP exit. QQQ, SPY (2) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 124 | NR7: after a day with the narrowest range of the last 7, trade the first break of that day's high or low; flat 15:55. QQQ (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 125 | skip the whole day after LIVE-Q lost three days in a row (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 126 | morning reversal: at 10:00, if price is more than 2 sigma30 from the open, take the side back toward VWAP; exit at VWAP or 11:00. QQQ (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 127 | band from realized volatility: band = max/min(open, prior close) x (1 +/- 0.8 x s x sqrt(m)), s = mean over the previous 14 days of each day's std of 1-minute log returns (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 128 | late-day strength: at 15:30, long if the day's close location so far is above 0.8, short below 0.2; flat 15:55. QQQ (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 129 | skip the day after a shock: yesterday's range over twice its 14-day average (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 130 | sector confirmation: QQQ entries only when SMH or XLK's own band rule says the same side then (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 131 | market pressure: the close location of SPY's bars in place of QQQ's (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 132 | pressure exit (86) in place of the VWAP exit (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |
+| 133 | size 1.5x when the previous decision's band rule said the same side (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | running |

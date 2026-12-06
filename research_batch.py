@@ -108,6 +108,7 @@ class Sym:
         self.H = piv("high", "max").fillna(C)
         self.L = piv("low", "min").fillna(C)
         self.V = piv("volume", "sum").fillna(0.0)
+        self.Om = piv("open", "first").fillna(C.shift(1, axis=1)).fillna(C)
         tpv = piv("tpv", "sum").fillna(0.0)
         vw = tpv.cumsum(axis=1) / self.V.cumsum(axis=1).replace(0, np.nan)
         self.VW = vw.ffill(axis=1).bfill(axis=1)
