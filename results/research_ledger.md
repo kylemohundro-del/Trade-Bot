@@ -47,3 +47,4 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 38 | 2026-12-05 | Momentum and last-30-minute rules on crypto-linked US securities: BITO, IBIT, COIN, MSTR (stock-like costs instead of Alpaca's 0.25% crypto fee; IBIT starts 2024, too short for the pick half) | 6-8 | May 2024 on | running |
 | 39 | 2026-12-05 | Momentum and last-30-minute rules on volatility ETFs: VXX UVXY SVXY VIXY | 8 | May 2024 on | running |
 | 40 | 2026-12-05 | Leveraged-ETF rebalancing flow: last-30-minute momentum (15:30 to 15:55) on SPY and QQQ only on days that moved more than 1% or 2% | 4 | May 2024 on | running |
+| 41 | 2026-12-05 | The live momentum rule on stocks in play: among the 50 most traded stocks, trade only on days a stock's volume by 10:00 is 3x (or 2x) its normal | 2 | May 2024 on | running |
