@@ -143,51 +143,51 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 135 | Earnings announcement premium: long into the expected announcement date (a year after the same quarter), hedged (`research_earnings.py`) | Documented: stocks rise into scheduled announcements | blocked: SEC refuses downloads from GitHub's servers |
 | 136 | Machine-learning model of QQQ's next half hour, walk-forward on the older half, one frozen model on the unseen half (`research_ml.py`) | Study 17: the strictest possible holdout | done: FAIL (52% hit rate, a coin flip) |
 | 137 | Insiders buying their own stock (SEC Form 4 data sets), hedged, hold 20 or 60 days (`research_insiders.py`) | Documented; uses information prices do not show | blocked: SEC refuses downloads from GitHub's servers |
-| 138 | Time-series momentum (Moskowitz, Ooi, Pedersen 2012) on PORT: month-end, each ETF long if its return over the lookback is positive, short if negative, inverse-volatility weights. Lookback 1, 3, 6, 12 months (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 139 | 200-day moving average: hold when the close is above it, cash below. SPY QQQ IWM EFA EEM TLT GLD (7) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 140 | Golden cross: hold while the 50-day average is above the 200-day. SPY QQQ (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 141 | Donchian channel on PORT, equal weight: long above the 20-day high, out below the 10-day low (short mirror); and 55-day / 20-day (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 142 | Dual momentum (Antonacci): month-end, hold SPY or EFA, whichever rose more over 12 months, or IEF if that one fell (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 143 | Risk parity: SPY, TLT, GLD at inverse 60-day volatility, month-end (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 144 | Volatility-managed exposure (Moreira and Muir 2017): weight = average past variance / last 21 days' variance, capped at 2. SPY QQQ (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 145 | IBS: hold to the next close after a close in the bottom 20% of the day's range. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 146 | RSI(2) below 10 above the 200-day average, out when RSI(2) above 70 or after 5 days. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 147 | Bollinger reversion: buy a close below the 20-day mean minus 2 std, sell above the mean. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 148 | Overnight hold: buy the close, sell the next open. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 149 | Turn of the month: last trading day to the third of the next month. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 150 | ETF pairs: 60-day z-score of the log price ratio, enter beyond 2, exit at 0. SPY/QQQ XLE/USO GLD/SLV EWA/EWC (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 151 | Halloween effect (Bouman and Jacobsen 2002): hold November to April, cash May to October. SPY QQQ IWM EFA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 152 | PORT portfolios of 145, 146, 147, 148, 149 (each signal at 1/30 weight) (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 153 | 50-day moving average trend on TLT GLD USO UNG FXE FXY UUP (7) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 154 | Volatility products: SVXY while above its 10-day average; VXX with the sign of its 5-day return (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 155 | Short TQQQ and SQQQ together (leveraged-ETF decay), half each, month-end rebalance, 5% a year borrow (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 156 | Sector 1-month reversal: month-end, long the 3 weakest of the 9 SPDR sectors, short the 3 strongest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 157 | Calendar: IWM in January; the Santa rally (last 5 trading days of December and first 2 of January) on SPY, QQQ (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 158 | TQQQ while QQQ is above its 200-day average (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 159 | Low volatility: the 20 lowest 60-day volatility, hedged (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 160 | Betting against beta (Frazzini and Pedersen 2014): long 20 lowest 252-day beta, short 20 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 161 | MAX effect (Bali, Cakici, Whitelaw 2011): long 10 lowest max daily return of the month, short 10 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 162 | Idiosyncratic volatility (Ang et al. 2006): long 10 lowest 60-day residual volatility vs SPY, short 10 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 163 | Momentum 12-1 (Jegadeesh and Titman): long top 10, short bottom 10; and long top 10 hedged (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 164 | Daily stock portfolios, hedged: IBS below 0.2; RSI(2) below 10 above the 200-day; every member overnight (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 165 | Tax-loss reversal: at the last close on or before Dec 20, long the 10 worst year-to-date, to Jan 31, hedged (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 166 | EMA 9/21 on minute closes with VWAP agreement: long while EMA9 > EMA21 and price > VWAP, short mirror (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 167 | Minute RSI(14): long below 20 when under VWAP, short above 80 when over VWAP, out at RSI 50 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 168 | 5-minute Bollinger(20, 2) breakout, out when price crosses back through the 20-bar mean (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 169 | Opening range (15 minutes) breakout, VWAP exit, one trade a day. SPY XLK SMH TSLA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 170 | Lunch fade: at 12:00, if price is more than one sigma30 from VWAP, take the side back; out at VWAP or 13:30 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 171 | Power hour: at 15:00 take the side of the move since the open; flat 15:55 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 172 | VWAP reversion all day: beyond 2 sigma30 from VWAP, fade; out at VWAP. QQQ XLK SMH TSLA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 173 | First-hour range breakout (9:30 to 10:30 range), VWAP exit, one trade a day (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 174 | Gap and go: gap over half a daily std and the first 5 minutes move the same way: ride it, VWAP exit (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 175 | Semis lead QQQ: at half-hour decisions, long QQQ if SMH rose over the last 30 minutes and beat QQQ, short mirror (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 176 | Volatility breakout (Williams, Study 122) on XLK SMH TSLA (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 177 | Prior-day high/low breakout (Study 123) on XLK SMH TSLA (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 178 | VWAP band trend: enter beyond VWAP by one sigma30, out at VWAP; re-entries allowed (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 179 | Keltner breakout on 5-minute bars (EMA20 +/- 2 ATR20), out at the EMA (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 180 | MACD(12, 26, 9) on 5-minute bars: long above signal and zero, short below both (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 181 | Inside 30-minute bar breakout, VWAP exit (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 182 | Unconditional times: long QQQ 15:00 to 15:55; long QQQ 10:00 to 10:30; long SPY 15:00 to 15:55 (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 183 | Opening drive: first 15 minutes beyond 0.7 sigma30 from the open, go with it 9:45 to 10:30 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 184 | LIVE-Q (the QQQ seat's rule: half-hour decisions, minute VWAP exit, buying-pressure filter) on AAPL MSFT NVDA AMZN META GOOGL AVGO NFLX AMD COST (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
-| 185 | LIVE-Q on IWM DIA XLF XLE XLV (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | running |
+| 138 | Time-series momentum (Moskowitz, Ooi, Pedersen 2012) on PORT: month-end, each ETF long if its return over the lookback is positive, short if negative, inverse-volatility weights. Lookback 1, 3, 6, 12 months (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 139 | 200-day moving average: hold when the close is above it, cash below. SPY QQQ IWM EFA EEM TLT GLD (7) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 140 | Golden cross: hold while the 50-day average is above the 200-day. SPY QQQ (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 141 | Donchian channel on PORT, equal weight: long above the 20-day high, out below the 10-day low (short mirror); and 55-day / 20-day (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 142 | Dual momentum (Antonacci): month-end, hold SPY or EFA, whichever rose more over 12 months, or IEF if that one fell (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 143 | Risk parity: SPY, TLT, GLD at inverse 60-day volatility, month-end (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 144 | Volatility-managed exposure (Moreira and Muir 2017): weight = average past variance / last 21 days' variance, capped at 2. SPY QQQ (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 145 | IBS: hold to the next close after a close in the bottom 20% of the day's range. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: LEAD, luck-level |
+| 146 | RSI(2) below 10 above the 200-day average, out when RSI(2) above 70 or after 5 days. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 147 | Bollinger reversion: buy a close below the 20-day mean minus 2 std, sell above the mean. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 148 | Overnight hold: buy the close, sell the next open. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 149 | Turn of the month: last trading day to the third of the next month. TEN (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 150 | ETF pairs: 60-day z-score of the log price ratio, enter beyond 2, exit at 0. SPY/QQQ XLE/USO GLD/SLV EWA/EWC (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 151 | Halloween effect (Bouman and Jacobsen 2002): hold November to April, cash May to October. SPY QQQ IWM EFA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 152 | PORT portfolios of 145, 146, 147, 148, 149 (each signal at 1/30 weight) (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 153 | 50-day moving average trend on TLT GLD USO UNG FXE FXY UUP (7) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 154 | Volatility products: SVXY while above its 10-day average; VXX with the sign of its 5-day return (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 155 | Short TQQQ and SQQQ together (leveraged-ETF decay), half each, month-end rebalance, 5% a year borrow (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 156 | Sector 1-month reversal: month-end, long the 3 weakest of the 9 SPDR sectors, short the 3 strongest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 157 | Calendar: IWM in January; the Santa rally (last 5 trading days of December and first 2 of January) on SPY, QQQ (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 158 | TQQQ while QQQ is above its 200-day average (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 159 | Low volatility: the 20 lowest 60-day volatility, hedged (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 160 | Betting against beta (Frazzini and Pedersen 2014): long 20 lowest 252-day beta, short 20 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 161 | MAX effect (Bali, Cakici, Whitelaw 2011): long 10 lowest max daily return of the month, short 10 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 162 | Idiosyncratic volatility (Ang et al. 2006): long 10 lowest 60-day residual volatility vs SPY, short 10 highest (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 163 | Momentum 12-1 (Jegadeesh and Titman): long top 10, short bottom 10; and long top 10 hedged (2) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 164 | Daily stock portfolios, hedged: IBS below 0.2; RSI(2) below 10 above the 200-day; every member overnight (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 165 | Tax-loss reversal: at the last close on or before Dec 20, long the 10 worst year-to-date, to Jan 31, hedged (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 166 | EMA 9/21 on minute closes with VWAP agreement: long while EMA9 > EMA21 and price > VWAP, short mirror (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 167 | Minute RSI(14): long below 20 when under VWAP, short above 80 when over VWAP, out at RSI 50 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 168 | 5-minute Bollinger(20, 2) breakout, out when price crosses back through the 20-bar mean (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 169 | Opening range (15 minutes) breakout, VWAP exit, one trade a day. SPY XLK SMH TSLA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 170 | Lunch fade: at 12:00, if price is more than one sigma30 from VWAP, take the side back; out at VWAP or 13:30 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 171 | Power hour: at 15:00 take the side of the move since the open; flat 15:55 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 172 | VWAP reversion all day: beyond 2 sigma30 from VWAP, fade; out at VWAP. QQQ XLK SMH TSLA (4) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 173 | First-hour range breakout (9:30 to 10:30 range), VWAP exit, one trade a day (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 174 | Gap and go: gap over half a daily std and the first 5 minutes move the same way: ride it, VWAP exit (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 175 | Semis lead QQQ: at half-hour decisions, long QQQ if SMH rose over the last 30 minutes and beat QQQ, short mirror (1) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 176 | Volatility breakout (Williams, Study 122) on XLK SMH TSLA (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 177 | Prior-day high/low breakout (Study 123) on XLK SMH TSLA (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 178 | VWAP band trend: enter beyond VWAP by one sigma30, out at VWAP; re-entries allowed (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: ONE PASS |
+| 179 | Keltner breakout on 5-minute bars (EMA20 +/- 2 ATR20), out at the EMA (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 180 | MACD(12, 26, 9) on 5-minute bars: long above signal and zero, short below both (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 181 | Inside 30-minute bar breakout, VWAP exit (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 182 | Unconditional times: long QQQ 15:00 to 15:55; long QQQ 10:00 to 10:30; long SPY 15:00 to 15:55 (3) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 183 | Opening drive: first 15 minutes beyond 0.7 sigma30 from the open, go with it 9:45 to 10:30 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 184 | LIVE-Q (the QQQ seat's rule: half-hour decisions, minute VWAP exit, buying-pressure filter) on AAPL MSFT NVDA AMZN META GOOGL AVGO NFLX AMD COST (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 185 | LIVE-Q on IWM DIA XLF XLE XLV (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
