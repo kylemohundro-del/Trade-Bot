@@ -1,0 +1,16 @@
+downloading SPY 2026 (Alpaca SIP) ...
+SPY window 10 done
+SPY window 15 done
+SPY window 20 done
+SPY window 30 done
+SPY window 45 done
+SPY window 60 done
+SPY window 90 done
+| 217 SPY pressure 60 min above 0.55 | 1.27 | 0.70 | -0.12 | 1.26 |
+| 217 SPY pressure 60 min above 0.58 | 0.38 | 0.62 | -0.00 | 0.79 |
+| 217 SPY pressure 60 min above 0.60 | 0.23 | 0.29 | -0.22 | 0.49 |
+| 217 SPY pressure 90 min above 0.50 | 1.50 | 1.00 | 0.03 | 1.79 |
+| 217 SPY pressure 90 min above 0.52 | 1.33 | 0.79 | -0.13 | 1.61 |
+| 217 SPY pressure 90 min above 0.55 | 0.92 | 0.69 | -0.07 | 1.14 |
+| 217 SPY pressure 90 min above 0.58 | 0.14 | 0.64 | 0.10 | 0.61 |
+| 217 SPY pressure 90 min above 0.60 | 0.35 | 0.49 | -0.00 | 0.34 |
