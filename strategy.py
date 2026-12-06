@@ -14,7 +14,7 @@ Rules (paper's best version: "current band + VWAP" stop, vol-targeted):
     short if price < LB and price < VWAP
     flat  otherwise
   (Equivalent to entering outside the band with a trailing stop at max(UB, VWAP) / min(LB, VWAP).)
-  Flat at the close.
+  Flat at 15:55 (FLAT_MINUTE), when the live bot closes everything; the paper exits at the 16:00 close.
   Shares = equity * min(MAX_LEV, TARGET_VOL / daily_vol_14d) / open
 
 v1.0 bug fixed here: v1.0 re-entered on the band alone, so the VWAP stop never bound.
@@ -31,6 +31,7 @@ LOOKBACK = 14
 TARGET_VOL = 0.02
 MAX_LEV = 4.0
 SESSION_MINUTES = 390  # 9:30 to 16:00
+FLAT_MINUTE = 385      # 15:55: the live bot closes everything 5 minutes before the bell, so backtests exit here too
 
 
 def minute_index(ts: pd.Timestamp) -> int:

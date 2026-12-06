@@ -24,6 +24,7 @@ import pandas as pd
 
 import research_common as R
 import signals
+import strategy as S
 from backtest import run_shares
 
 SYMBOLS = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "SMH", "EEM", "GLD", "TLT", "USO"]
@@ -41,11 +42,12 @@ def load(symbol: str, csv_dir: str | None) -> pd.DataFrame:
     return load_history(symbol, 2016)
 
 
-def last_half_hour(wide: pd.DataFrame, daily: pd.DataFrame) -> pd.Series:
+def last_half_hour(wide: pd.DataFrame, daily: pd.DataFrame, factor=None) -> pd.Series:
     p360, p390 = wide[360], wide[390]
     prev = daily["prev_close"].reindex(wide.index)
     sig = np.sign(p360 / prev - 1)
-    ret = sig * (p390 / p360 - 1) - (sig != 0) * 2 * COST_PER_SHARE / p360
+    k = factor.reindex(wide.index).fillna(1.0) if factor is not None else 1.0   # cost per share actually traded
+    ret = sig * (p390 / p360 - 1) - (sig != 0) * 2 * COST_PER_SHARE * k / p360
     return ret.dropna()
 
 
@@ -54,7 +56,10 @@ def main():
     ap.add_argument("--csv-dir")
     ap.add_argument("--symbols", help="comma-separated list (default: the 12 ETFs)")
     ap.add_argument("--tag", default="", help="output name suffix, e.g. megacaps")
+    ap.add_argument("--flat-m", type=int, default=None,
+                    help="exit minute for the momentum sleeve (default 385 = 15:55, as the live bot; 390 = the close)")
     args = ap.parse_args()
+    flat_m = S.FLAT_MINUTE if args.flat_m is None else args.flat_m
     symbols = [x.strip().upper() for x in args.symbols.split(",")] if args.symbols else SYMBOLS
     out_tag = f"_{args.tag}" if args.tag else ""
 
@@ -63,10 +68,11 @@ def main():
         t0 = time.time()
         try:
             bars = load(sym, args.csv_dir)
-            sig, wide, daily = signals.simulate(bars, 1.0)
-            eq = run_shares(sig)
+            factor = bars.attrs.get("split_factors")
+            sig, wide, daily = signals.simulate(bars, 1.0, flat_m)
+            eq = run_shares(sig, share_factor=factor)
             sleeves[f"{sym} momentum"] = eq["ret"]
-            sleeves[f"{sym} last-30min"] = last_half_hour(wide, daily)
+            sleeves[f"{sym} last-30min"] = last_half_hour(wide, daily, factor)
             print(f"{sym}: {len(eq)} days ({time.time() - t0:.0f}s)", flush=True)
         except Exception as e:
             notes.append(f"{sym}: skipped ({type(e).__name__}: {str(e)[:120]})")
@@ -80,7 +86,9 @@ def main():
     scaled = df * scale
 
     L = [f"# Same rules across {len(symbols)} symbols" + (f" ({args.tag})" if args.tag else " (Study 1)"), "",
-         f"Unseen period starts {R.UNSEEN_FROM}. Nothing was tuned. Costs ${COST_PER_SHARE}/share/side.", ""]
+         f"Unseen period starts {R.UNSEEN_FROM}. Nothing was tuned. Costs ${COST_PER_SHARE}/share/side. "
+         f"Split-adjusted prices. Momentum exits at minute {flat_m} "
+         f"({'15:55, as the live bot does' if flat_m == 385 else 'the close' if flat_m == 390 else 'custom'}).", ""]
     L += notes and ["Skipped: " + "; ".join(notes), ""] or []
     L += ["## Every sleeve", ""] + R.TABLE_HEAD
     for name in df.columns:

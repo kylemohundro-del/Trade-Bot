@@ -1,8 +1,11 @@
-"""Download and cache SPY 1-minute bars. Alpaca (SIP, 2016 on) if its keys exist, else Databento (Nasdaq, May 2018 on).
+"""Download and cache 1-minute bars. Alpaca (SIP, 2016 on) if its keys exist, else Databento (Nasdaq, May 2018 on).
 
-Prices are RAW (not dividend-adjusted). The strategy is intraday only, so dividends never touch P&L,
-and option strikes must be picked from the price SPY actually traded at that day.
-v1.1 used dividend-adjusted history, which shifted old prices down several dollars and broke strike selection."""
+The cache holds RAW prices (what actually traded; they never change). Signals use SPLIT-adjusted prices:
+load_history() rescales old bars to today's share count. Without that, a split looks like a -50% day:
+the 14-day volatility estimate explodes and the strategy trades at a tenth of its size for three weeks
+(XLK split 2-for-1 on 2025-12-05, SMH on 2023-05-05), and the band is wrong on the split day.
+Prices are never dividend-adjusted: the strategy is intraday only, and option strikes must be picked
+from the price that actually traded (the options backtest asks for raw prices)."""
 from __future__ import annotations
 
 import os
@@ -21,8 +24,10 @@ def _client():
     return StockHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"])
 
 
-def fetch_minutes(symbol: str, start: datetime, end: datetime, feed: str = "sip") -> pd.DataFrame:
-    """Regular-session 1-minute bars, ET index of bar START time."""
+def fetch_minutes(symbol: str, start: datetime, end: datetime, feed: str = "sip",
+                  adjustment: str = "raw") -> pd.DataFrame:
+    """Regular-session 1-minute bars, ET index of bar START time. adjustment: "raw" or "split"
+    (the live bot asks for "split" so a split inside its 30-day window cannot distort sizing)."""
     from alpaca.data.enums import DataFeed, Adjustment
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
@@ -32,7 +37,7 @@ def fetch_minutes(symbol: str, start: datetime, end: datetime, feed: str = "sip"
         timeframe=TimeFrame.Minute,
         start=start,
         end=end,
-        adjustment=Adjustment.RAW,
+        adjustment=Adjustment(adjustment),
         feed=DataFeed(feed),
     )
     df = _client().get_stock_bars(req).df
@@ -85,8 +90,41 @@ def load_option_day(symbols: list[str], day) -> pd.DataFrame:
     return have if have is not None else pd.DataFrame(columns=["symbol", "close"])
 
 
-def load_history(symbol: str = "SPY", start_year: int = 2016) -> pd.DataFrame:
-    """Cache one parquet per year; only the current year is refreshed."""
+def split_factors(symbol: str, start_year: int = 2016) -> pd.Series:
+    """date -> multiplier that puts that day's raw prices on today's share count (1.0 when no split
+    came later). Taken from Alpaca's own split-adjusted daily closes, so no split is guessed."""
+    from alpaca.data.enums import Adjustment, DataFeed
+    from alpaca.data.requests import StockBarsRequest
+    from alpaca.data.timeframe import TimeFrame
+
+    end = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=20)
+    closes = {}
+    for adj in (Adjustment.RAW, Adjustment.SPLIT):
+        req = StockBarsRequest(symbol_or_symbols=symbol, timeframe=TimeFrame.Day, start=datetime(start_year, 1, 1),
+                               end=end, adjustment=adj, feed=DataFeed.SIP)
+        d = _client().get_stock_bars(req).df.xs(symbol, level="symbol")["close"]
+        d.index = d.index.tz_convert(ET).date
+        closes[adj] = d
+    f = (closes[Adjustment.SPLIT] / closes[Adjustment.RAW]).dropna()
+    return f.where((f - 1).abs() > 1e-3, 1.0)
+
+
+def apply_split_factors(bars: pd.DataFrame, factors: pd.Series) -> pd.DataFrame:
+    """Rescale raw bars (prices x factor, volume / factor). Days with no factor keep the nearest one."""
+    if bars.empty or factors.empty or (factors == 1.0).all():
+        return bars
+    dates = pd.Index(bars.index.date)
+    f = factors.reindex(sorted(set(dates) | set(factors.index))).ffill().bfill().reindex(dates).values
+    out = bars.copy()
+    for c in ("open", "high", "low", "close"):
+        out[c] = out[c].values * f
+    out["volume"] = out["volume"].values / f
+    return out
+
+
+def load_history(symbol: str = "SPY", start_year: int = 2016, adjust: str = "split") -> pd.DataFrame:
+    """Cache one raw parquet per year; only the current year is refreshed.
+    adjust="split" (default) returns split-adjusted prices for signals; "raw" returns what traded."""
     if not os.environ.get("ALPACA_KEY") and os.environ.get("DATABENTO_KEY"):
         return load_history_databento(symbol, max(start_year, 2018))
     CACHE.mkdir(exist_ok=True)
@@ -104,7 +142,15 @@ def load_history(symbol: str = "SPY", start_year: int = 2016) -> pd.DataFrame:
         df = fetch_minutes(symbol, start, end)
         df.to_parquet(path)
         frames.append(df)
-    return pd.concat(frames).sort_index()
+    bars = pd.concat(frames).sort_index()
+    if adjust == "split":
+        f = split_factors(symbol, start_year)
+        n = int((f != 1.0).sum())
+        if n:
+            print(f"{symbol}: split-adjusting {n} days (factors {sorted(set(f.round(4)))})", flush=True)
+        bars = apply_split_factors(bars, f)
+        bars.attrs["split_factors"] = f      # backtests charge costs on the shares actually traded that day
+    return bars
 
 
 def load_history_databento(symbol: str = "SPY", start_year: int = 2018) -> pd.DataFrame:

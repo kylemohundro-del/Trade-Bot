@@ -1,12 +1,12 @@
 """
-Bot v1.1: one signal family, three seats, Alpaca PAPER account.
-GitHub Actions calls this at :25 / :55 each hour (plus a :45 backup near the close).
+The paper bot: one signal family (intraday momentum), several seats, Alpaca PAPER account.
+run_day.py calls main() once per decision (10:00, 10:30 ... 15:30 ET) and once at 15:55 to close everything.
 
-Analyst  strategy.decide() at 10:00 ... 15:30 (same code as the backtests). Options seats may use VM 1.5.
-Seats    mom_shares ($25k fixed), mom_long_0dte and mom_credit_0dte (compounding bankrolls, no $ cap)
-Risk     bet size from results/live_params.json (walk-forward Kelly, capped at config.MAX_RISK_PCT),
-         options flat at 15:30, everything flat at 15:55, malfunction breaker at -10% account.
-Ledger   logs/trades.csv, logs/seats.json (bankrolls, busts), logs/report.md (scoreboard)
+Analyst  strategy.decide() on each seat's symbol (the same code the backtests run).
+Seats    config.SEATS: shares seats (fixed capital, volatility-sized) and 0DTE option seats (compounding bankrolls).
+Risk     shares sized by config.SIZE_MULT with a 4x cap per seat; option bets from config or results/live_params*.json;
+         options flat at 15:30, everything flat at 15:55, malfunction breaker at -10% of the account in a day.
+Ledger   logs/trades.csv, logs/seats.json (bankrolls, busts), logs/report.md (scoreboard), logs/decisions.csv.
 """
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def today_bars(now: datetime, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(history before today, today). Today = SIP up to 16 min ago + IEX for the last 16 min,
     with IEX volume scaled to SIP so VWAP stays consolidated-volume weighted."""
     today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    hist = fetch_minutes(symbol, today0 - timedelta(days=30), today0, feed="sip")
+    hist = fetch_minutes(symbol, today0 - timedelta(days=30), today0, feed="sip", adjustment="split")
     iex = fetch_minutes(symbol, today0, now, feed="iex")
     cutoff = now - timedelta(minutes=16)
     sip = fetch_minutes(symbol, today0, cutoff, feed="sip") if cutoff.hour * 60 + cutoff.minute > 9 * 60 + 31 else iex.iloc[0:0]
@@ -414,6 +414,29 @@ def sweep(ctx, reason: str, options_only: bool = False):
     log("orders.csv", {"time": ctx["stamp"], "action": f"sweep_{reason}", "detail": json.dumps(left)})
 
 
+def close_everything(reason: str):
+    """Close every seat through its own ledger logic, then sweep what is left, and stop trading for the day.
+    For emergencies outside the normal 15:55 close (the trading job is about to hit GitHub's time limit)."""
+    tc = B.trading()
+    now = datetime.now(ET)
+    today = now.date().isoformat()
+    state = read_json(STATE, {})
+    if state.get("date") != today:
+        state = {"date": today, "signal": {}, "open": {}, "halted": False, "done": [], "trades_today": {}, "retry": {}}
+    seats = load_seats()
+    ctx = {"tc": tc, "state": state, "seats": seats, "today": today, "date": now.date(), "dm": S.minute_index(now),
+           "stamp": now.strftime("%Y-%m-%d %H:%M:%S"), "sig": {}, "positions": B.positions(tc), "mk": {}}
+    try:
+        reconcile(ctx)
+        close_seats(ctx, list(SEAT_FUNCS), reason)
+        sweep(ctx, reason)
+        state["halted"] = True
+        log("orders.csv", {"time": ctx["stamp"], "action": "close_everything", "detail": reason})
+    finally:
+        write_json(STATE, state)
+        write_json(SEATS_FILE, seats)
+
+
 # ---------------- data audit ----------------
 def audit_data(ctx, now: datetime):
     """End of day: redo each of today's decisions with full-market (SIP) prices, which the free plan
@@ -429,7 +452,7 @@ def audit_data(ctx, now: datetime):
     today0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     flips = 0
     for sym, rows in d.groupby("symbol"):
-        hist = fetch_minutes(sym, today0 - timedelta(days=30), today0, feed="sip")
+        hist = fetch_minutes(sym, today0 - timedelta(days=30), today0, feed="sip", adjustment="split")
         sip = fetch_minutes(sym, today0, now - timedelta(minutes=16), feed="sip")
         if sip.empty:
             continue
@@ -545,6 +568,12 @@ def main():
                 continue
             if mult is None:
                 print(f"{sym}: not enough history")
+                continue
+            o_, pc_ = float(daily.at[now.date(), "open"]), float(daily.at[now.date(), "prev_close"])
+            if not (0.8 < o_ / pc_ < 1.25):
+                # A split the data feed has not adjusted for yet would wreck the band and the size. Sit out.
+                log("errors.csv", {"time": ctx["stamp"], "minute": dm, "error":
+                                   f"{sym}: open {o_:.2f} vs previous close {pc_:.2f} looks like an unadjusted split; not trading it today"})
                 continue
             for vm in sorted({c["vm"] for c in cfgs.values() if c["symbol"] == sym}):
                 bands = S.bands_for_day(wide, daily, now.date(), vm)

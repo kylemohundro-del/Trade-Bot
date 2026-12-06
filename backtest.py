@@ -23,29 +23,33 @@ PUBLISHED_THROUGH = pd.Timestamp("2024-04-30").date()  # after this = true out-o
 OUT = Path(__file__).parent / "results"
 
 
-def load_bars(csv: str | None, start_year: int, symbol: str | None = None) -> pd.DataFrame:
+def load_bars(csv: str | None, start_year: int, symbol: str | None = None, adjust: str = "split") -> pd.DataFrame:
     if csv:
         bars = pd.read_csv(csv, index_col="timestamp")
         bars.index = pd.to_datetime(bars.index, utc=True).tz_convert("America/New_York")
         return bars
     from data import load_history
-    return load_history(symbol or C.SYMBOL, start_year)
+    return load_history(symbol or C.SYMBOL, start_year, adjust)
 
 
-def run_shares(sig: pd.DataFrame, cost_mult: float = 1.0, start_equity: float = 100_000.0) -> pd.DataFrame:
+def run_shares(sig: pd.DataFrame, cost_mult: float = 1.0, start_equity: float = 100_000.0,
+               share_factor=None) -> pd.DataFrame:
+    """share_factor: date -> split factor (data.split_factors). Costs are per share actually traded that
+    day (split-adjusted shares x factor), so an old 10-for-1 split does not multiply old costs by 10."""
     per_share = (COMMISSION + SLIPPAGE) * cost_mult
     equity, rows = start_equity, []
     for date, day in sig.groupby("date", sort=True):
         shares = int(equity * day["mult"].iloc[0] / day["open"].iloc[0])
+        cost = shares * per_share * (float(share_factor.get(date, 1.0)) if share_factor is not None else 1.0)
         pos, entry, pnl = 0, 0.0, 0.0
         for r in day.itertuples():
             if r.target == pos:
                 continue
             if pos:
-                pnl += pos * shares * (r.price - entry) - shares * per_share
+                pnl += pos * shares * (r.price - entry) - cost
             if r.target:
                 entry = r.price
-                pnl -= shares * per_share
+                pnl -= cost
             pos = r.target
         rows.append((date, pnl, equity))
         equity += pnl

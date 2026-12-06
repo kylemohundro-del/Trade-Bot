@@ -16,10 +16,12 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: write        # a job that started too early to reach the close hands the day to a fresh run
 env:
   HAS_KEYS: ${{ secrets.ALPACA_KEY != '' && secrets.ALPACA_SECRET != '' }}
   ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
   ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+  GH_TOKEN: ${{ github.token }}
 jobs:
   morning:
     runs-on: ubuntu-latest
@@ -63,3 +65,60 @@ jobs:
           git config user.name "spy-bot"
           git config user.email "spy-bot@users.noreply.github.com"
           python run_day.py --part afternoon
+
+  # Last line of defense, on its own machine: 3 minutes before the bell, close anything still open.
+  # Covers a trading job that crashed, hung, or lost its connection with positions on.
+  safety:
+    needs: morning
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        if: env.HAS_KEYS == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: env.HAS_KEYS == 'true'
+      - name: Make sure the account is flat before the close
+        if: env.HAS_KEYS == 'true'
+        run: |
+          git config user.name "spy-bot"
+          git config user.email "spy-bot@users.noreply.github.com"
+          python run_day.py --part safety
+
+  # Every morning: did the paper bot do what the backtest says it should have, on every day so far?
+  tracking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABENTO_KEY: ${{ secrets.DATABENTO_KEY }}
+      DATABENTO_BUDGET: "2"       # option quotes for the bot's own trades cost well under a cent a day
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        if: env.HAS_KEYS == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: env.HAS_KEYS == 'true'
+      - uses: actions/cache@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          path: data/opra
+          key: tracking-opra-${{ github.run_id }}
+          restore-keys: tracking-opra-
+      - name: Paper vs backtest
+        if: env.HAS_KEYS == 'true'
+        run: python tracking.py 2>&1 | tee tracking_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: env.HAS_KEYS == 'true'
+        run: bash .github/commit_results.sh "tracking" results/tracking.md tracking_log.txt

@@ -186,7 +186,8 @@ def main():
     use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
     start = DATABENTO_START if use_db else ALPACA_START
     source = "Databento OPRA minute quotes (fills at bid/ask)" if use_db else "Alpaca option trade bars (fills at last trade +/- slippage)"
-    bars = load_bars(args.csv, start.year - 1 if start.month <= 2 else start.year, SYMBOL)
+    # raw prices: strikes must come from the price that actually traded (SPY and QQQ have had no splits)
+    bars = load_bars(args.csv, start.year - 1 if start.month <= 2 else start.year, SYMBOL, adjust="raw")
     OPTIONS_START = start
     sigs, wide = {}, None
     for vm in VMS:

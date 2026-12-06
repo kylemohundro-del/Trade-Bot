@@ -1,9 +1,13 @@
 """
-Weekly check: is the paper bot doing what the backtest says it should, day by day?
+Daily check: is the paper bot doing what the backtest says it should, day by day?
 
 For each shares seat, the backtest is re-run over the same days the bot traded, with the same rules
 and capital, and daily P&L is compared. Large gaps point to bugs, missed runs, or slippage the
 backtest doesn't charge. The paper test can only be trusted if the two track closely.
+
+For each options seat, every trade the bot made is set beside the same trade in the options backtest,
+priced from real bid/ask quotes (Databento, a day later): did the paper account fill at prices a real
+order would have got? Needs DATABENTO_KEY; skipped without it.
 
   python tracking.py                       # Alpaca keys, logs/trades.csv
   python tracking.py --csv bars.csv --logs DIR   # offline test
@@ -12,6 +16,7 @@ Writes results/tracking.md
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -37,7 +42,88 @@ def load_bars(sym: str, start, end, csv: str | None) -> pd.DataFrame:
     et = "America/New_York"
     start = pd.Timestamp(start).tz_localize(et)
     end = min(pd.Timestamp(end).tz_localize(et), pd.Timestamp.now(tz=et) - pd.Timedelta(minutes=16))
-    return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="sip")
+    return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="sip", adjustment="split")
+
+
+def options_section(tr: pd.DataFrame, run_days: list[str], first, last) -> list[str]:
+    """Each options trade the bot made vs the same trade priced from real quotes."""
+    seats = {s: c for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind") == "long_0dte"}
+    if not seats or not os.environ.get("DATABENTO_KEY"):
+        return []
+    import backtest_options as BO
+    import options_util as U
+    from data_databento import Databento
+
+    dbn = Databento(budget=float(os.environ.get("DATABENTO_BUDGET", "2")))
+    today = pd.Timestamp.now(tz="America/New_York").date()
+    cost = C.OPTION_COSTS["alpaca"]
+    L, rows, summary = [], [], []
+    for seat, cfg in seats.items():
+        days = [d for d in run_days if d >= str(cfg.get("since", "")) and pd.Timestamp(d).date() < today]
+        if not days:
+            continue
+        sym = cfg["symbol"]
+        bars = load_bars(sym, (first - timedelta(days=45)).to_pydatetime(), (last + timedelta(days=1)).to_pydatetime(), None)
+        sig, wide, _ = signals.simulate(bars, cfg.get("vm", C.VM))
+        BO.SYMBOL = sym
+        t = tr[tr["seat"] == seat]
+        paper_r, back_r, entry_gaps, exit_gaps, n_paper, n_back = [], [], [], [], 0, 0
+        for d in days:
+            dd = pd.Timestamp(d).date()
+            day_sig = sig[sig["date"] == dd]
+            paper = t[t["date"] == d]
+            want = {U.long_contract(sym, dd, r.price, r.target, cfg["strike_offset"]) for r in day_sig.itertuples()
+                    if r.target != 0 and r.target != r.pos_before and r.m <= BO.LAST_ENTRY}
+            syms = sorted(want | set(paper["symbols"]))
+            if not syms or dd not in wide.index:
+                continue
+            prices = BO.option_prices(dbn.day(syms, dd))
+            closes = wide.loc[dd].values
+            back = {b["entry_m"]: b for b in BO.simulate_day(day_sig, dd, prices, closes, "long",
+                                                             {"strike_offset": cfg["strike_offset"]}, cost)}
+            seen = set()
+            for p in paper.itertuples():
+                et = pd.Timestamp(p.entry_time)
+                m = (et.hour - 9) * 60 + et.minute - 30
+                xt = pd.Timestamp(p.exit_time)
+                xm = (xt.hour - 9) * 60 + xt.minute - 30
+                # what a real order for the bot's own contract would have paid / received at those minutes
+                _, ask, _ = BO.quote(prices, p.symbols, m, cost)
+                bid, _, _ = BO.quote(prices, p.symbols, xm, cost, closes[min(xm, len(closes)) - 1], True)
+                b = back.get(m)
+                seen.add(m)
+                n_paper += 1
+                paper_r.append(p.r)
+                if ask:
+                    entry_gaps.append(p.entry / ask - 1)
+                if bid:
+                    exit_gaps.append(p.exit / bid - 1)
+                if b:
+                    back_r.append(b["r"])
+                rows.append(f"| {d} {et:%H:%M} | {p.symbols} | {p.entry:.2f} / {ask if ask else float('nan'):.2f} | "
+                            f"{p.exit:.2f} / {bid if bid is not None else float('nan'):.2f} | {p.r:+.2f} / "
+                            f"{(b['r'] if b else float('nan')):+.2f} | {'' if b and b['sym'] == p.symbols else ('backtest picked ' + b['sym'] if b else 'not in backtest')} |")
+            for m, b in back.items():
+                n_back += 1
+                if m not in seen:
+                    back_r.append(b["r"])
+                    rows.append(f"| {d} {9 + (30 + m) // 60:02d}:{(30 + m) % 60:02d} | {b['sym']} | none / {b['entry']:.2f} | "
+                                f"none | none / {b['r']:+.2f} | bot did not trade |")
+        avg = lambda x: (f"{np.mean(x):+.3f}" if len(x) else "n/a")
+        pct = lambda x: (f"{np.mean(x):+.1%}" if len(x) else "n/a")
+        summary.append(f"| {seat} ({sym}) | {len(days)} | {n_paper} / {n_back} | {avg(paper_r)} / {avg(back_r)} | "
+                       f"{pct(entry_gaps)} | {pct(exit_gaps)} |")
+    if not summary:
+        return []
+    L += ["", "## Options seats: paper fills vs real quotes", "",
+          "Real prices are the bid and ask at the decision minute (Databento); the bot's order goes in about 15 seconds later. "
+          "Entry gap above zero means the paper account paid more than the real ask; exit gap below zero "
+          "means it received less than the real bid. Gaps near zero mean paper fills are believable.", "",
+          "| Seat | Days | Trades bot / backtest | Avg r bot / backtest | Entry price vs real ask | Exit price vs real bid |",
+          "|---|---|---|---|---|---|"] + summary
+    L += ["", "| Time | Contract | Entry: bot / real ask | Exit: bot / real bid | r: bot / backtest | Note |",
+          "|---|---|---|---|---|---|"] + rows[-40:]
+    return L
 
 
 def main():
@@ -111,6 +197,11 @@ def main():
                   "backtest values come from full-market minute bars at the scheduled time.", "",
                   "| Time | ETF | Price | Upper band | Lower band | VWAP | Target | Leverage |",
                   "|---|---|---|---|---|---|---|---|"] + checks
+        if not args.csv:
+            try:
+                L += options_section(tr, run_days, first, last)
+            except Exception as e:      # the options check must never hide the shares check
+                L += ["", f"Options check failed: {type(e).__name__}: {str(e)[:200]}"]
     OUT.mkdir(exist_ok=True)
     (OUT / "tracking.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

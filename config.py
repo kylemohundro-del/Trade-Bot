@@ -38,7 +38,8 @@ SEATS = {
     # Kelly (17.5% -> 8.75% of the seat's bankroll per trade): full Kelly busted in 27% of reshuffled test years,
     # half Kelly in 1% (median 2.2x a year, but an 83% chance of a 50% drawdown in a year).
     "mom_qqq_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "QQQ", "auto": False, "vm": 1.0,
-                          "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4},
+                          "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4,
+                          "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
 
     # SPY 0DTE seats: failed walk-forward (Study 2) as SPY's signal faded. Off since Dec 7, 2026; QQQ's seat
     # replaces them. Their history stays in the logs.
