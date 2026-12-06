@@ -6,5 +6,9 @@ Same signal and timing as the live QQQ seat. Long signal buys TQQQ, short signal
 |---|---|---|---|---|---|
 | QQQ shares, size 1x | 0.93 | 0.76 | 10.7% | -19% | -0.33 |
 | TQQQ/SQQQ, size 1x | 0.65 | 1.04 | 13.7% | -14% | 0.64 |
+| QQQ shares, hourly, size 1x | 1.11 | 1.08 | 15.3% | -16% | 0.23 |
+| TQQQ/SQQQ, hourly, size 1x | 0.89 | 1.31 | 17.1% | -12% | 1.00 |
 | QQQ shares, size 3x | 1.15 | 0.81 | 21.8% | -30% | -0.26 |
 | TQQQ/SQQQ, size 3x | 0.94 | 1.01 | 22.9% | -20% | 0.65 |
+| QQQ shares, hourly, size 3x | 1.30 | 1.16 | 34.0% | -21% | 0.34 |
+| TQQQ/SQQQ, hourly, size 3x | 1.14 | 1.28 | 30.2% | -14% | 1.01 |
