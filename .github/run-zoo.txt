@@ -1,0 +1,2 @@
+Edit this file to run the strategy zoo (research_zoo.py).
+2026-12-06 run 1: 98 variants, 15 families
