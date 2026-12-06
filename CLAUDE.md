@@ -27,6 +27,8 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
   The run exits by itself on a non-trading day, before 8:30 ET, or after the close. A second run started
   the same day waits in line and exits. Check for a run first:
   `gh api "repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/runs?per_page=5"`
+  A scheduled Claude task ("Paper bot morning start", weekdays 8:43 and 9:43 AM ET, a fresh session each
+  time) does this every trading day. Do not create or re-arm per-day start reminders.
 - Live logs: `logs/` (`decisions.csv`, `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
