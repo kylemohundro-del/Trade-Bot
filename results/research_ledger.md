@@ -35,3 +35,4 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 26 | 2026-12-05 | Month-end pension rebalancing: short SPY / buy TLT in the last 4 days of months when stocks beat bonds (reverse when bonds won); every month, or big-spread months only | 2 | May 2024 on | FAIL: every month -0.38 / -0.36; big-spread months -0.27 / 0.47. No reliable month-end effect in SPY vs TLT since 2016. |
 | 27 | 2026-12-05 | Same momentum and last-30-minute rules on 14 more ETFs: EFA EWJ EWZ FXI INDA EWY EWG IEF HYG LQD SLV UNG DBA XOP | 28 | May 2024 on | running |
 | 28 | 2026-12-05 | QQQ same-day options with hourly decisions (10:00 to 15:00, flat 15:30); same grid and walk-forward as Study 7 | 32 (pick-half winner tested) | Nov 2024 on | running |
+| 29 | 2026-12-05 | Cross-sectional momentum across 19 country ETFs: monthly, buy the 4 best by 12-month (or 6-month) return skipping the last month, short the 4 worst | 2 | May 2024 on | running |
