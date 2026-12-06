@@ -224,3 +224,8 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 216 | Buying-pressure filter on 40 more funds, three versions (`research_zoo5.py`) | Is the filter general? | done: STRONG BREADTH |
 | 217 | Pressure filter window x threshold surface on the five live seats (`research_zoo5.py`) | Plateau or spike? | done: PLATEAU, NOT A SPIKE |
 | 218 | Seven daily effects on 100 single stocks, plus five hedged stock portfolios (`research_zoo5.py`) | Do the fund effects carry to stocks? | done: FAIL ON STOCKS |
+| 219 | Decision frequency (every 5 to 90 minutes) with and without the pressure filter, 60 funds (`research_zoo6.py`) | Kyle's standing rule: does filtering make frequent decisions work? | running |
+| 220 | The minute VWAP exit's breadth, 60 funds (`research_zoo6.py`) | Is the live exit general? | running |
+| 221 | Shock skip and zoo 3's small QQQ wins across 60 funds (`research_zoo6.py`) | General or QQQ luck? | running |
+| 222 | Pressure filter as confirmation for five other breakout rules, 32 funds (`research_zoo6.py`) | A general minute-data tool? | running |
+| 223 | Live rule, with pressure, with pressure and shock skip, 100 single stocks (`research_zoo6.py`) | Does it reach stocks? | running |
