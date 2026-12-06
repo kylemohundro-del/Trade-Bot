@@ -1,0 +1,22 @@
+downloading HYG 2026 (Alpaca SIP) ...
+HYG done
+downloading LQD 2026 (Alpaca SIP) ...
+LQD done
+downloading SLV 2026 (Alpaca SIP) ...
+SLV done
+downloading USO 2026 (Alpaca SIP) ...
+USO: split-adjusting 1087 days (factors [1.0, 8.0])
+USO done
+downloading TQQQ 2026 (Alpaca SIP) ...
+rate limited loading TQQQ; retry in 26s
+downloading TQQQ 2026 (Alpaca SIP) ...
+TQQQ: split-adjusting 2486 days (factors [0.0208, 0.0417, 0.125, 0.25, 0.5, 1.0])
+TQQQ done
+
+## Against each fund's plain live rule
+
+| Variant | Funds | Beats LIVE before May 2024 | Beats LIVE since | Both |
+|---|---|---|---|---|
+| + pressure | 5 | 4 | 3 | 2 |
+| + 60-min pressure | 5 | 5 | 3 | 3 |
+| + pressure since the open | 5 | 5 | 4 | 4 |
