@@ -19,22 +19,22 @@
 
 ## Cost stress: momentum sleeves with worse fills
 
-Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). The gate wants a sleeve still positive at harsh costs.
+Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). Harsh costs for the gate: +1 bp for an ETF (ten times its usual spread cost), +3 bp for a single stock. The last column is the slippage at which the profit since May 2024 is gone.
 
-| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp |
-|---|---|---|---|---|
-| SPY momentum | 0.50 | -0.34 | -1.95 | -1.29 |
-| QQQ momentum | 1.32 | 0.76 | -0.34 | -0.36 |
-| IWM momentum | -0.23 | -0.77 | -1.82 | -1.61 |
-| DIA momentum | 0.36 | -0.57 | -2.31 | -2.45 |
-| XLK momentum | 0.82 | 0.35 | -0.55 | -0.90 |
-| XLF momentum | -0.26 | -0.97 | -2.35 | -2.83 |
-| XLE momentum | -0.43 | -0.98 | -2.04 | -2.18 |
-| SMH momentum | 0.75 | 0.42 | -0.22 | -0.09 |
-| EEM momentum | -0.22 | -0.86 | -2.07 | -3.26 |
-| GLD momentum | 0.42 | -0.31 | -1.74 | -3.09 |
-| TLT momentum | -0.71 | -1.80 | -3.82 | -3.59 |
-| USO momentum | -1.13 | -1.59 | -2.46 | -1.54 |
+| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp | Edge gone at |
+|---|---|---|---|---|---|
+| SPY momentum | 0.50 | -0.34 | -1.95 | -1.29 | about 0.6 bp |
+| QQQ momentum | 1.32 | 0.76 | -0.34 | -0.36 | about 2.4 bp |
+| IWM momentum | -0.23 | -0.77 | -1.82 | -1.61 | no edge |
+| DIA momentum | 0.36 | -0.57 | -2.31 | -2.45 | about 0.4 bp |
+| XLK momentum | 0.82 | 0.35 | -0.55 | -0.90 | about 1.8 bp |
+| XLF momentum | -0.26 | -0.97 | -2.35 | -2.83 | no edge |
+| XLE momentum | -0.43 | -0.98 | -2.04 | -2.18 | no edge |
+| SMH momentum | 0.75 | 0.42 | -0.22 | -0.09 | about 2.3 bp |
+| EEM momentum | -0.22 | -0.86 | -2.07 | -3.26 | no edge |
+| GLD momentum | 0.42 | -0.31 | -1.74 | -3.09 | about 0.6 bp |
+| TLT momentum | -0.71 | -1.80 | -3.82 | -3.59 | no edge |
+| USO momentum | -1.13 | -1.59 | -2.46 | -1.54 | no edge |
 
 ## Portfolios (unlevered, each sleeve at 10%/yr risk)
 
