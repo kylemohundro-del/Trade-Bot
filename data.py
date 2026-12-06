@@ -91,7 +91,7 @@ def load_option_day(symbols: list[str], day) -> pd.DataFrame:
 
 
 def daily_bars(symbol: str, start_year: int = 2016) -> pd.DataFrame:
-    """Daily bars by date: close and volume as they traded (raw), and the split-adjusted close.
+    """Daily bars by date: open, close and volume as they traded (raw), and the split-adjusted open and close.
     Empty when Alpaca has nothing under that symbol."""
     from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
@@ -104,12 +104,13 @@ def daily_bars(symbol: str, start_year: int = 2016) -> pd.DataFrame:
                                end=end, adjustment=adj, feed=DataFeed.SIP)
         df = _client().get_stock_bars(req).df
         if df.empty:
-            return pd.DataFrame(columns=["close", "volume", "adj_close"])
-        d = df.xs(symbol, level="symbol")[["close", "volume"]]
+            return pd.DataFrame(columns=["open", "close", "volume", "adj_open", "adj_close"])
+        d = df.xs(symbol, level="symbol")[["open", "close", "volume"]]
         d.index = d.index.tz_convert(ET).date
         got[adj] = d
     out = got[Adjustment.RAW].copy()
     out["adj_close"] = got[Adjustment.SPLIT]["close"]
+    out["adj_open"] = got[Adjustment.SPLIT]["open"]
     return out
 
 
