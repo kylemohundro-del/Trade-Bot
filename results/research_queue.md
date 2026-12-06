@@ -139,3 +139,7 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 131 | market pressure: the close location of SPY's bars in place of QQQ's (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | done: NO |
 | 132 | pressure exit (86) in place of the VWAP exit (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | done: NO |
 | 133 | size 1.5x when the previous decision's band rule said the same side (1) (`research_batch2.py`) | Batch of 50, registered before any ran; winners wait for the February review | done: NO |
+| 134 | Post-earnings drift with real announcement times from SEC 8-K Item 2.02 filings: long the top 20% of announcement reactions, short the bottom 20%, hedged with SPY, hold 20 or 60 days (`research_earnings.py`) | One of the most documented anomalies; Study 24 had to guess the dates | running |
+| 135 | Earnings announcement premium: long into the expected announcement date (a year after the same quarter), hedged (`research_earnings.py`) | Documented: stocks rise into scheduled announcements | running |
+| 136 | Machine-learning model of QQQ's next half hour, walk-forward on the older half, one frozen model on the unseen half (`research_ml.py`) | Study 17: the strictest possible holdout | running |
+| 137 | Insiders buying their own stock (SEC Form 4 data sets), hedged, hold 20 or 60 days (`research_insiders.py`) | Documented; uses information prices do not show | running |

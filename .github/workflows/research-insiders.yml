@@ -1,0 +1,36 @@
+name: research-insiders
+# research_insiders.py holds the rules, written before the first run (Studies 134-137).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-insiders
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt scikit-learn
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: insiders-data-${{ github.run_id }}
+          restore-keys: |
+            insiders-data-
+            basket-data-
+      - name: Study
+        run: python research_insiders.py 2>&1 | tee insiders_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "insiders studies" results/insiders_summary.md results/insiders_daily_returns.csv insiders_log.txt
