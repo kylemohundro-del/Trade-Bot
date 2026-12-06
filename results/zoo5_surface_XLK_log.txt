@@ -1,0 +1,17 @@
+downloading XLK 2026 (Alpaca SIP) ...
+XLK: split-adjusting 2496 days (factors [0.5, 1.0])
+XLK window 10 done
+XLK window 15 done
+XLK window 20 done
+XLK window 30 done
+XLK window 45 done
+XLK window 60 done
+XLK window 90 done
+| 217 XLK pressure 60 min above 0.55 | 0.97 | 1.14 | 0.68 | 1.26 |
+| 217 XLK pressure 60 min above 0.58 | 0.52 | 1.09 | 0.72 | 0.89 |
+| 217 XLK pressure 60 min above 0.60 | 0.48 | 0.72 | 0.39 | 0.62 |
+| 217 XLK pressure 90 min above 0.50 | 1.09 | 1.11 | 0.55 | 1.66 |
+| 217 XLK pressure 90 min above 0.52 | 0.99 | 1.22 | 0.70 | 1.50 |
+| 217 XLK pressure 90 min above 0.55 | 0.80 | 0.95 | 0.52 | 1.14 |
+| 217 XLK pressure 90 min above 0.58 | 0.52 | 0.77 | 0.41 | 0.74 |
+| 217 XLK pressure 90 min above 0.60 | 0.48 | 0.42 | 0.11 | 0.47 |
