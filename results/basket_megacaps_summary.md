@@ -27,6 +27,23 @@ Unseen period starts 2024-05-01. Nothing was tuned. Costs $0.0045/share/side. Sp
 | NFLX momentum | 1.08 | 1.01 | 13.6% | -14% | +0.98% |
 | NFLX last-30min | -0.41 | -0.37 | -2.4% | -14% | +0.00% |
 
+## Cost stress: momentum sleeves with worse fills
+
+Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). The gate wants a sleeve still positive at harsh costs.
+
+| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp |
+|---|---|---|---|---|
+| AAPL momentum | 0.01 | -0.38 | -1.15 | -0.62 |
+| MSFT momentum | 0.62 | 0.18 | -0.69 | -1.30 |
+| NVDA momentum | 0.28 | 0.02 | -0.50 | 0.39 |
+| AMZN momentum | -0.48 | -0.91 | -1.74 | 0.11 |
+| META momentum | 0.05 | -0.30 | -0.98 | -0.45 |
+| GOOGL momentum | 0.60 | 0.23 | -0.51 | -0.58 |
+| AVGO momentum | 0.48 | 0.22 | -0.29 | -0.88 |
+| TSLA momentum | 1.10 | 0.88 | 0.44 | 0.94 |
+| COST momentum | 0.26 | -0.26 | -1.28 | -1.37 |
+| NFLX momentum | 1.01 | 0.65 | -0.05 | 0.16 |
+
 ## Portfolios (unlevered, each sleeve at 10%/yr risk)
 
 | Strategy | Sharpe before May 2024 | Sharpe since (unseen) | CAGR since | Max DD since | Best-case weekly at Kelly (since) |
