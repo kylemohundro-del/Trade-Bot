@@ -57,3 +57,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 54 | Using every minute of QQQ data, smoothed: averaged price, minimum holds, narrower exit band (`research_qqq_minute2.py`) | Kyle's point: a rule that sees every minute should be able to beat a half-hour snapshot | done: FAIL |
 | 55 | Minute-watched exits on SPY, XLK, SMH, TSLA (`research_qqq_exits.py --symbol`) | Decides which seats get the minute exit Monday | running |
 | 56 | QQQ hourly entries plus minute-watched VWAP exit (`research_qqq_exits.py --entry-step 60`) | Combines the two QQQ winners | running |
+| 57 | Options seat sells when QQQ crosses VWAP against the trade (`research_optexits.py --vwap`) | Kyle's watch-every-minute rule applied to the options seat with a signal-based exit | running |

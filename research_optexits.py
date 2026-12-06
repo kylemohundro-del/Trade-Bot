@@ -17,7 +17,11 @@ After a stop or a take-profit the seat waits for the next change of signal befor
 r = profit / money paid for the contracts (for F, all contracts bought). 6 trials, scored with
 research_score.py --trades (5% of bankroll per trade, own two halves).
 
-  python research_optexits.py                    # on GitHub (Databento + Alpaca keys); writes results/optexits_*
+Study 57 (written 2026-12-06, before its run; --vwap): one more rule, G: sell the option the minute QQQ's
+  own price crosses back through VWAP against the trade (a signal-based exit; A to F were premium-based);
+  the seat may buy again at the next hourly decision if the signal still says so. 1 trial.
+
+  python research_optexits.py [--vwap]           # on GitHub (Databento + Alpaca keys); writes results/optexits_* (or optexits_vwap_*)
   python research_optexits.py --selftest         # offline check of the exit logic on made-up quotes
 """
 from __future__ import annotations
@@ -41,7 +45,8 @@ RULES = {"base: Study 28 seat": {}, "A: stop at -30%": {"stop": 0.30}, "B: stop 
 SYMBOL, STEP = "QQQ", 60
 
 
-def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: dict, closes) -> list[dict]:
+def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: dict, closes, under=None) -> list[dict]:
+    """under: minute -> (QQQ price, VWAP), needed only for the VWAP rule."""
     fee = cost["fee"]
     rows = {int(r.m): r for r in day_sig.itertuples()}
     out, t, blocked_side = [], None, 0
@@ -56,6 +61,11 @@ def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: di
         t = None
 
     for m in range(30, BO.FLAT + 1):
+        if t and m not in rows and rule.get("vwap") and under and m in under:
+            up, uv = under[m]
+            if (t["side"] > 0 and up < uv) or (t["side"] < 0 and up > uv):
+                close(m, "vwap")                         # may buy again at the next decision
+                continue
         if t and m not in rows:                          # watch between decisions
             bid, ask, _ = BO.quote(prices, t["sym"], m, cost)
             if bid:
@@ -117,12 +127,19 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--vwap", action="store_true")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
+    rules = {"base: Study 28 seat": {}, "G: sell when QQQ crosses VWAP": {"vwap": True}} if args.vwap else RULES
     from data_databento import BudgetExceeded, Databento
     bars = load_bars(None, BO.DATABENTO_START.year, SYMBOL, adjust="raw")
     sig, wide, _ = signals.simulate(bars, 1.0, BO.FLAT, STEP)
+    under_all = {}
+    if args.vwap:
+        s1, _, _ = signals.simulate(bars, 1.0, BO.FLAT, 1)
+        for d, g in s1.groupby("date"):
+            under_all[d] = dict(zip(g["m"].astype(int), zip(g["price"], g["vwap"])))
     today = pd.Timestamp.now(tz="America/New_York").date()
     sig = sig[(sig["date"] >= BO.DATABENTO_START) & (sig["date"] < today)]
     dbn = Databento()
@@ -145,30 +162,31 @@ def main():
             break
         closes = wide.loc[d].values
         for cname, cost in C.OPTION_COSTS.items():
-            for name, rule in RULES.items():
-                for t in simulate_day(ds, d, prices, rule, cost, closes):
+            for name, rule in rules.items():
+                for t in simulate_day(ds, d, prices, rule, cost, closes, under_all.get(d)):
                     rows.append({"cost": cname, "key": name, **t})
         if i % 100 == 0:
             print(f"{d} ({i}/{len(days)})", flush=True)
     tr = pd.DataFrame(rows)
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
-    tr.to_csv(out / "optexits_trades.csv", index=False)
+    fname = "optexits_vwap" if args.vwap else "optexits"
+    tr.to_csv(out / f"{fname}_trades.csv", index=False)
     split = days[len(days) // 2]
     L = ["# Study 50: when to sell and when to add, QQQ options seat", "",
          f"Real QQQ same-day quotes {days[0]} to {days[-1]}; halves split at {split}. Hourly entries as the live seat; the contract is "
          "watched every minute in between. r = profit per dollar paid. Rules fixed before the run (top of research_optexits.py)."
          + (f" Stopped early: {stopped}." if stopped else ""), "",
          "| Rule | Trades | Avg r, first half | Avg r, second half | Avg r, Schwab costs (second half) | Exits by the rule |", "|---|---|---|---|---|---|"]
-    for name in RULES:
+    for name in rules:
         a = tr[(tr["cost"] == "alpaca") & (tr["key"] == name)]
         s = tr[(tr["cost"] == "schwab") & (tr["key"] == name)]
         d = pd.to_datetime(a["date"]).dt.date
         ds_ = pd.to_datetime(s["date"]).dt.date
-        fired = (a["reason"].isin(["stop", "take"])).mean() if len(a) else 0
+        fired = (a["reason"].isin(["stop", "take", "vwap"])).mean() if len(a) else 0
         L.append(f"| {name} | {len(a)} | {a[d < split]['r'].mean():+.3f} | {a[d >= split]['r'].mean():+.3f} | "
                  f"{s[ds_ >= split]['r'].mean():+.3f} | {fired:.0%} |")
-    (out / "optexits_summary.md").write_text("\n".join(L) + "\n")
+    (out / f"{fname}_summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 
