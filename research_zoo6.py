@@ -129,7 +129,27 @@ def g_stocks(csv, k):
     return per_symbol(csv, pool[k * 10:(k + 1) * 10], v, harsh=3.0, ref=False)
 
 
-GROUPS = {}
+# Reruns of the symbols Alpaca's rate limit stopped on the first pass (same rules, same trials)
+REDO_FUNDS = ["IWB", "IWO", "XRT", "ICLN", "VNQ", "EWU"]
+REDO_RULES = ['GLD', 'MDY', 'IWD']
+REDO_STOCKS = ["INTC", "SNAP", "XOM", "UNH", "GILD", "NKE", "SBUX", "COF", "GM"]
+
+
+def g_redo_rules(csv):
+    v = {}
+    for nm, fn in RULES.items():
+        v[f"222 {nm}"] = fn
+        v[f"222 {nm} + pressure"] = gated(fn)
+    return per_symbol(csv, REDO_RULES, v, ref=False)
+
+
+def g_redo_stocks(csv):
+    v = {"223 LIVE": dict(filts=()), "223 LIVE + pressure": dict(filts=P30), "223 LIVE + pressure + shock skip": dict(filts=P30, skip=shock(2.0))}
+    return per_symbol(csv, REDO_STOCKS, v, harsh=3.0, ref=False)
+
+
+GROUPS = {"redo_funds_a": lambda c: per_symbol(c, REDO_FUNDS[:3], freq_variants()), "redo_funds_b": lambda c: per_symbol(c, REDO_FUNDS[3:], freq_variants()),
+          "redo_rules": g_redo_rules, "redo_stocks": g_redo_stocks}
 GROUPS.update({f"freq_{k}": (lambda k_: lambda c: g_freq(c, k_))(k) for k in range(12)})
 GROUPS.update({f"rules_{k}": (lambda k_: lambda c: g_rules(c, k_))(k) for k in range(6)})
 GROUPS.update({f"stocks_{k}": (lambda k_: lambda c: g_stocks(c, k_))(k) for k in range(10)})

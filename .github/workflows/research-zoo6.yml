@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: "freq_0..freq_11, rules_0..rules_5, stocks_0..stocks_9"
+        description: "freq_0..freq_11, rules_0..rules_5, stocks_0..stocks_9, redo_funds_a, redo_funds_b, redo_rules, redo_stocks"
         required: true
 permissions:
   contents: write
