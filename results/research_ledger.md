@@ -59,3 +59,4 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 50 | 2026-12-05 | When to sell and when to add (Kyle's question): the hourly QQQ options seat watched every minute, with stop-losses at -30% or -50%, take-profits at +50% or +100%, both, or adding a contract at +50% | 6 | second half of the option data | running |
 | 52 | 2026-12-06 | Kyle's question: QQQ's rule decided every 5 minutes and every minute (same rule, more frequent checks; acts only when the signal changes) | 2 | May 2024 on | running |
 | 53 | 2026-12-06 | Kyle's design: QQQ watched every minute with a deadband: 5- or 15-minute confirmation, band in / VWAP out, and band in / VWAP out with 5-minute entry confirmation | 4 | May 2024 on | running |
+| 51 | 2026-12-06 | QQQ shares seat with exits watched every minute: exit when the rule stops agreeing, on a VWAP cross, or at a stop of 1x or 2x the normal 30-minute move | 4 | May 2024 on | running |
