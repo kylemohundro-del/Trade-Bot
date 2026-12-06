@@ -49,3 +49,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 46 | Momentum on currency ETFs (research-custom, tag fx) | Currencies trend; untested asset class | done: FAIL |
 | 47 | TQQQ / SQQQ with hourly decisions (`research_tqqq.py`, rerun) | The likely real-money setup, checked before it is needed | done: best real-money setup so far |
 | 48 | Fill-delay check for hourly QQQ (`research_delay.py`, rerun) | Decides how much to trust the best real-money setup | running |
+| 49 | Fewer trades for QQQ: long only, one trade a day (`research_qqq_fewer.py`) | Costs are the edge's weak point | running |
