@@ -191,3 +191,22 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 183 | Opening drive: first 15 minutes beyond 0.7 sigma30 from the open, go with it 9:45 to 10:30 (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
 | 184 | LIVE-Q (the QQQ seat's rule: half-hour decisions, minute VWAP exit, buying-pressure filter) on AAPL MSFT NVDA AMZN META GOOGL AVGO NFLX AMD COST (10) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
 | 185 | LIVE-Q on IWM DIA XLF XLE XLV (5) (`research_zoo2.py`) | Zoo 2: 200 new strategies, registered before any ran | done: FAIL |
+| 186 | IBS neighborhood: thresholds, exits, trend filter, portfolio, 5-day hold (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 187 | VWAP band trend on TSLA, settings nudged (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 188 | Skip after a shock, settings nudged, and on the other seats (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 189 | Volatility breakout on QQQ, settings nudged (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 190 | Overnight hold variants (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 191 | Allocation across the live seats | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 192 | LIVE-Q under 25 market conditions (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 193 | VWAP band trend on 10 megacaps (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 194 | First-hour range breakout on 10 megacaps (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 195 | Prior-day high/low breakout on 10 megacaps (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 196 | IBS on 10 megacaps (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 197 | Overnight hold on 10 megacaps (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 198 | Three intraday rules on SOXX IWM DIA XLF XLE (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 199 | Options seat: five entry and exit changes (`research_optexits.py --batch3`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 200 | LIVE-Q: 26 minute-data exits (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 201 | LIVE-Q: 26 minute-data entry conditions (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 202 | LIVE-Q: 10 sizing rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 203 | The other shares seats with the pressure and shock rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |
+| 204 | TQQQ / SQQQ with the pressure and shock rules (`research_zoo3.py`) | Zoo 3: 225 tests of Claude's choosing, registered before any ran | running |

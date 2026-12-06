@@ -43,6 +43,13 @@ Studies 101 to 104 (written 2026-12-06, before their run; --batch2; contracts al
     O  (104) entries only when QQQ is past the band edge by at least 0.1 of a normal 30-minute move
                                                                                                   4 trials
 
+Study 199 (written 2026-12-06, before its run; --batch3; contracts already downloaded): the base seat with
+    P  no entries the day after a shock (yesterday's QQQ range over twice its 14-day average)
+    Q  entries only when QQQ's 14-day volatility is below its 1-year median
+    R  entries only at 10:00 and 11:00
+    S  entries only on the side the 10:00 decision took
+    T  sold at 15:00 in place of 15:30                                                            5 trials
+
   python research_optexits.py [--vwap | --pricing | --sizing]           # on GitHub (Databento + Alpaca keys); writes results/optexits_* (or optexits_vwap_*)
   python research_optexits.py --selftest         # offline check of the exit logic on made-up quotes
 """
@@ -126,6 +133,10 @@ def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: di
         if not t and not blocked_side and m <= rule.get("last_entry", BO.LAST_ENTRY):
             if rule.get("pressure") and not S.pressure_ok(float(getattr(r, "press", 0.5)), int(r.target)):
                 continue
+            if rule.get("skipcol") and bool(getattr(r, rule["skipcol"], False)):
+                continue
+            if rule.get("dayside") and int(r.target) != int(getattr(r, "side10", 0)):
+                continue
             if rule.get("strength"):
                 s30 = float(getattr(r, "s30", np.nan))
                 ok = r.price > r.ub * (1 + 0.1 * s30) if int(r.target) > 0 else r.price < r.lb * (1 - 0.1 * s30)
@@ -175,6 +186,7 @@ def main():
     ap.add_argument("--pricing", action="store_true")
     ap.add_argument("--sizing", action="store_true")
     ap.add_argument("--batch2", action="store_true")
+    ap.add_argument("--batch3", action="store_true")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
@@ -183,11 +195,25 @@ def main():
               "I: buy only when options are expensive": {"filter": "rich"}} if args.pricing else
              {"base: Study 28 seat": {}, "J: 1.5x when options cheap, 0.5x when expensive": {"size": (1.5, 0.5)}} if args.sizing else
              {"base: Study 28 seat": {}, "K: pressure filter": {"pressure": True}, "L: entries 10:00 to 13:00": {"last_entry": 210},
-              "N: hold to 15:45": {"flat": 375}, "O: 0.1 x 30-min move past the band": {"strength": True}} if args.batch2 else RULES)
+              "N: hold to 15:45": {"flat": 375}, "O: 0.1 x 30-min move past the band": {"strength": True}} if args.batch2 else
+             {"base: Study 28 seat": {}, "P: skip the day after a shock": {"skipcol": "after_shock"}, "Q: low volatility only": {"skipcol": "high_vol"},
+              "R: entries at 10:00 and 11:00": {"last_entry": 90}, "S: with the 10:00 side": {"dayside": True},
+              "T: sold at 15:00": {"flat": 330}} if args.batch3 else RULES)
     priced = args.pricing or args.sizing
     from data_databento import BudgetExceeded, Databento
     bars = load_bars(None, BO.DATABENTO_START.year, SYMBOL, adjust="raw")
     sig, wide, _ = signals.simulate(bars, 1.0, BO.FLAT, STEP)
+    if args.batch3:
+        dl = S.daily_table(bars).loc[wide.index]
+        hi = bars.groupby((bars.index + pd.Timedelta(minutes=1)).date)["high"].max().reindex(dl.index)
+        lo = bars.groupby((bars.index + pd.Timedelta(minutes=1)).date)["low"].min().reindex(dl.index)
+        rg = (hi - lo) / dl["open"]
+        shock = (rg > 2 * rg.rolling(14).mean().shift(1)).shift(1, fill_value=False)
+        v14 = dl["ret"].rolling(14).std()
+        high_vol = (v14 > v14.rolling(252, min_periods=120).median()).shift(1, fill_value=False)
+        side10 = sig[sig["m"] == 30].set_index("date")["target"]
+        sig["after_shock"], sig["high_vol"] = sig["date"].map(shock).fillna(False), sig["date"].map(high_vol).fillna(False)
+        sig["side10"] = sig["date"].map(side10).fillna(0).astype(int)
     if args.batch2:
         sig = signals.add_pressure(sig, bars)
         s30 = np.log(wide[390]).diff().rolling(14).std().shift(1) * np.sqrt(30 / 390)
@@ -243,10 +269,10 @@ def main():
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
     fname = ("optexits_vwap" if args.vwap else "optexits_pricing" if args.pricing else "optexits_sizing" if args.sizing else
-             "optexits_batch2" if args.batch2 else "optexits")
+             "optexits_batch2" if args.batch2 else "optexits_batch3" if args.batch3 else "optexits")
     tr.to_csv(out / f"{fname}_trades.csv", index=False)
     split = days[len(days) // 2]
-    title = ("Studies 101 to 104: four entry and exit changes" if args.batch2 else "Study 61: bet size by option price" if args.sizing else "Study 59: option pricing filter" if args.pricing else
+    title = ("Study 199: five entry and exit changes" if args.batch3 else "Studies 101 to 104: four entry and exit changes" if args.batch2 else "Study 61: bet size by option price" if args.sizing else "Study 59: option pricing filter" if args.pricing else
              "Study 57: VWAP exit" if args.vwap else "Study 50: when to sell and when to add")
     L = [f"# {title}, QQQ options seat", "",
          f"Real QQQ same-day quotes {days[0]} to {days[-1]}; halves split at {split}. Hourly entries as the live seat; the contract is "
