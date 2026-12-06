@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/runner/work/Trade-Bot/Trade-Bot/research_earnings.py", line 275, in <module>
+    main()
+  File "/home/runner/work/Trade-Bot/Trade-Bot/research_earnings.py", line 240, in main
+    ev = earnings_times([s for s in px.columns if s != "SPY"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Trade-Bot/Trade-Bot/research_earnings.py", line 79, in earnings_times
+    tick = {v["ticker"].upper().replace("-", "."): int(v["cik_str"]) for v in _get("https://www.sec.gov/files/company_tickers.json").values()}
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Trade-Bot/Trade-Bot/research_earnings.py", line 73, in _get
+    r.raise_for_status()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py", line 1167, in raise_for_status
+    raise HTTPError(http_error_msg, response=self)
+requests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://www.sec.gov/files/company_tickers.json
