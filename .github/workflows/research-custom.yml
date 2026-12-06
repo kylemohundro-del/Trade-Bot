@@ -13,6 +13,9 @@ on:
       flat_m:
         description: "Exit minute for momentum (385 = 15:55 like the live bot, 390 = the close)"
         default: "385"
+      step:
+        description: "Minutes between momentum decisions (30 = live bot, 60 = hourly)"
+        default: "30"
       cache:
         description: "Minute-data cache to start from (basket-data- for the ETFs, custom-data- for stocks)"
         default: "custom-data-"
@@ -27,6 +30,7 @@ env:
   SYMS: ${{ github.event.inputs.symbols }}
   TAG: ${{ github.event.inputs.tag }}
   FLAT_M: ${{ github.event.inputs.flat_m }}
+  STEP: ${{ github.event.inputs.step }}
 jobs:
   basket:
     runs-on: ubuntu-latest
@@ -45,7 +49,7 @@ jobs:
           restore-keys: ${{ github.event.inputs.cache }}
       - name: Same rules on a symbol list
         run: |
-          args="--flat-m ${FLAT_M:-385}"
+          args="--flat-m ${FLAT_M:-385} --step ${STEP:-30}"
           [ -n "$SYMS" ] && args="$args --symbols $SYMS"
           [ -n "$TAG" ] && args="$args --tag $TAG"
           python research_basket.py $args 2>&1 | tee "basket${TAG:+_$TAG}_log.txt"

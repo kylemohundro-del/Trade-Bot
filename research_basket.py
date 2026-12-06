@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--tag", default="", help="output name suffix, e.g. megacaps")
     ap.add_argument("--flat-m", type=int, default=None,
                     help="exit minute for the momentum sleeve (default 385 = 15:55, as the live bot; 390 = the close)")
+    ap.add_argument("--step", type=int, default=30, help="minutes between momentum decisions (30 = live; 60 = Studies 33-34)")
     args = ap.parse_args()
     flat_m = S.FLAT_MINUTE if args.flat_m is None else args.flat_m
     symbols = [x.strip().upper() for x in args.symbols.split(",")] if args.symbols else SYMBOLS
@@ -85,7 +86,7 @@ def main():
         try:
             bars = load(sym, args.csv_dir)
             factor = bars.attrs.get("split_factors")
-            sig, wide, daily = signals.simulate(bars, 1.0, flat_m)
+            sig, wide, daily = signals.simulate(bars, 1.0, flat_m, args.step)
             eq = run_shares(sig, share_factor=factor)
             sleeves[f"{sym} momentum"] = eq["ret"]
             sleeves[f"{sym} last-30min"] = last_half_hour(wide, daily, factor)
@@ -104,7 +105,7 @@ def main():
 
     L = [f"# Same rules across {len(symbols)} symbols" + (f" ({args.tag})" if args.tag else " (Study 1)"), "",
          f"Unseen period starts {R.UNSEEN_FROM}. Nothing was tuned. Costs ${COST_PER_SHARE}/share/side. "
-         f"Split-adjusted prices. Momentum exits at minute {flat_m} "
+         f"Split-adjusted prices. Momentum decides every {args.step} minutes and exits at minute {flat_m} "
          f"({'15:55, as the live bot does' if flat_m == 385 else 'the close' if flat_m == 390 else 'custom'}).", ""]
     L += notes and ["Skipped: " + "; ".join(notes), ""] or []
     L += ["## Every sleeve", ""] + R.TABLE_HEAD

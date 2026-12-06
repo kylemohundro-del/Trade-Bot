@@ -39,3 +39,5 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 30 | 2026-12-05 | QQQ strategy with SPY confirmation: trade only when SPY's signal agrees, or only when it does not point the other way | 2 | May 2024 on | NO CHANGE. Requiring SPY to agree hurts (1.56 before / 0.72 since). Skipping trades where SPY points the other way 'passes' (1.57 / 1.32) only because SPY almost never points the other way: it is the live rule with a few trades removed, no better. |
 | 31 | 2026-12-05 | Study 29's monthly cross-sectional momentum on the 11 sector ETFs (top/bottom 3) | 2 | May 2024 on | running |
 | 32 | 2026-12-05 | Study 29's monthly cross-sectional momentum on 16 asset-class ETFs (stocks, bonds, gold, oil, real estate, dollar) | 2 | May 2024 on | running |
+| 33 | 2026-12-05 | Hourly momentum decisions (Study 23's winner) on the 12 ETFs of Study 1: does halving costs rescue SPY, XLK, SMH or others? Momentum sleeves count; last-30 sleeves are unchanged | 12 | May 2024 on | running |
+| 34 | 2026-12-05 | Hourly momentum decisions on the 10 largest stocks of Study 9 (hindsight-picked list, as before) | 10 | May 2024 on | running |
