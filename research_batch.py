@@ -340,8 +340,11 @@ def run(X: Sym, positions: dict, slip_bps: float) -> pd.Series:
             dq = abs(p[i] - pos)
             pnl -= dq * (unit + shares * px * slip_bps / 1e4)
             pos, last = p[i], px
+        pnl = max(pnl, -equity)            # an account can lose everything once, not more (Study 78 hit this)
         out[d] = pnl / equity
         equity += pnl
+        if equity <= 0:
+            break
     return pd.Series(out)
 
 
