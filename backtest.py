@@ -33,9 +33,10 @@ def load_bars(csv: str | None, start_year: int, symbol: str | None = None, adjus
 
 
 def run_shares(sig: pd.DataFrame, cost_mult: float = 1.0, start_equity: float = 100_000.0,
-               share_factor=None) -> pd.DataFrame:
+               share_factor=None, slip_bps: float = 0.0) -> pd.DataFrame:
     """share_factor: date -> split factor (data.split_factors). Costs are per share actually traded that
-    day (split-adjusted shares x factor), so an old 10-for-1 split does not multiply old costs by 10."""
+    day (split-adjusted shares x factor), so an old 10-for-1 split does not multiply old costs by 10.
+    slip_bps: extra cost per side in basis points of the traded value (a stress test for worse fills)."""
     per_share = (COMMISSION + SLIPPAGE) * cost_mult
     equity, rows = start_equity, []
     for date, day in sig.groupby("date", sort=True):
@@ -45,11 +46,12 @@ def run_shares(sig: pd.DataFrame, cost_mult: float = 1.0, start_equity: float = 
         for r in day.itertuples():
             if r.target == pos:
                 continue
+            slip = shares * r.price * slip_bps / 1e4
             if pos:
-                pnl += pos * shares * (r.price - entry) - cost
+                pnl += pos * shares * (r.price - entry) - cost - slip
             if r.target:
                 entry = r.price
-                pnl -= cost
+                pnl -= cost + slip
             pos = r.target
         rows.append((date, pnl, equity))
         equity += pnl

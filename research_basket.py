@@ -29,6 +29,7 @@ from backtest import run_shares
 
 SYMBOLS = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "SMH", "EEM", "GLD", "TLT", "USO"]
 COST_PER_SHARE = 0.0045   # $/share/side, same as the SPY backtest
+STRESS_BPS = [1.0, 3.0]   # extra slippage per side for the cost stress table (basis points of trade value)
 SLEEVE_VOL = 0.10         # each sleeve scaled to 10%/yr using FIRST-half volatility only
 OUT = Path(__file__).parent / "results"
 
@@ -63,7 +64,7 @@ def main():
     symbols = [x.strip().upper() for x in args.symbols.split(",")] if args.symbols else SYMBOLS
     out_tag = f"_{args.tag}" if args.tag else ""
 
-    sleeves, notes = {}, []
+    sleeves, notes, stress = {}, [], {}
     for sym in symbols:
         t0 = time.time()
         try:
@@ -73,6 +74,7 @@ def main():
             eq = run_shares(sig, share_factor=factor)
             sleeves[f"{sym} momentum"] = eq["ret"]
             sleeves[f"{sym} last-30min"] = last_half_hour(wide, daily, factor)
+            stress[sym] = {bps: run_shares(sig, share_factor=factor, slip_bps=bps)["ret"] for bps in STRESS_BPS}
             print(f"{sym}: {len(eq)} days ({time.time() - t0:.0f}s)", flush=True)
         except Exception as e:
             notes.append(f"{sym}: skipped ({type(e).__name__}: {str(e)[:120]})")
@@ -93,6 +95,21 @@ def main():
     L += ["## Every sleeve", ""] + R.TABLE_HEAD
     for name in df.columns:
         L.append(R.table_row(name, df[name].dropna()))
+
+    L += ["", "## Cost stress: momentum sleeves with worse fills", "",
+          "Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). "
+          "The gate wants a sleeve still positive at harsh costs.", "",
+          "| Sleeve | Sharpe since, as tested | " + " | ".join(f"+{b:g} bp per side" for b in STRESS_BPS) +
+          " | Sharpe before May 2024 at +" + f"{STRESS_BPS[-1]:g} bp |", "|---|---|" + "---|" * (len(STRESS_BPS) + 1)]
+    for sym, runs in stress.items():
+        base = R.stats(R.split(df[f"{sym} momentum"].dropna())[1])
+        cells = []
+        for bps in STRESS_BPS:
+            r = runs[bps]
+            r.index = pd.Index(r.index)
+            cells.append(R.stats(R.split(r)[1]).get("sharpe", float("nan")))
+        first = R.stats(R.split(runs[STRESS_BPS[-1]])[0]).get("sharpe", float("nan"))
+        L.append(f"| {sym} momentum | {base.get('sharpe', float('nan')):.2f} | " + " | ".join(f"{c:.2f}" for c in cells) + f" | {first:.2f} |")
 
     def portfolio(cols):
         return scaled[cols].mean(axis=1, skipna=True).dropna()
