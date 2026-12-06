@@ -21,6 +21,6 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 18 | Relative momentum: when two related ETFs drift apart during the day, bet the gap keeps widening (the opposite of Study 15) | Study 15 lost money on every pair in both halves, the mirror image of an edge. Caveat: chosen after seeing both halves, so it must also pass on data from 2026-12-06 on before any seat | done: FAIL |
 | 19 | Intraday sector momentum: buy the 3 strongest sector funds since the open (or prior close), short the 3 weakest, hold to 15:55 (`research_sectors.py`) | Compares funds with each other, market neutral, so it should not move with the bot's signal | done: FAIL |
 | 20 | The QQQ signal through TQQQ / SQQQ for a cash account (`research_tqqq.py`) | The real-money checklist's small-account route: same exposure with no margin and no shorting | done: usable; holds up better than QQQ shares at high costs |
-| 21 | Filters on the QQQ strategy (volatility regime, 20-day trend) (`research_qqq_ext.py`) | The one strategy that works; a filter that holds up would improve the live seat directly | running |
-| 22 | QQQ strategy holding its last position overnight (`research_qqq_ext.py`) | Strong trend days often carry into the next morning | running |
+| 21 | Filters on the QQQ strategy (volatility regime, 20-day trend) (`research_qqq_ext.py`) | The one strategy that works; a filter that holds up would improve the live seat directly | done: FAIL; trend filter worth watching on new data |
+| 22 | QQQ strategy holding its last position overnight (`research_qqq_ext.py`) | Strong trend days often carry into the next morning | done: FAIL |
 | 23 | QQQ strategy timing and band width (`research_qqq_tune.py`) | The paper reported other settings; each is a new trial | running |
