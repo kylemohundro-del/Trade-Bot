@@ -55,6 +55,11 @@ Common to all, unless a study says otherwise
  81  (written 2026-12-06 after Studies 61-80, before its run) Study 71's buying-pressure filter on the other
      live shares seats, SPY, XLK, SMH, TSLA, to see whether the QQQ result is general. (4)
 
+ 82  (written 2026-12-06 before its run) The version of Study 71's filter the live bot can compute from exact
+     data: the free feed has full-market minute bars only once they are 15 minutes old, so the 30-minute
+     window ends 16 minutes before the decision (minutes m-45 to m-16; at 10:00, 9:31 to 9:44). Same 0.5
+     test. QQQ, SPY, XLK, SMH, TSLA. (5)
+
   python research_batch.py --study 62            # on GitHub; writes results/batch_s62_*
   python research_batch.py --study 62 --csv-dir DIR   # offline: DIR/<SYM>.csv; writes to /tmp
 """
@@ -138,11 +143,12 @@ class Sym:
         elif name == "relvol":
             v30 = V.T.rolling(30, min_periods=1).sum().T
             out = {"v30": v30, "avg": v30.rolling(14).mean().shift(1)}
-        elif name == "closeloc":
+        elif name.startswith("closeloc"):
+            lag = int(name[8:] or 0)       # "closeloc16": the window ends 16 minutes before the decision
             rng = (self.H - self.L)
             cl = ((C - self.L) / rng.replace(0, np.nan)).fillna(0.5)
-            num = (cl * V).T.rolling(30, min_periods=1).sum().T
-            den = V.T.rolling(30, min_periods=1).sum().T
+            num = (cl * V).T.rolling(30, min_periods=1).sum().T.shift(lag, axis=1)
+            den = V.T.rolling(30, min_periods=1).sum().T.shift(lag, axis=1)
             out = (num / den.replace(0, np.nan)).fillna(0.5)
         elif name == "noise":
             prev = C.shift(1, axis=1)
@@ -308,6 +314,11 @@ def f_press(X, d, m, r):
     return c > 0.5 if r > 0 else c < 0.5
 
 
+def f_press16(X, d, m, r):
+    c = X.feat("closeloc16").at[d, m]
+    return c > 0.5 if r > 0 else c < 0.5
+
+
 def size_noise(X, d, m):
     n = X.feat("noise")
     t, ref = n["today"].at[d, m], n["ref"].get(d, np.nan)
@@ -375,6 +386,8 @@ STUDIES = {
     72: ("Size by today's minute noise", ["QQQ"], {"size x ref/today, 0.5 to 2": dict(size_fn=size_noise)}),
     73: ("Volume-spike exit", ["QQQ"], {"also exit on a 5x volume minute against": dict(spike=True)}),
     81: ("Buying-pressure filter on the other shares seats", ["SPY", "XLK", "SMH", "TSLA"], {"close location agrees": dict(filt=f_press)}),
+    82: ("Buying-pressure filter on data the bot can see (window ends 16 minutes before)", ["QQQ", "SPY", "XLK", "SMH", "TSLA"],
+         {"close location, 16-minute lag": dict(filt=f_press16)}),
     80: ("Minute-native noise band", ["QQQ"], {"band from today's minute noise": dict(band=band_noise)}),
 }
 OTHER = {
