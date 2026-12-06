@@ -13,7 +13,13 @@ Rules (written 2026-12-05, before the first run):
   A  L = 252 (12-month momentum)       B  L = 126 (6-month momentum)                     (2 trials)
   Costs     5 bp per side realistic, 10 bp harsh.
 
-  python research_countries.py                   # on GitHub; writes results/countries_*
+Studies 31 and 32 (written 2026-12-05, before their first run): the same rules, unchanged, on
+  --universe sectors   the 11 SPDR sector funds, top/bottom 3 instead of 4 (Study 31, 2 trials)
+  --universe assets    16 asset-class funds: SPY QQQ IWM EFA EEM TLT IEF HYG LQD GLD SLV USO DBA VNQ UUP
+                       TIP, top/bottom 4 (Study 32, 2 trials). Study 6 tested each asset's own trend;
+                       this ranks them against each other.
+
+  python research_countries.py [--universe sectors|assets]   # on GitHub; writes results/countries_* or xsmom_<universe>_*
   python research_countries.py --csv-dir DIR     # offline: DIR/<SYMBOL>.csv daily bars; writes to /tmp
   then: python research_score.py study29-countries results/countries_daily_returns.csv --only "(5 bp)" --harsh "(10 bp)"
 """
@@ -29,6 +35,9 @@ import research_common as R
 from research_reversal import load
 
 COUNTRIES = "EWJ EWG EWU EWC EWA EWZ EWW FXI EWT EWY INDA EWH EWS EWL EWQ EWP EWI EWN EWD".split()
+UNIVERSES = {"countries": (COUNTRIES, 4),
+             "sectors": ("XLK XLF XLE XLY XLV XLI XLP XLU XLB XLRE XLC".split(), 3),
+             "assets": ("SPY QQQ IWM EFA EEM TLT IEF HYG LQD GLD SLV USO DBA VNQ UUP TIP".split(), 4)}
 N, HOLD, SKIP = 4, 21, 21
 COSTS = {"5 bp": 5.0, "10 bp": 10.0}
 ROOT = Path(__file__).parent
@@ -60,17 +69,24 @@ def xs_momentum(px: pd.DataFrame, lookback: int, bps: float) -> pd.Series:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv-dir")
+    ap.add_argument("--universe", default="countries", choices=list(UNIVERSES))
     args = ap.parse_args()
-    out = Path("/tmp/countries_offline") if args.csv_dir else ROOT / "results"
-    pool = sorted(p.stem for p in Path(args.csv_dir).glob("*.csv")) if args.csv_dir else COUNTRIES
+    global N
+    names, N = UNIVERSES[args.universe]
+    uni = args.universe
+    fname = uni if uni == "countries" else f"xsmom_{uni}"     # Study 19 already owns results/sectors_*
+    out = Path(f"/tmp/{fname}_offline") if args.csv_dir else ROOT / "results"
+    pool = sorted(p.stem for p in Path(args.csv_dir).glob("*.csv")) if args.csv_dir else names
     px, _ = load(pool, args.csv_dir)
     cols = {}
     for c, b in COSTS.items():
         cols[f"A: 12-month momentum ({c})"] = xs_momentum(px, 252, b)
         cols[f"B: 6-month momentum ({c})"] = xs_momentum(px, 126, b)
     df = pd.DataFrame(cols)
-    L = ["# Study 29: momentum across country ETFs", "",
-         f"{len(px.columns)} of {len(pool)} country funds had data. Every 21 trading days: buy the {N} with the best return from "
+    title = {"countries": "Study 29: momentum across country ETFs", "sectors": "Study 31: momentum across sector ETFs",
+             "assets": "Study 32: momentum across asset-class ETFs"}[uni]
+    L = [f"# {title}", "",
+         f"{len(px.columns)} of {len(pool)} funds had data. Every 21 trading days: buy the {N} with the best return from "
          f"L days ago to a month ago, short the {N} worst, hold a month. Costs per side: 5 bp realistic, 10 bp harsh. "
          f"Split at {R.UNSEEN_FROM}. Rules fixed before the run (top of research_countries.py).", "",
          "| Trial | Sharpe before May 2024 (5 bp) | Sharpe since (5 bp) | Since at 10 bp | Return per year since | Worst drop since |",
@@ -82,8 +98,8 @@ def main():
         L.append(f"| {n} | {R.stats(a).get('sharpe', np.nan):.2f} | {su.get('sharpe', np.nan):.2f} | {R.stats(h).get('sharpe', np.nan):.2f} | "
                  f"{su.get('cagr', np.nan):.1%} | {su.get('mdd', np.nan):.0%} |")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "countries_summary.md").write_text("\n".join(L) + "\n")
-    df.to_csv(out / "countries_daily_returns.csv")
+    (out / f"{fname}_summary.md").write_text("\n".join(L) + "\n")
+    df.to_csv(out / f"{fname}_daily_returns.csv")
     print("\n".join(L))
 
 

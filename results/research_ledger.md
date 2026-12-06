@@ -37,3 +37,5 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 28 | 2026-12-05 | QQQ same-day options with hourly decisions (10:00 to 15:00, flat 15:30); same grid and walk-forward as Study 7 | 32 (pick-half winner tested) | Nov 2024 on | running |
 | 29 | 2026-12-05 | Cross-sectional momentum across 19 country ETFs: monthly, buy the 4 best by 12-month (or 6-month) return skipping the last month, short the 4 worst | 2 | May 2024 on | running |
 | 30 | 2026-12-05 | QQQ strategy with SPY confirmation: trade only when SPY's signal agrees, or only when it does not point the other way | 2 | May 2024 on | running |
+| 31 | 2026-12-05 | Study 29's monthly cross-sectional momentum on the 11 sector ETFs (top/bottom 3) | 2 | May 2024 on | running |
+| 32 | 2026-12-05 | Study 29's monthly cross-sectional momentum on 16 asset-class ETFs (stocks, bonds, gold, oil, real estate, dollar) | 2 | May 2024 on | running |
