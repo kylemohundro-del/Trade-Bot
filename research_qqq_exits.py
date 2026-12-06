@@ -12,7 +12,12 @@ decisions, every minute, it goes flat (and waits for the next decision) when:
      30 minutes, up to yesterday)
   D  the same at 2x                                                                       (4 trials)
 
-  python research_qqq_exits.py                   # on GitHub; writes results/qqq_exits_*
+Study 55 (written 2026-12-06, before its run): the same four rules, unchanged, on SPY, XLK, SMH and TSLA
+  (--symbol), 4 trials each, to decide which live shares seats get the minute-watched exit.
+Study 56 (written 2026-12-06, before its run): QQQ with HOURLY entries (Study 23) plus rule B, the
+  minute-watched VWAP exit (Study 51) (--entry-step 60), 1 trial.
+
+  python research_qqq_exits.py [--symbol SPY] [--entry-step 60]   # on GitHub; writes results/qqq_exits_* (or exits_<sym>[_h60]_*)
   python research_qqq_exits.py --csv-dir DIR     # offline: DIR/QQQ.csv; writes to /tmp
 """
 from __future__ import annotations
@@ -32,10 +37,10 @@ from research_pairs import bars
 ROOT = Path(__file__).parent
 
 
-def day_targets(g: pd.DataFrame, rule: str, sigma30: float) -> np.ndarray:
+def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30) -> np.ndarray:
     pos, entry, out = 0, np.nan, []
     for m, raw, p, v in zip(g["m"].values, g["target"].values, g["price"].values, g["vwap"].values):
-        if m % 30 == 0:                                   # the live decision times
+        if m % entry_step == (0 if entry_step == 30 else 30):      # decision times: every 30 min, or hourly from 10:00
             if raw != pos:
                 pos, entry = int(raw), p
         elif pos != 0:
@@ -56,11 +61,15 @@ def day_targets(g: pd.DataFrame, rule: str, sigma30: float) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv-dir")
+    ap.add_argument("--symbol", default="QQQ")
+    ap.add_argument("--entry-step", type=int, default=30, choices=[30, 60])
     args = ap.parse_args()
-    out = Path("/tmp/qqq_exits_offline") if args.csv_dir else ROOT / "results"
-    b = bars("QQQ", args.csv_dir)
+    sym = args.symbol.upper()
+    fname = "qqq_exits" if (sym == "QQQ" and args.entry_step == 30) else f"exits_{sym.lower()}" + ("_h60" if args.entry_step == 60 else "")
+    out = Path(f"/tmp/{fname}_offline") if args.csv_dir else ROOT / "results"
+    b = bars(sym, args.csv_dir)
     factor = b.attrs.get("split_factors")
-    base, _, _ = signals.simulate(b, 1.0, S.FLAT_MINUTE, 30)
+    base, _, _ = signals.simulate(b, 1.0, S.FLAT_MINUTE, args.entry_step)
     sig1, wide, _ = signals.simulate(b, 1.0, S.FLAT_MINUTE, 1)
     vol = np.log(wide[390]).diff().rolling(14).std().shift(1) * np.sqrt(30 / 390)
     variants = {"baseline (live rule)": base}
@@ -71,7 +80,7 @@ def main():
         parts = []
         for d, g in s.groupby("date", sort=False):
             body = g[g["m"] < g["m"].max()]
-            parts.append(np.r_[day_targets(body, key, vol.get(d, np.nan)), 0])
+            parts.append(np.r_[day_targets(body, key, vol.get(d, np.nan), args.entry_step), 0])
         s["target"] = np.concatenate(parts).astype(int)
         s["pos_before"] = s.groupby("date")["target"].shift(1).fillna(0).astype(int)
         variants[name] = s
@@ -84,8 +93,9 @@ def main():
         orders[name] = int((s["target"] != s["pos_before"]).sum()) / s["date"].nunique()
         print(f"{name} done", flush=True)
     df = pd.DataFrame(cols).sort_index()
-    L = ["# Study 51: QQQ shares seat with exits watched every minute", "",
-         f"Entries at the half-hour decisions as now; exits checked every minute. Size 1x, flat 15:55, $0.0045 a share; harsh adds "
+    title = "Study 51: QQQ shares seat" if fname == "qqq_exits" else (f"Study 56: {sym} with hourly entries" if args.entry_step == 60 else f"Study 55: {sym} shares seat")
+    L = [f"# {title} with exits watched every minute", "",
+         f"Entries at the {'hourly' if args.entry_step == 60 else 'half-hour'} decisions; exits checked every minute; the baseline row uses the same entries with no minute exits. Size 1x, flat 15:55, $0.0045 a share; harsh adds "
          f"1 bp per side. Split at {R.UNSEEN_FROM}. Rules fixed before the run (top of research_qqq_exits.py).", "",
          "| Version | Sharpe before May 2024 | Sharpe since | Since, harsh | Orders per day |", "|---|---|---|---|---|"]
     for name in variants:
@@ -94,8 +104,8 @@ def main():
         L.append(f"| {name} | {R.stats(a).get('sharpe', np.nan):.2f} | {R.stats(u).get('sharpe', np.nan):.2f} | "
                  f"{R.stats(h).get('sharpe', np.nan):.2f} | {orders[name]:.2f} |")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "qqq_exits_summary.md").write_text("\n".join(L) + "\n")
-    df.drop(columns=[c for c in df.columns if c.startswith("baseline")]).to_csv(out / "qqq_exits_daily_returns.csv")
+    (out / f"{fname}_summary.md").write_text("\n".join(L) + "\n")
+    df.drop(columns=[c for c in df.columns if c.startswith("baseline")]).to_csv(out / f"{fname}_daily_returns.csv")
     print("\n".join(L))
 
 
