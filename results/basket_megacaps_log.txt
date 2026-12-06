@@ -20,20 +20,20 @@
 
 ## Cost stress: momentum sleeves with worse fills
 
-Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). The gate wants a sleeve still positive at harsh costs.
+Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). Harsh costs for the gate: +1 bp for an ETF (ten times its usual spread cost), +3 bp for a single stock. The last column is the slippage at which the profit since May 2024 is gone.
 
-| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp |
-|---|---|---|---|---|
-| AAPL momentum | 0.01 | -0.38 | -1.15 | -0.62 |
-| MSFT momentum | 0.62 | 0.18 | -0.69 | -1.30 |
-| NVDA momentum | 0.28 | 0.02 | -0.50 | 0.39 |
-| AMZN momentum | -0.48 | -0.91 | -1.74 | 0.11 |
-| META momentum | 0.05 | -0.30 | -0.98 | -0.45 |
-| GOOGL momentum | 0.60 | 0.23 | -0.51 | -0.58 |
-| AVGO momentum | 0.48 | 0.22 | -0.29 | -0.88 |
-| TSLA momentum | 1.10 | 0.88 | 0.44 | 0.94 |
-| COST momentum | 0.26 | -0.26 | -1.28 | -1.37 |
-| NFLX momentum | 1.01 | 0.65 | -0.05 | 0.16 |
+| Sleeve | Sharpe since, as tested | +1 bp per side | +3 bp per side | Sharpe before May 2024 at +3 bp | Edge gone at |
+|---|---|---|---|---|---|
+| AAPL momentum | 0.01 | -0.38 | -1.15 | -0.62 | about 0.0 bp |
+| MSFT momentum | 0.62 | 0.18 | -0.69 | -1.30 | about 1.4 bp |
+| NVDA momentum | 0.28 | 0.02 | -0.50 | 0.39 | about 1.1 bp |
+| AMZN momentum | -0.48 | -0.91 | -1.74 | 0.11 | no edge |
+| META momentum | 0.05 | -0.30 | -0.98 | -0.45 | about 0.1 bp |
+| GOOGL momentum | 0.60 | 0.23 | -0.51 | -0.58 | about 1.6 bp |
+| AVGO momentum | 0.48 | 0.22 | -0.29 | -0.88 | about 1.9 bp |
+| TSLA momentum | 1.10 | 0.88 | 0.44 | 0.94 | about 5.0 bp |
+| COST momentum | 0.26 | -0.26 | -1.28 | -1.37 | about 0.5 bp |
+| NFLX momentum | 1.01 | 0.65 | -0.05 | 0.16 | about 2.9 bp |
 
 ## Portfolios (unlevered, each sleeve at 10%/yr risk)
 
