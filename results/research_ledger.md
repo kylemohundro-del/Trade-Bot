@@ -90,3 +90,53 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 81 | 2026-12-06 | Study 71's buying-pressure filter on the other live shares seats: SPY, XLK, SMH, TSLA | 4 | May 2024 on | LEAD HOLDS: better since May 2024 on all four (SPY 1.04 vs 0.81, XLK 1.04 vs 0.97, SMH 0.81 vs 0.72, TSLA 1.46 vs 1.24) and at harsh costs on all four, with about 12% fewer orders. Mixed before May 2024 (XLK better, SPY flat, SMH and TSLA worse). With QQQ (Study 71): better since 2024 on 5 of 5 seats, better or flat before on 3 of 5. Mostly a cost saving; a candidate for the live entries. |
 | 82 | 2026-12-06 | Study 71's filter on a window the free feed sees in full-market data (the 30 minutes ending 16 minutes before the decision) | 5 | May 2024 on | FAIL: the edge is gone with the lag (QQQ 1.72 / 1.20 / 0.54 vs 1.68 / 1.39 / 0.71; SMH and SPY worse, XLK better, TSLA flat). The filter's value sits in the newest 15 minutes. |
 | 83 | 2026-12-06 | Study 71's filter exactly as the live bot sees it: older 15 minutes full-market, newest 15 from IEX with volume scaled like bot.intraday_bars (IEX history starts 2020-07-27, so the pick half is Jul 2020 to Apr 2024 and LIVE is rerun on the same days) | 5 | May 2024 on | QQQ: better on all three counts, 2.48 / 1.45 / 0.79 vs 2.29 / 1.35 / 0.67, about 14% fewer orders. SPY, XLK, TSLA: better since 2024 and at harsh costs, slightly worse before. SMH worse. DECISION: the filter goes on the QQQ seat from Dec 7 (the first day of the 40-day test, so no restart); the other seats trade without it. |
+| 84 | 2026-12-06 | Pressure window 15 or 60 minutes instead of 30 (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 2 | May 2024 on | NO: 15 min 1.60 / 1.31 / 0.70; 60 min 1.84 / 1.36 / 0.73 vs LIVE-Q 1.70 / 1.46 / 0.84. 30 minutes stays; neighbours are close, so the filter is not a knife-edge fluke. |
+| 85 | 2026-12-06 | Pressure threshold 0.55 / 0.45 (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.88 / 1.27 / 0.68 (better before 2024, worse since). |
+| 86 | 2026-12-06 | Pressure exit between decisions (15-minute close location turns) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.67 / 1.43 / 0.69. |
+| 87 | 2026-12-06 | Up-volume share in place of close location (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.59 / 1.30 / 0.68, worse than close location. |
+| 88 | 2026-12-06 | VWAP slope on top of LIVE-Q (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | TIE: 1.70 / 1.48 / 0.86, within noise of LIVE-Q. |
+| 89 | 2026-12-06 | Breakout strength (0.1 x 30-min move past the band) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.67 / 1.39 / 0.80. |
+| 90 | 2026-12-06 | Band persistence (10 of 30 minutes) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.74 / 1.34 / 0.71. |
+| 91 | 2026-12-06 | Range expansion (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.65 / 1.24 / 0.74. |
+| 92 | 2026-12-06 | Gap agreement (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.76 / 1.32 / 0.63. |
+| 93 | 2026-12-06 | Prior-day agreement (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.18 / 1.32 / 0.92. |
+| 94 | 2026-12-06 | One entry per side per day (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.50 / 1.12 / 0.65; second entries carry edge. |
+| 95 | 2026-12-06 | Skip the next entry after a loss (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: worse before 2024 (1.52), better since (1.58 / 1.01). Picked on the older half, so no. |
+| 96 | 2026-12-06 | Daily stop at -1 x 30-min move (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.71 / 1.29 / 0.72. |
+| 97 | 2026-12-06 | Hourly decisions + VWAP exit + pressure (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.54 / 1.34 / 0.84. |
+| 98 | 2026-12-06 | Hourly decisions + pressure, no minute exit (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.67 / 1.41 / 1.01 (cheaper, slightly weaker). |
+| 99 | 2026-12-06 | Realism: LIVE-Q with fills 1, 2, 5 minutes late | 0 | May 2024 on | INFO: 1.21 / 1.08 / 1.14 since May 2024 (vs 1.46). A 1-minute delay costs about a sixth of the edge, less than the old rule's third (Study 45). |
+| 100 | 2026-12-06 | Realism: LIVE-Q at +1, +2, +3 bp per side | 0 | May 2024 on | INFO: 0.84 / 0.22 / -0.39 since May 2024. The edge is gone at about 2.4 bp of extra cost per buy and sell, as before. |
+| 101 | 2026-12-06 | Options seat with the pressure filter (K) | 1 | second half of the option data | NO: +0.162 / +0.142 per dollar vs +0.175 / +0.142. |
+| 102 | 2026-12-06 | Options entries only 10:00 to 13:00 (L) | 1 | second half of the option data | NO: +0.166 / +0.150 (worse on the first half). |
+| 103 | 2026-12-06 | Options held to 15:45 (N) | 1 | second half of the option data | NO: +0.156 / +0.131; the last 15 minutes cost money. |
+| 104 | 2026-12-06 | Options entries only past the band by 0.1 x 30-min move (O) | 1 | second half of the option data | NO: +0.163 / +0.160 (worse on the first half, better on the second). |
+| 105 | 2026-12-06 | Overnight hold (buy 15:55, sell 9:31), SPY and QQQ | 2 | May 2024 on | LEAD, luck-level: QQQ 1.07 / 1.38 / 0.97, SPY 0.91 / 1.34 / 0.75 (buy and hold 1.05 / 0.81, 0.85 / 0.71). Does not clear the luck bar on the older half. |
+| 106 | 2026-12-06 | IBS mean reversion, SPY and QQQ | 2 | May 2024 on | LEAD, luck-level: QQQ 1.21 / 1.45 / 1.38 (strongest new strategy of the batch); SPY 0.59 / 0.84. Below the luck bar on the older half (score 0.67 of 0.95). |
+| 107 | 2026-12-06 | RSI(2) with 200-day trend, SPY and QQQ | 2 | May 2024 on | FAIL: weak before 2024 (0.52, 0.55), strong since (1.70, 1.43). The pattern of things that only worked recently. |
+| 108 | 2026-12-06 | Turn of the month, SPY and QQQ | 2 | May 2024 on | FAIL: 0.42 / 0.61 and 0.39 / 0.81. |
+| 109 | 2026-12-06 | Daily reversal after a big down day, SPY and QQQ | 2 | May 2024 on | FAIL: 0.18 / 1.03 and 0.38 / 0.69. |
+| 110 | 2026-12-06 | Overnight hold after up days, SPY and QQQ | 2 | May 2024 on | FAIL: 0.65 / 0.77 and 0.87 / 0.87, worse than holding every night. |
+| 111 | 2026-12-06 | Vehicle: TQQQ / SQQQ with LIVE-Q's signal | 0 | May 2024 on | INFO: 0.71 / 1.14 / 0.70; hourly TQQQ / SQQQ (Study 47, 0.89 / 1.30 / 1.00) is still the best real-money setup. |
+| 112 | 2026-12-06 | Vehicle: TQQQ / SQQQ hourly with pressure | 0 | May 2024 on | INFO: 0.95 / 1.22 / 0.93 vs 0.89 / 1.30 / 1.00 without. No clear gain. |
+| 113 | 2026-12-06 | Minute autocorrelation filter (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.47 / 1.35 / 0.86. |
+| 114 | 2026-12-06 | Variance-ratio filter (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.04 / 0.79 / 0.47. |
+| 115 | 2026-12-06 | Minute trend (last 15 closes vs the 15 before) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.60 / 1.32 / 0.73. |
+| 116 | 2026-12-06 | Volume trend filter (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: worse before 2024 (1.26), better since (1.50 / 1.10). |
+| 117 | 2026-12-06 | No rejection wick in the last 5 minutes (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: worse before 2024 (1.47), better since (1.55 / 0.88). |
+| 118 | 2026-12-06 | Pressure from 5-minute bars (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.51 / 1.31 / 0.67. |
+| 119 | 2026-12-06 | Pressure from all bars since the open (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NEAR TIE, slightly better: 1.79 / 1.52 / 0.83. February review candidate alongside 129. |
+| 120 | 2026-12-06 | Pressure exit at decisions (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.67 / 1.47 / 0.84. |
+| 121 | 2026-12-06 | First breakout of the day, minute entry | 1 | May 2024 on | FAIL: 1.24 / 0.91 / 0.44. Minute entries lose again (19th). |
+| 122 | 2026-12-06 | Volatility breakout (Larry Williams), QQQ and SPY | 2 | May 2024 on | LEAD, luck-level: QQQ 1.08 / 2.18 / 1.81 (very strong since 2024, ordinary before); SPY 0.70 / 0.59. |
+| 123 | 2026-12-06 | Prior-day high/low breakout, QQQ and SPY | 2 | May 2024 on | FAIL: 1.00 / 0.89 / -0.24 and 0.64 / 0.67 / -0.76; 3.3 orders a day. |
+| 124 | 2026-12-06 | NR7 breakout, QQQ | 1 | May 2024 on | FAIL: 0.16 / 0.02. |
+| 125 | 2026-12-06 | Skip a day after three losing days (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.74 / 1.27 / 0.66. |
+| 126 | 2026-12-06 | Morning reversal at 10:00 | 1 | May 2024 on | FAIL: -1.15 / 0.63. |
+| 127 | 2026-12-06 | Band from realized volatility (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | FAIL: 1.59 / 0.80 / 0.11. |
+| 128 | 2026-12-06 | Late-day strength from the day's close location | 1 | May 2024 on | NEVER FIRED: a whole day's volume-weighted close location never reached 0.8 or 0.2. No trades, no score. |
+| 129 | 2026-12-06 | Skip the QQQ seat the day after a shock (range over 2x normal) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | LEAD: better on all three counts, 1.85 / 1.61 / 0.95 vs 1.70 / 1.46 / 0.84, about 7% fewer orders. February review candidate. |
+| 130 | 2026-12-06 | Sector confirmation (SMH or XLK agrees) (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.63 / 1.30 / 0.70. |
+| 131 | 2026-12-06 | SPY's pressure for QQQ (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.56 / 1.44 / 0.82; QQQ's own bars are better. |
+| 132 | 2026-12-06 | Pressure exit in place of the VWAP exit (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.76 / 1.36 / 0.71. |
+| 133 | 2026-12-06 | Size 1.5x when the last decision agreed (on top of LIVE-Q: half-hour decisions, VWAP exit, pressure filter) | 1 | May 2024 on | NO: 1.63 / 1.43 / 0.79. |
