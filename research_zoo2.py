@@ -306,7 +306,26 @@ def daily_etf(csv):
     if "VXX" in C:
         add("154 VXX 5-day momentum", one("VXX", np.sign(C["VXX"] / C["VXX"].shift(5) - 1).fillna(0)))
     if "TQQQ" in C and "SQQQ" in C:
-        add("155 short TQQQ and SQQQ", hold_monthly(pd.DataFrame({"TQQQ": -0.5, "SQQQ": -0.5}, index=C.index)), borrow=0.05)
+        # Month-end rebalance means the two shorts DRIFT in between (that drift is where the decay is earned);
+        # run_w would rebalance daily, so this one gets its own arithmetic.
+        def decay(bps):
+            px = C[["TQQQ", "SQQQ"]].dropna()
+            me = month_end(px.index).values
+            out, base, held, val = {}, None, False, np.zeros(2)
+            for i, d in enumerate(px.index):
+                p = px.loc[d].values
+                if held:
+                    new = -0.5 * p / base
+                    out[d] = (new - val).sum() - np.abs(val).sum() * 0.05 / 252
+                    val = new
+                else:
+                    out[d] = 0.0
+                if me[i]:
+                    turn = np.abs(-0.5 - val).sum() if held else 1.0
+                    out[d] -= turn * bps / 1e4
+                    base, val, held = p, np.array([-0.5, -0.5]), True
+            return pd.Series(out).reindex(C.index).fillna(0.0)
+        res["155 short TQQQ and SQQQ"] = (decay(ETF_COST[0]), decay(ETF_COST[1]), 0.05)
     r1 = C[SECTORS] / C[SECTORS].shift(21) - 1
     rk = r1.rank(axis=1)
     add("156 sector 1-month reversal", hold_monthly(((rk <= 3).astype(float) - (rk >= 7).astype(float)).where(r1.notna(), 0) / 3))
