@@ -18,7 +18,12 @@ Rules (written 2026-12-05, before the first run):
   Gate      research_score.py at 5 bp: luck-adjusted score above 0.95 on the pick half (before
             2024-05-01), Sharpe >= 1.0 since, above 0 since at 10 bp. Counts as 3 trials.
 
-  python research_reversal.py                    # on GitHub (Alpaca keys); writes results/reversal_*
+Study 35 (written 2026-12-05, before its first run): the same three trials, unchanged, on 25 large
+ETFs instead of stocks (--universe etfs): SPY QQQ IWM DIA XLK XLF XLE XLY XLV XLI XLP XLU XLB SMH
+EEM EFA GLD TLT IEF HYG LQD USO VNQ EWJ FXI, top/bottom 5, every fund that has data (no yearly
+ranking). Costs 2 bp per side realistic, 5 bp harsh (ETFs trade tighter than stocks). 3 trials.
+
+  python research_reversal.py [--universe etfs]  # on GitHub (Alpaca keys); writes results/reversal_* (etfs: reversal_etfs_*)
   python research_reversal.py --csv-dir DIR      # offline: DIR/<SYMBOL>.csv daily bars; writes to /tmp
   then: python research_score.py study14-reversal results/reversal_daily_returns.csv --only "(5 bp)" --harsh "(10 bp)"
 """
@@ -95,15 +100,26 @@ def backtest(px: pd.DataFrame, members: dict[int, list[str]], lookback: int, sho
     return daily[daily.index >= first]
 
 
+ETFS = ("SPY QQQ IWM DIA XLK XLF XLE XLY XLV XLI XLP XLU XLB SMH EEM EFA GLD TLT IEF HYG LQD USO VNQ EWJ FXI").split()
+
+
 def main():
+    global LEG_N, COSTS
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv-dir")
+    ap.add_argument("--universe", default="stocks", choices=["stocks", "etfs"])
     args = ap.parse_args()
     offline = bool(args.csv_dir)
-    out = Path("/tmp/reversal_offline") if offline else ROOT / "results"
-    pool = sorted(p.stem for p in Path(args.csv_dir).glob("*.csv")) if offline else POOL
+    etfs = args.universe == "etfs"
+    fname = "reversal_etfs" if etfs else "reversal"
+    out = Path(f"/tmp/{fname}_offline") if offline else ROOT / "results"
+    pool = sorted(p.stem for p in Path(args.csv_dir).glob("*.csv")) if offline else (ETFS if etfs else POOL)
     px, dollar = load(pool, args.csv_dir)
-    members = members_by_year(dollar)
+    if etfs:
+        LEG_N, COSTS = 5, {"5 bp": 2.0, "10 bp": 5.0}     # labels kept so the scoring command stays the same
+        members = {y: list(px.columns) for y in range(2010, 2031)}
+    else:
+        members = members_by_year(dollar)
     cols = {f"{name} ({c})": backtest(px, members, lb, sh, b) for name, (lb, sh) in TRIALS.items() for c, b in COSTS.items()}
     df = pd.DataFrame(cols)
     L = ["# Study 14: short-term reversal on the 50 most traded stocks", "",
@@ -124,8 +140,14 @@ def main():
     for y in sorted(set(yr)):
         L.append(f"| {y} | " + " | ".join(f"{R.stats(df[f'{n} (5 bp)'][yr == y]).get('sharpe', np.nan):.2f}" for n in TRIALS) + " |")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "reversal_summary.md").write_text("\n".join(L) + "\n")
-    df.to_csv(out / "reversal_daily_returns.csv")
+    if etfs:
+        L[0] = "# Study 35: short-term reversal on 25 large ETFs"
+        L[2] = (f"{len(px.columns)} of {len(pool)} ETFs had data. Every {HOLD} trading days: buy the {LEG_N} biggest losers over the "
+                f"lookback, short the {LEG_N} biggest winners (or all funds for B), trade one day after the signal, hold a week. "
+                f"Costs per side: 2 bp realistic, 5 bp harsh. Unseen period starts {R.UNSEEN_FROM}. Rules fixed before the run.")
+        L.insert(1, "\nNote: on this universe the column labelled 5 bp is charged 2 bp per side and the one labelled 10 bp is charged 5 bp.")
+    (out / f"{fname}_summary.md").write_text("\n".join(L) + "\n")
+    df.to_csv(out / f"{fname}_daily_returns.csv")
     print("\n".join(L))
 
 

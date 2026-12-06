@@ -3,6 +3,10 @@ name: research-reversal
 # research_reversal.py holds the rules, written before the first run).
 on:
   workflow_dispatch:
+    inputs:
+      universe:
+        description: "stocks (Study 14) or etfs (Study 35)"
+        default: "stocks"
 permissions:
   contents: write
 concurrency:
@@ -28,8 +32,8 @@ jobs:
           key: custom-data-${{ github.run_id }}
           restore-keys: custom-data-
       - name: Short-term reversal
-        run: python research_reversal.py 2>&1 | tee reversal_log.txt
+        run: python research_reversal.py --universe "${{ github.event.inputs.universe || 'stocks' }}" 2>&1 | tee reversal_log.txt
         continue-on-error: true
       - name: Commit results
         if: always()
-        run: bash .github/commit_results.sh "reversal study 14" results/reversal_summary.md results/reversal_daily_returns.csv reversal_log.txt
+        run: f=reversal; [ "${{ github.event.inputs.universe }}" = etfs ] && f=reversal_etfs; bash .github/commit_results.sh "$f" results/${f}_summary.md results/${f}_daily_returns.csv reversal_log.txt

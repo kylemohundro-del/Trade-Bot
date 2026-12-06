@@ -41,3 +41,5 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 32 | 2026-12-05 | Study 29's monthly cross-sectional momentum on 16 asset-class ETFs (stocks, bonds, gold, oil, real estate, dollar) | 2 | May 2024 on | running |
 | 33 | 2026-12-05 | Hourly momentum decisions (Study 23's winner) on the 12 ETFs of Study 1: does halving costs rescue SPY, XLK, SMH or others? Momentum sleeves count; last-30 sleeves are unchanged | 12 | May 2024 on | running |
 | 34 | 2026-12-05 | Hourly momentum decisions on the 10 largest stocks of Study 9 (hindsight-picked list, as before) | 10 | May 2024 on | running |
+| 35 | 2026-12-05 | Study 14's short-term reversal on 25 large ETFs instead of stocks (2 bp / 5 bp costs) | 3 | May 2024 on | running |
+| 36 | 2026-12-05 | Pre-holiday effect: hold SPY on the last one or two trading days before a market holiday | 2 | May 2024 on | running |
