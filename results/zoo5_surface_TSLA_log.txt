@@ -1,0 +1,17 @@
+downloading TSLA 2026 (Alpaca SIP) ...
+TSLA: split-adjusting 1673 days (factors [0.0667, 0.3333, 1.0])
+TSLA window 10 done
+TSLA window 15 done
+TSLA window 20 done
+TSLA window 30 done
+TSLA window 45 done
+TSLA window 60 done
+TSLA window 90 done
+| 217 TSLA pressure 60 min above 0.55 | 1.52 | 1.45 | 0.83 | 1.35 |
+| 217 TSLA pressure 60 min above 0.58 | 1.37 | 1.31 | 0.83 | 0.93 |
+| 217 TSLA pressure 60 min above 0.60 | 1.20 | 1.00 | 0.63 | 0.62 |
+| 217 TSLA pressure 90 min above 0.50 | 1.59 | 1.37 | 0.59 | 1.81 |
+| 217 TSLA pressure 90 min above 0.52 | 1.51 | 1.43 | 0.69 | 1.65 |
+| 217 TSLA pressure 90 min above 0.55 | 1.39 | 1.06 | 0.44 | 1.28 |
+| 217 TSLA pressure 90 min above 0.58 | 1.15 | 1.40 | 0.97 | 0.77 |
+| 217 TSLA pressure 90 min above 0.60 | 0.88 | 1.37 | 1.08 | 0.47 |
