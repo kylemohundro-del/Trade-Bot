@@ -50,3 +50,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 47 | TQQQ / SQQQ with hourly decisions (`research_tqqq.py`, rerun) | The likely real-money setup, checked before it is needed | done: best real-money setup so far |
 | 48 | Fill-delay check for hourly QQQ (`research_delay.py`, rerun) | Decides how much to trust the best real-money setup | done: hourly is just as sensitive to late fills |
 | 49 | Fewer trades for QQQ: long only, one trade a day (`research_qqq_fewer.py`) | Costs are the edge's weak point | done: FAIL |
+| 50 | Stop-loss, take-profit and add-to-winner rules for the QQQ options seat, checked every minute (`research_optexits.py`) | Watching every minute costs nothing; only a rule that fires trades | running |
