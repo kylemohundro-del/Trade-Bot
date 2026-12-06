@@ -1,0 +1,35 @@
+name: research-qqq-tune
+# Study 23: QQQ strategy timing and band width;
+# research_qqq_tune.py holds the rules, written before the first run).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-qqq-tune
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  qqqtune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: basket-data-${{ github.run_id }}
+          restore-keys: basket-data-
+      - name: QQQ timing and band width
+        run: python research_qqq_tune.py 2>&1 | tee qqq_tune_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "qqq tune study 23" results/qqq_tune_summary.md results/qqq_tune_daily_returns.csv qqq_tune_log.txt
