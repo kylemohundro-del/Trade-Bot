@@ -10,7 +10,8 @@ what sets the ceiling on weekly returns (see research_common). No parameter is t
 "before May 2024" vs "since" comparison stays honest.
 
   python research_basket.py [--csv-dir DIR]     # DIR/<SYMBOL>.csv for offline tests
-Writes results/basket_summary.md
+  python research_basket.py --symbols AAPL,MSFT,NVDA --tag megacaps   # any list (Study 9: QQQ's biggest stocks)
+Writes results/basket_summary.md (with --tag: results/basket_<tag>_summary.md)
 """
 from __future__ import annotations
 
@@ -51,10 +52,14 @@ def last_half_hour(wide: pd.DataFrame, daily: pd.DataFrame) -> pd.Series:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv-dir")
+    ap.add_argument("--symbols", help="comma-separated list (default: the 12 ETFs)")
+    ap.add_argument("--tag", default="", help="output name suffix, e.g. megacaps")
     args = ap.parse_args()
+    symbols = [x.strip().upper() for x in args.symbols.split(",")] if args.symbols else SYMBOLS
+    out_tag = f"_{args.tag}" if args.tag else ""
 
     sleeves, notes = {}, []
-    for sym in SYMBOLS:
+    for sym in symbols:
         t0 = time.time()
         try:
             bars = load(sym, args.csv_dir)
@@ -74,7 +79,7 @@ def main():
     scale = SLEEVE_VOL / (pick.std() * np.sqrt(252))
     scaled = df * scale
 
-    L = ["# Study 1: same rules across 12 ETFs", "",
+    L = [f"# Same rules across {len(symbols)} symbols" + (f" ({args.tag})" if args.tag else " (Study 1)"), "",
          f"Unseen period starts {R.UNSEEN_FROM}. Nothing was tuned. Costs ${COST_PER_SHARE}/share/side.", ""]
     L += notes and ["Skipped: " + "; ".join(notes), ""] or []
     L += ["## Every sleeve", ""] + R.TABLE_HEAD
@@ -122,8 +127,8 @@ def main():
         L += ["Momentum sleeve correlations (before May 2024):", "", pick[mc].corr().round(2).to_markdown(), ""]
 
     OUT.mkdir(exist_ok=True)
-    df.to_csv(OUT / "basket_daily_returns.csv")
-    (OUT / "basket_summary.md").write_text("\n".join(L) + "\n")
+    df.to_csv(OUT / f"basket{out_tag}_daily_returns.csv")
+    (OUT / f"basket{out_tag}_summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

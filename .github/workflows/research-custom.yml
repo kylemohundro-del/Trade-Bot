@@ -1,0 +1,43 @@
+name: research-custom
+# Study 1's rules (noise-band momentum + last-30-minute momentum) on any symbol list.
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Comma-separated symbols"
+        required: true
+      tag:
+        description: "Output suffix, e.g. megacaps"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: research-custom
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+  SYMS: ${{ github.event.inputs.symbols }}
+  TAG: ${{ github.event.inputs.tag }}
+jobs:
+  basket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: custom-data-${{ github.run_id }}
+          restore-keys: custom-data-
+      - name: Same rules on a custom symbol list
+        run: python research_basket.py --symbols "$SYMS" --tag "$TAG" 2>&1 | tee custom_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "basket $TAG" "results/basket_${TAG}_summary.md" "results/basket_${TAG}_daily_returns.csv" custom_log.txt
