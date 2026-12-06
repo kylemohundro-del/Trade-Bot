@@ -45,3 +45,5 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 42 | SPY same-day options with hourly decisions (`backtest_options.py --symbol SPY --step 60`) | Halving trades halves the option spreads paid | running |
 | 43 | Overnight and intraday persistence across large stocks (`research_overnight.py`) | Trades the hours the bot never holds; documented in a top journal | done: FAIL |
 | 44 | Pairs trading on same-industry stocks, daily (`research_stockpairs.py`) | The original stat-arb strategy; days-to-weeks horizon, unlike Study 15 | running |
+| 45 | Fill-delay check for the QQQ seat (`research_delay.py`) | The edge is thin; a late fill could erase it | running |
+| 46 | Momentum on currency ETFs (research-custom, tag fx) | Currencies trend; untested asset class | running |
