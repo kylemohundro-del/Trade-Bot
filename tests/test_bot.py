@@ -1,0 +1,333 @@
+"""
+Offline tests for the paper bot. No keys, no network:
+
+  python tests/test_bot.py
+
+A fake clock and a fake broker replay one synthetic trading day through the real run_day.py and bot.py.
+Run this before pushing any change to bot.py, run_day.py, broker.py, strategy.py, signals.py or data.py.
+
+Scenarios
+  1  normal day: trades open at 10:00, options close at 15:30, everything is flat at 15:55
+  2  broker outage at the 15:55 close: the retry loop still gets the account flat and does the bookkeeping
+  3  morning job dies early: the afternoon job covers the morning, hands off, a fresh run finishes the day
+  4  same, but no fresh run can start: everything is closed before the job's time limit
+  5  safety job: closes leftovers at 15:57; does nothing when flat; exits when started too early
+  6  half day (13:00 close): options flat at 12:30, everything flat at 12:55
+  7  a 2-for-1 split: unadjusted data shrinks position size for 14 days; the fix restores it
+  8  backtests exit at 15:55, the minute the bot closes
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+import os
+import pathlib
+import sys
+import tempfile
+import time as _time
+import types
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.environ.setdefault("ALPACA_KEY", "test")
+os.environ.setdefault("ALPACA_SECRET", "test")
+
+import numpy as np
+import pandas as pd
+from zoneinfo import ZoneInfo
+
+import bot
+import broker as B
+import config as C
+import data
+import options_util as U
+import run_day
+import signals
+import strategy as S
+
+ET = ZoneInfo("America/New_York")
+TEST_DAY = dt.date(2025, 6, 30)
+
+
+def make_bars(days: int = 45, seed: int = 3) -> pd.DataFrame:
+    """Random-walk minute bars; the last day trends up hard so every seat gets a long signal at 10:00."""
+    rng = np.random.default_rng(seed)
+    out, px = [], 400.0
+    dates = pd.bdate_range(end=TEST_DAY, periods=days)
+    for i, d in enumerate(dates):
+        drift = 0.0002 if i == len(dates) - 1 else 0.0
+        o = px * (1 + rng.normal(0, 0.003))
+        c = o * np.cumprod(1 + drift + rng.normal(0, 0.0005, 390))
+        op = np.r_[o, c[:-1]]
+        idx = pd.date_range(pd.Timestamp(d.date()).tz_localize(ET) + pd.Timedelta(hours=9, minutes=30), periods=390, freq="min")
+        out.append(pd.DataFrame({"open": op, "high": np.maximum(op, c) * 1.0001, "low": np.minimum(op, c) * 0.9999,
+                                 "close": c, "volume": rng.integers(50_000, 200_000, 390).astype(float)}, index=idx))
+        px = c[-1]
+    return pd.concat(out)
+
+
+BARS = make_bars()
+
+
+class World:
+    """Fake clock and fake Alpaca."""
+
+    def __init__(self):
+        self.logs = None
+        self.reset()
+
+    def reset(self, start="09:25", close="16:00", positions=None, outage_from=None, close_fails=0, relay_ok=True, keep=False):
+        self.now = dt.datetime.combine(TEST_DAY, dt.time.fromisoformat(start), ET)
+        self.close = dt.time.fromisoformat(close)
+        self.outage_from = dt.time.fromisoformat(outage_from) if outage_from else None
+        self.close_fails, self.relay_ok = close_fails, relay_ok
+        self.orders, self.relays = [], []
+        if not keep:
+            self.pos = dict(positions or {})
+            self.logs = pathlib.Path(tempfile.mkdtemp(prefix="bot_test_"))
+        bot.LOGS, bot.STATE, bot.SEATS_FILE = self.logs, self.logs / "state.json", self.logs / "seats.json"
+
+    def spot(self) -> float:
+        return float(BARS[BARS.index < pd.Timestamp(self.now) - pd.Timedelta(minutes=1)]["close"].iloc[-1])
+
+    def option_price(self, sym: str) -> float:
+        cp, k = U.parse(sym)
+        s, v = self.spot(), 0.15
+        t = max(390 - S.minute_index(self.now), 0) / (390 * 252)
+        if t <= 0:
+            return max(0.0, s - k) if cp == "C" else max(0.0, k - s)
+        n = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))
+        d1 = (math.log(s / k) + 0.5 * v * v * t) / (v * math.sqrt(t))
+        d2 = d1 - v * math.sqrt(t)
+        return max(s * n(d1) - k * n(d2) if cp == "C" else k * n(-d2) - s * n(-d1), 0.01)
+
+    def fill(self, sym, q):
+        self.pos[sym] = self.pos.get(sym, 0) + q
+        if self.pos[sym] == 0:
+            del self.pos[sym]
+
+    def read(self, name):
+        p = self.logs / name
+        return pd.read_csv(p) if p.exists() else pd.DataFrame()
+
+    def state(self):
+        return json.loads((self.logs / "state.json").read_text())
+
+
+W = World()
+
+
+class FakeDatetime(dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return W.now
+
+
+def fake_sleep(seconds):
+    W.now += dt.timedelta(seconds=max(seconds, 0))
+
+
+def fake_fetch(sym, start, end, feed="sip", adjustment="raw"):
+    b = BARS[(BARS.index >= pd.Timestamp(start)) & (BARS.index < pd.Timestamp(end) - pd.Timedelta(minutes=1))].copy()
+    if feed == "iex":
+        b["volume"] *= 0.03
+    return b
+
+
+def fake_market(tc, symbol, qty, side, tag, intent=None):
+    if W.outage_from and W.now.time() >= W.outage_from:
+        raise RuntimeError("simulated broker outage")
+    px = W.spot() if len(symbol) <= 5 else round(W.option_price(symbol) + (0.02 if side == "buy" else -0.02), 2)
+    W.fill(symbol, qty if side == "buy" else -qty)
+    W.orders.append((W.now.strftime("%H:%M"), side, qty, symbol))
+    return px, qty
+
+
+def fake_spread(tc, s, l, qty, tag, opening):
+    net = round(W.option_price(s) - W.option_price(l) + (-0.04 if opening else 0.04), 2)
+    W.fill(s, -qty if opening else qty)
+    W.fill(l, qty if opening else -qty)
+    return net, qty
+
+
+class FakeClient:
+    def get_clock(self):
+        o = dt.datetime.combine(TEST_DAY, dt.time(9, 30), ET)
+        c = dt.datetime.combine(TEST_DAY, W.close, ET)
+        return types.SimpleNamespace(is_open=o <= W.now < c, next_open=o if W.now < o else o + dt.timedelta(days=1), next_close=c)
+
+    def get_account(self):
+        return types.SimpleNamespace(equity="100000", last_equity="100000")
+
+    def close_position(self, sym):
+        if W.close_fails > 0:
+            W.close_fails -= 1
+            raise RuntimeError("simulated broker error")
+        W.orders.append((W.now.strftime("%H:%M"), "close", abs(W.pos.get(sym, 0)), sym))
+        W.pos.pop(sym, None)
+
+    def cancel_orders(self):
+        pass
+
+
+def fake_relay(reason):
+    W.relays.append((W.now.strftime("%H:%M"), reason))
+    return W.relay_ok
+
+
+def install():
+    for mod in (bot, run_day):
+        mod.datetime = FakeDatetime
+    _time.sleep = fake_sleep
+    bot.fetch_minutes = fake_fetch
+    B.market, B.spread = fake_market, fake_spread
+    B.quotes = lambda syms: {s: (round(W.option_price(s) - 0.01, 2), round(W.option_price(s) + 0.01, 2)) for s in syms}
+    B.positions = lambda tc: dict(W.pos)
+    B.position_details = lambda tc: {s: (q, 400.0) for s, q in W.pos.items()}
+    B.trading = lambda: FakeClient()
+    run_day.push_logs = lambda label: None
+    run_day.relay = fake_relay
+
+
+def run(part):
+    sys.argv = ["run_day", "--part", part]
+    run_day.main()
+
+
+SHARES = [c["symbol"] for c in C.SEATS.values() if c.get("enabled") and c.get("kind", "shares") == "shares"]
+OPTION_SEATS = [s for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind") in ("long_0dte", "credit_0dte")]
+RESULTS = []
+
+
+def check(name, cond, detail=""):
+    RESULTS.append((name, bool(cond)))
+    print(("PASS  " if cond else "FAIL  ") + name + (f"   [{detail}]" if detail and not cond else ""), flush=True)
+
+
+def quiet(fn, *a):
+    """Run with the bot's own prints hidden."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        fn(*a)
+    return buf.getvalue()
+
+
+def scenario_normal_day():
+    W.reset()
+    quiet(run, "all")
+    tr = W.read("trades.csv")
+    opened = [o for o in W.orders if o[0] == "10:00" and o[1] == "buy"]
+    check("1 normal day: every seat opens at 10:00", len(opened) == len(SHARES) + len(OPTION_SEATS), str(opened))
+    opt_exit = [o for o in W.orders if len(o[3]) > 6 and o[1] == "sell"]
+    check("1 normal day: options are sold at 15:30", bool(OPTION_SEATS) and all(o[0] == "15:30" for o in opt_exit), str(opt_exit))
+    check("1 normal day: flat at the end, bookkeeping done", W.pos == {} and W.state().get("eod_done") is True, str(W.pos))
+    check("1 normal day: one trade logged per seat", len(tr) == len(SHARES) + len(OPTION_SEATS) and set(tr["reason"]) <= {"eod", "flat"})
+    check("1 normal day: 12 decisions per symbol", len(W.read("decisions.csv")) == 12 * len(set(SHARES)))
+    check("1 normal day: no errors, no safety events", W.read("errors.csv").empty and W.read("safety.csv").empty)
+
+
+def scenario_outage_at_close():
+    W.reset(outage_from="15:55", close_fails=2)
+    quiet(run, "all")
+    check("2 outage at the close: account still ends flat", W.pos == {}, str(W.pos))
+    check("2 outage at the close: logged as a safety event", len(W.read("safety.csv")) == 1)
+    check("2 outage at the close: bookkeeping done on the retry", W.state().get("eod_done") is True and not W.read("equity.csv").empty)
+
+
+def scenario_failed_morning_job():
+    W.reset(start="09:22")
+    quiet(run, "afternoon")
+    check("3 failed morning job: afternoon job trades the morning", any(o[0] == "10:00" for o in W.orders))
+    check("3 failed morning job: hands off at 12:30 with positions kept", len(W.relays) == 1 and W.relays[0][0] == "12:30" and len(W.pos) > 0, str(W.relays))
+    W.reset(start="12:32", keep=True)
+    quiet(run, "morning")
+    check("3 failed morning job: fresh run's morning job trades nothing", W.orders == [], str(W.orders))
+    W.reset(start="12:34", keep=True)
+    quiet(run, "afternoon")
+    check("3 failed morning job: fresh run finishes the day flat", W.pos == {} and W.state().get("eod_done") is True and W.relays == [])
+
+
+def scenario_handoff_fails():
+    W.reset(start="09:22", relay_ok=False)
+    quiet(run, "afternoon")
+    last = max(o[0] for o in W.orders)
+    check("4 hand-off fails: everything closed before the time limit", W.pos == {} and last <= "14:47", f"{W.pos} last order {last}")
+    check("4 hand-off fails: trading halted and the event logged", W.state().get("halted") is True and len(W.read("safety.csv")) >= 1)
+    check("4 hand-off fails: closing trades are in the ledger", len(W.read("trades.csv")) == len(SHARES) + len(OPTION_SEATS))
+
+
+def scenario_safety_job():
+    W.reset(start="12:31", positions={"SPY": 19, "QQQ": -7})
+    quiet(run, "safety")
+    check("5 safety job: closes leftovers at 15:57", W.pos == {} and all(o[0] == "15:57" for o in W.orders) and len(W.orders) == 2, str(W.orders))
+    check("5 safety job: logs the event", len(W.read("safety.csv")) == 1)
+    W.reset(start="12:31")
+    quiet(run, "safety")
+    check("5 safety job: does nothing when flat", W.orders == [] and W.read("safety.csv").empty)
+    W.reset(start="09:22", positions={"SPY": 19})
+    quiet(run, "safety")
+    check("5 safety job: exits when started too early", W.orders == [] and W.now.strftime("%H:%M") == "09:22")
+
+
+def scenario_half_day():
+    W.reset(close="13:00")
+    quiet(run, "all")
+    opt_exit = [o for o in W.orders if len(o[3]) > 6 and o[1] == "sell"]
+    share_exit = [o for o in W.orders if len(o[3]) <= 5 and o[1] == "sell"]
+    check("6 half day: options are sold at 12:30", bool(opt_exit) and all(o[0] == "12:30" for o in opt_exit), str(opt_exit))
+    check("6 half day: shares are sold at 12:55 and the day ends flat", bool(share_exit) and all(o[0] == "12:55" for o in share_exit) and W.pos == {}, str(share_exit))
+
+
+def scenario_split():
+    split_day = dt.date(2025, 6, 2)
+    raw = BARS.copy()
+    pre = pd.Index(raw.index.date) < split_day
+    for c in ("open", "high", "low", "close"):
+        raw.loc[pre, c] = raw.loc[pre, c] * 2
+    raw.loc[pre, "volume"] = raw.loc[pre, "volume"] / 2
+    factors = pd.Series({d: (0.5 if d < split_day else 1.0) for d in sorted(set(raw.index.date))})
+    fixed = data.apply_split_factors(raw, factors)
+    check("7 split: adjustment recovers the true prices", np.allclose(fixed[["open", "high", "low", "close", "volume"]].values,
+                                                                      BARS[["open", "high", "low", "close", "volume"]].values))
+    true_mult = signals.simulate(BARS, 1.0)[0].groupby("date")["mult"].first()
+    raw_mult = signals.simulate(raw, 1.0)[0].groupby("date")["mult"].first()
+    fix_mult = signals.simulate(fixed, 1.0)[0].groupby("date")["mult"].first()
+    after = [d for d in true_mult.index if d > split_day][:10]
+    check("7 split: unadjusted data shrinks position size after a split", (raw_mult[after] < 0.5 * true_mult[after]).all())
+    check("7 split: adjusted data sizes positions correctly", np.allclose(fix_mult[after], true_mult[after]))
+    noisy = pd.Series([0.50002, 0.49998, 1.00004, 7.9996, 8.0005, 1 / 15 + 1e-5, 0.3333, 0.1, 0.025, 1.0])
+    check("7 split: rounding noise in factors snaps to exact ratios",
+          np.allclose(data.snap_factors(noisy).values, [0.5, 0.5, 1.0, 8.0, 8.0, 1 / 15, 1 / 3, 0.1, 0.025, 1.0], rtol=1e-12))
+
+
+def scenario_backtest_exit():
+    sig = signals.simulate(BARS, 1.0)[0]
+    last = sig[sig["date"] == TEST_DAY]
+    check("8 backtest: decisions every 30 minutes, exit at 15:55", list(last["m"]) == list(range(30, 361, 30)) + [S.FLAT_MINUTE] and S.FLAT_MINUTE == 385)
+    check("8 backtest: the exit row is flat", int(last["target"].iloc[-1]) == 0)
+    close = signals.simulate(BARS, 1.0, S.SESSION_MINUTES)[0]
+    check("8 backtest: flat_m=390 exits at the close", int(close[close["date"] == TEST_DAY]["m"].iloc[-1]) == 390)
+
+
+def main():
+    real_sleep = _time.sleep
+    install()
+    try:
+        for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
+                   scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit):
+            try:
+                fn()
+            except Exception as e:
+                check(f"{fn.__name__} crashed: {type(e).__name__}: {e}", False)
+    finally:
+        _time.sleep = real_sleep
+    failed = [n for n, ok in RESULTS if not ok]
+    print(f"\n{len(RESULTS) - len(failed)} of {len(RESULTS)} checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

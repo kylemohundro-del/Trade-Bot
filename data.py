@@ -105,8 +105,21 @@ def split_factors(symbol: str, start_year: int = 2016) -> pd.Series:
         d = _client().get_stock_bars(req).df.xs(symbol, level="symbol")["close"]
         d.index = d.index.tz_convert(ET).date
         closes[adj] = d
-    f = (closes[Adjustment.SPLIT] / closes[Adjustment.RAW]).dropna()
-    return f.where((f - 1).abs() > 1e-3, 1.0)
+    return snap_factors((closes[Adjustment.SPLIT] / closes[Adjustment.RAW]).dropna())
+
+
+def snap_factors(f: pd.Series) -> pd.Series:
+    """Adjusted closes are rounded to the cent, so adjusted/raw wobbles around the true ratio (0.50002,
+    7.9996 ...). Left alone, that rescales each day by a slightly different amount and moves prices
+    against the band by a fraction of a basis point. Snap each value to the exact split ratio."""
+    from fractions import Fraction
+
+    def snap(x: float) -> float:
+        fr = Fraction(float(x)).limit_denominator(200)
+        v = fr.numerator / fr.denominator
+        return v if v > 0 and abs(v / x - 1) < 0.003 else float(x)
+
+    return f.map(snap)
 
 
 def apply_split_factors(bars: pd.DataFrame, factors: pd.Series) -> pd.DataFrame:
