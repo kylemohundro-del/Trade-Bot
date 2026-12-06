@@ -1,0 +1,25 @@
+downloading GLD 2026 (Alpaca SIP) ...
+GLD done
+downloading TLT 2026 (Alpaca SIP) ...
+TLT done
+downloading EEM 2026 (Alpaca SIP) ...
+EEM done
+downloading EFA 2026 (Alpaca SIP) ...
+EFA done
+downloading XBI 2026 (Alpaca SIP) ...
+XBI done
+| 215 TLT + pressure | -0.64 | -0.43 | -1.70 | 1.84 |
+| 215 TLT + pressure + shock skip | -0.61 | -0.52 | -1.78 | 1.76 |
+| 215 TLT hourly + shock skip | 0.12 | -0.57 | -1.45 | 1.27 |
+| 215 EEM + shock skip | -0.80 | -0.86 | -1.78 | 1.79 |
+| 215 EEM + pressure | -0.69 | -0.12 | -0.81 | 1.61 |
+| 215 EEM + pressure + shock skip | -0.59 | -0.64 | -1.49 | 1.53 |
+| 215 EEM hourly + shock skip | -0.50 | 0.25 | -0.39 | 1.17 |
+| 215 EFA + shock skip | -0.35 | 0.44 | -0.70 | 1.75 |
+| 215 EFA + pressure | -0.36 | 0.76 | -0.25 | 1.58 |
+| 215 EFA + pressure + shock skip | -0.12 | 0.71 | -0.33 | 1.47 |
+| 215 EFA hourly + shock skip | -0.12 | 0.61 | -0.10 | 1.13 |
+| 215 XBI + shock skip | 0.36 | -0.23 | -0.82 | 2.35 |
+| 215 XBI + pressure | 0.30 | -0.40 | -0.94 | 2.12 |
+| 215 XBI + pressure + shock skip | 0.43 | -0.38 | -0.92 | 2.06 |
+| 215 XBI hourly + shock skip | 0.50 | 0.28 | -0.06 | 1.47 |
