@@ -60,6 +60,12 @@ Common to all, unless a study says otherwise
      window ends 16 minutes before the decision (minutes m-45 to m-16; at 10:00, 9:31 to 9:44). Same 0.5
      test. QQQ, SPY, XLK, SMH, TSLA. (5)
 
+ 83  (written 2026-12-06 before its run, after Study 82 showed the value sits in the last 15 minutes) Study 71's
+     filter exactly as the live bot would see it: the 15 older minutes of the window from full-market (SIP)
+     bars, the newest 15 from IEX bars (one exchange, real time on the free plan) with IEX volume scaled by
+     the day's SIP/IEX volume ratio so far, as bot.intraday_bars does. Days with IEX history only; the LIVE
+     baseline is rerun on the same days. QQQ, SPY, XLK, SMH, TSLA. (5)
+
   python research_batch.py --study 62            # on GitHub; writes results/batch_s62_*
   python research_batch.py --study 62 --csv-dir DIR   # offline: DIR/<SYM>.csv; writes to /tmp
 """
@@ -120,6 +126,41 @@ class Sym:
             self.mult[d] = mu
         self._extra = {}
 
+    def load_iex(self, csv_dir):
+        """IEX minute bars (one exchange, what the free plan streams live), split-adjusted like the SIP bars."""
+        if csv_dir:
+            b = bars(self.sym, csv_dir)
+            b = b.assign(volume=b["volume"] * 0.03)
+        else:
+            from datetime import datetime, timedelta, timezone
+            import data as D
+            frames, now = [], datetime.now(timezone.utc).replace(tzinfo=None)
+            for year in range(2016, now.year + 1):
+                path = D.CACHE / f"{self.sym}_{year}_iex.parquet"
+                if path.exists() and year < now.year:
+                    frames.append(pd.read_parquet(path))
+                    continue
+                print(f"downloading {self.sym} {year} (Alpaca IEX) ...", flush=True)
+                df = D.fetch_minutes(self.sym, datetime(year, 1, 1), min(datetime(year + 1, 1, 1), now - timedelta(minutes=20)), feed="iex")
+                D.CACHE.mkdir(exist_ok=True)
+                df.to_parquet(path)
+                frames.append(df)
+            b = pd.concat([f for f in frames if len(f)]).sort_index()
+            if self.factor is not None:
+                b = D.apply_split_factors(b, self.factor)
+        x = b.copy()
+        end = x.index + pd.Timedelta(minutes=1)
+        x["date"], x["m"] = end.date, (end.hour * 60 + end.minute) - (9 * 60 + 30)
+        x = x[(x["m"] >= 1) & (x["m"] <= S.SESSION_MINUTES)]
+        piv = lambda f, agg: x.pivot_table(index="date", columns="m", values=f, aggfunc=agg).reindex(index=self.C.index, columns=self.C.columns)
+        Ci = piv("close", "last")
+        has = Ci.notna().sum(axis=1) > 100          # a day counts as covered with 100+ IEX minutes
+        self.iex = {"C": Ci.fillna(self.C), "H": piv("high", "max").fillna(Ci).fillna(self.C),
+                    "L": piv("low", "min").fillna(Ci).fillna(self.C), "V": piv("volume", "sum").fillna(0.0)}
+        covered = set(has[has].index)
+        self.days = [d for d in self.days if d in covered]
+        print(f"{self.sym}: IEX covers {len(self.days)} days, {self.days[0] if self.days else None} to {self.days[-1] if self.days else None}", flush=True)
+
     def row(self, M, d):
         return M.loc[d].values
 
@@ -143,7 +184,7 @@ class Sym:
         elif name == "relvol":
             v30 = V.T.rolling(30, min_periods=1).sum().T
             out = {"v30": v30, "avg": v30.rolling(14).mean().shift(1)}
-        elif name.startswith("closeloc"):
+        elif name.startswith("closeloc") and name != "closeloc_bot":
             lag = int(name[8:] or 0)       # "closeloc16": the window ends 16 minutes before the decision
             rng = (self.H - self.L)
             cl = ((C - self.L) / rng.replace(0, np.nan)).fillna(0.5)
@@ -160,6 +201,19 @@ class Sym:
             today = np.sqrt((m2 - m1 ** 2).clip(lower=0) * n / np.maximum(n - 1, 1))
             ref = r.std(axis=1).rolling(14).mean().shift(1)
             out = {"today": today, "ref": ref}
+        elif name == "closeloc_bot":
+            I = self.iex
+            def clv(H, L, Cc, Vv):
+                rng = H - L
+                return ((Cc - L) / rng.replace(0, np.nan)).fillna(0.5) * Vv
+            r15 = lambda M: M.T.rolling(15, min_periods=1).sum().T
+            num_s, den_s = r15(clv(self.H, self.L, C, V)).shift(15, axis=1), r15(V).shift(15, axis=1)
+            num_i, den_i = r15(clv(I["H"], I["L"], I["C"], I["V"])), r15(I["V"])
+            cs, ci = V.cumsum(axis=1).shift(15, axis=1), I["V"].cumsum(axis=1).shift(15, axis=1)
+            ratio = (cs / ci.replace(0, np.nan)).fillna(1.0)
+            num = num_s.fillna(0) + num_i * ratio
+            den = den_s.fillna(0) + den_i * ratio
+            out = (num / den.replace(0, np.nan)).fillna(0.5)
         elif name == "avgv":
             out = V.rolling(14).mean().shift(1)
         self._extra[name] = out
@@ -319,6 +373,11 @@ def f_press16(X, d, m, r):
     return c > 0.5 if r > 0 else c < 0.5
 
 
+def f_press_bot(X, d, m, r):
+    c = X.feat("closeloc_bot").at[d, m]
+    return c > 0.5 if r > 0 else c < 0.5
+
+
 def size_noise(X, d, m):
     n = X.feat("noise")
     t, ref = n["today"].at[d, m], n["ref"].get(d, np.nan)
@@ -388,6 +447,8 @@ STUDIES = {
     81: ("Buying-pressure filter on the other shares seats", ["SPY", "XLK", "SMH", "TSLA"], {"close location agrees": dict(filt=f_press)}),
     82: ("Buying-pressure filter on data the bot can see (window ends 16 minutes before)", ["QQQ", "SPY", "XLK", "SMH", "TSLA"],
          {"close location, 16-minute lag": dict(filt=f_press16)}),
+    83: ("Buying-pressure filter as the live bot sees it (newest 15 minutes from IEX)", ["QQQ", "SPY", "XLK", "SMH", "TSLA"],
+         {"close location, bot's data": dict(filt=f_press_bot)}),
     80: ("Minute-native noise band", ["QQQ"], {"band from today's minute noise": dict(band=band_noise)}),
 }
 OTHER = {
@@ -462,6 +523,8 @@ def main():
     cols, rows = {}, []
     for sym in syms:
         X = Sym(sym, args.csv_dir)
+        if n == 83:
+            X.load_iex(args.csv_dir)
         pre = f"{sym}: " if len(syms) > 1 else ""
         base = {d: live_day(X, d) for d in X.days}
         rows.append((f"{pre}LIVE (baseline)", run(X, base, 0.0), run(X, base, X.harsh), orders(base)))

@@ -1,10 +1,10 @@
 name: research-batch
-# Studies 62 to 82 (research_batch.py holds every rule, written before the first run).
+# Studies 62 to 83 (research_batch.py holds every rule, written before the first run).
 on:
   workflow_dispatch:
     inputs:
       study:
-        description: "Study number, 62 to 82"
+        description: "Study number, 62 to 83"
         required: true
 permissions:
   contents: write
