@@ -46,7 +46,10 @@ SEATS = {
     # minute-level entry rule tested so far lost (Studies 52 to 54, 58, 60).
     "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 5_000, "exit_watch": "vwap",
                    "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
-    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 60_000, "exit_watch": "vwap",
+    # entry_filter "pressure" (Studies 71, 81, 83): a new entry also needs the last 30 minutes' bars closing on
+    # its side of their range. QQQ only: better on all three counts on full-market data and on the bot's own
+    # data (IEX for the newest 15 minutes); mixed on SPY, XLK, SMH and TSLA, so they trade without it.
+    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 60_000, "exit_watch": "vwap", "entry_filter": "pressure",
                 "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 60_000)]},
     "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 5_000, "exit_watch": "vwap",
                 "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},

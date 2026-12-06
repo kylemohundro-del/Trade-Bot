@@ -19,6 +19,8 @@ Scenarios
   10 seat sizes: shares seats fit the buying power; a re-sized seat keeps its books straight
   11 minute watcher: logs every seat every minute; sells the minute price crosses VWAP against a position
   12 minute watcher: a data outage is logged and changes nothing else
+  13 pressure filter: weak bar closes block new entries; strong ones let them through
+  14 logs: adding a column to an existing log file keeps old rows aligned
 """
 from __future__ import annotations
 
@@ -398,6 +400,54 @@ def scenario_watch_data_error():
     check("12 watcher data error: flat at the end", W.pos == {} and W.state().get("eod_done") is True, str(W.pos))
 
 
+def scenario_pressure():
+    """Studies 71/83: a breakout whose minute bars keep closing near their LOWS gets no new long."""
+    global BARS
+    shares = [s for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind", "shares") == "shares"]
+    saved_cfg = {s: C.SEATS[s].get("entry_filter") for s in shares}
+    saved = BARS
+    weak = reversal_bars(turn=400)                     # rises all day: every seat would go long at 10:00
+    day = weak.index.date == TEST_DAY
+    op, c = weak.loc[day, "open"].values, weak.loc[day, "close"].values
+    weak.loc[day, "high"] = np.maximum(op, c) * 1.002  # each bar spikes up and closes near its low
+    weak.loc[day, "low"] = np.minimum(op, c) * 0.99999
+    try:
+        for s_ in shares:
+            C.SEATS[s_]["entry_filter"] = "pressure"
+        BARS = weak
+        W.reset()
+        quiet(run, "all")
+        tr, sk, dec = W.read("trades.csv"), W.read("skips.csv"), W.read("decisions.csv")
+        share_tr = tr[tr["seat"].isin(shares)] if len(tr) else tr
+        check("13 pressure filter: weak closes block every new shares entry",
+              share_tr.empty and sk["detail"].astype(str).str.contains("pressure filter").sum() >= len(shares), f"{len(share_tr)} trades")
+        check("13 pressure filter: decisions log the close location", "press" in dec.columns and (dec["press"].astype(float) < 0.5).all(),
+              str(dec.get("press", pd.Series(dtype=float)).head(3).tolist()))
+        BARS = reversal_bars(turn=400)                 # same day with normal bars: entries go through
+        W.reset()
+        quiet(run, "all")
+        tr = W.read("trades.csv")
+        check("13 pressure filter: strong closes let the entries through", len(tr) and set(shares) <= set(tr["seat"]), str(sorted(set(tr["seat"])) if len(tr) else []))
+    finally:
+        BARS = saved
+        for s_, v in saved_cfg.items():
+            if v is None:
+                C.SEATS[s_].pop("entry_filter", None)
+            else:
+                C.SEATS[s_]["entry_filter"] = v
+
+
+def scenario_log_columns():
+    """A log file written before a new column existed is widened once, not misaligned."""
+    W.reset()
+    p = bot.LOGS / "decisions.csv"
+    p.write_text("time,minute,symbol\n2026-12-04 10:00:15,30,QQQ\n")
+    bot.log("decisions.csv", {"time": "t", "minute": 60, "symbol": "SPY", "press": 0.61})
+    d = W.read("decisions.csv")
+    check("14 logs: a new column widens the old file", list(d.columns) == ["time", "minute", "symbol", "press"] and len(d) == 2
+          and pd.isna(d["press"].iloc[0]) and float(d["press"].iloc[1]) == 0.61, str(d.to_dict()))
+
+
 def scenario_early_start():
     W.reset(start="08:20")
     quiet(run, "morning")
@@ -437,7 +487,8 @@ def main():
     try:
         for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
                    scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit,
-                   scenario_early_start, scenario_seat_sizes, scenario_watch, scenario_watch_data_error):
+                   scenario_early_start, scenario_seat_sizes, scenario_watch, scenario_watch_data_error,
+                   scenario_pressure, scenario_log_columns):
             try:
                 fn()
             except Exception as e:

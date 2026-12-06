@@ -53,7 +53,10 @@ def bot_signals(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     if cfg.get("exit_watch") != "vwap":
         return base
     sig1, _, _ = signals.simulate(bars, cfg.get("vm", C.VM), None, 1)
-    new = signals.watched_exits(sig1, "B", cfg.get("step", 30))
+    pressure = cfg.get("entry_filter") == "pressure"       # Study 71 filter, on full-market bars
+    if pressure:
+        sig1 = signals.add_pressure(sig1, bars)
+    new = signals.watched_exits(sig1, "B", cfg.get("step", 30), pressure=pressure)
     return pd.concat([base[base["date"].astype(str) < C.TEST_START], new[new["date"].astype(str) >= C.TEST_START]],
                      ignore_index=True)
 
@@ -216,18 +219,25 @@ def main():
                 if r.minute not in s.index:
                     continue
                 b = s.loc[r.minute]
-                flag = " **differs**" if int(r.target) != int(b["target"]) else ""
+                # the band rule's own answer on each side (the pressure filter is compared in its own column)
+                bt = S.decide(b["price"], b["ub"], b["lb"], b["vwap"])
+                flag = " **differs**" if int(r.target) != bt else ""
+                bp, rp = b.get("press", np.nan), getattr(r, "press", np.nan)
+                pflag = " **differs**" if (pd.notna(bp) and pd.notna(rp) and (float(rp) > 0.5) != (float(bp) > 0.5)) else ""
+                ptxt = f"{float(rp):.2f} / {float(bp):.2f}{pflag}" if pd.notna(bp) and pd.notna(rp) else "n/a"
                 checks.append(f"| {str(r.time)[11:16]} | {cfg['symbol']} | {r.price:.2f} / {b['price']:.2f} | "
                               f"{r.ub:.2f} / {b['ub']:.2f} | {r.lb:.2f} / {b['lb']:.2f} | {r.vwap:.2f} / {b['vwap']:.2f} | "
-                              f"{int(r.target):+d} / {int(b['target']):+d}{flag} | {r.leverage:.2f} / {b['mult']:.2f} |")
+                              f"{int(r.target):+d} / {bt:+d}{flag} | {r.leverage:.2f} / {b['mult']:.2f} | {ptxt} |")
         if details:
             L += ["", "Biggest daily gaps:", ""] + details
         if checks:
             L += ["", f"## Decisions on {run_days[-1]}: bot / backtest", "",
                   "Bot values come from free real-time data at the moment it ran (a late run shows its clock time); "
-                  "backtest values come from full-market minute bars at the scheduled time.", "",
-                  "| Time | Symbol | Price | Upper band | Lower band | VWAP | Target | Leverage |",
-                  "|---|---|---|---|---|---|---|---|"] + checks
+                  "backtest values come from full-market minute bars at the scheduled time. Close location is the "
+                  "QQQ entry filter (Studies 71/83): the bot's newest 15 minutes come from IEX, the backtest's from the full market; "
+                  "a **differs** there means one side would have blocked an entry the other allowed.", "",
+                  "| Time | Symbol | Price | Upper band | Lower band | VWAP | Target | Leverage | Close location |",
+                  "|---|---|---|---|---|---|---|---|---|"] + checks
         if not args.csv:
             try:
                 L += options_section(tr, run_days, first, last)

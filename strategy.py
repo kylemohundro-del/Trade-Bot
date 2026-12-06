@@ -118,3 +118,25 @@ def decide(price: float, ub: float, lb: float, vwap: float) -> int:
     if price < lb and price < vwap:
         return -1
     return 0
+
+
+def close_location(day: pd.DataFrame, m: int, window: int = 30) -> float:
+    """Studies 71/81/83, the "buying pressure" entry filter. Today's minute bars (ET index of bar START) whose
+    minute index (by bar END) is in m-window+1 .. m: volume-weighted average of (close - low) / (high - low),
+    0.5 for a bar with no range, 0.5 when there is no volume. Above 0.5: bars have been closing near their highs."""
+    if day is None or not len(day):
+        return 0.5
+    end = day.index + pd.Timedelta(minutes=1)
+    mi = (end.hour * 60 + end.minute) - (9 * 60 + 30)
+    x = day[(mi > m - window) & (mi <= m) & (mi >= 1)]
+    v = float(x["volume"].sum()) if len(x) else 0.0
+    if v <= 0:
+        return 0.5
+    rng = x["high"] - x["low"]
+    cl = ((x["close"] - x["low"]) / rng.where(rng > 0)).fillna(0.5)
+    return float((cl * x["volume"]).sum() / v)
+
+
+def pressure_ok(cl: float, side: int) -> bool:
+    """A new long needs bars closing in the upper half (cl > 0.5), a new short in the lower half."""
+    return cl > 0.5 if side > 0 else cl < 0.5

@@ -24,7 +24,8 @@ between decisions). Research on how to read minute data is the priority (see the
 
 The paper test restarted Monday Dec 7, 2026 (`config.TEST_START`): new seat sizes, hourly options decisions,
 every seat watched every minute, VWAP-cross exit (`"exit_watch": "vwap"`) on every seat. The 40 trading days
-count from that day. Buys still happen only at decisions. The minute exit acts up to the last decision
+count from that day. The QQQ seat also has the buying-pressure entry filter (`"entry_filter": "pressure"`,
+`strategy.close_location`, Studies 71/81/83). Buys still happen only at decisions. The minute exit acts up to the last decision
 (15:30), the window Studies 51/55/57 tested; `tracking.py` replays exactly that (`signals.day_targets` rule B
 for shares, `research_optexits.simulate_day` rule G for options) from `TEST_START`.
 

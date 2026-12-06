@@ -87,3 +87,5 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 79 | TQQQ / SQQQ hourly plus the minute VWAP exit (`research_batch.py`) | The likely real-money setup under Kyle's every-minute rule | done: FAIL |
 | 80 | Noise band built from today's own minute volatility, re-read every minute (`research_batch.py`) | A minute-native reading of the live rule's core | done: FAIL |
 | 81 | Study 71's buying-pressure filter on SPY, XLK, SMH, TSLA (`research_batch.py`) | Is the QQQ lead general? | done: holds since 2024 on all four; mixed before |
+| 82 | Study 71's filter with a 16-minute lag (full-market data the bot can see) (`research_batch.py`) | Can the bot compute it from exact data? | done: FAIL, the edge is in the newest minutes |
+| 83 | Study 71's filter on the bot's own data, IEX for the newest 15 minutes (`research_batch.py`) | What the bot will really trade | done: QQQ better on all counts; live on QQQ from Dec 7 |

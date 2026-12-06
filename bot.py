@@ -43,8 +43,22 @@ def log(name: str, row: dict):
     LOGS.mkdir(exist_ok=True)
     path = LOGS / name
     new = not path.exists()
+    fields = list(row.keys())
+    if not new:
+        with path.open(newline="") as f:
+            head = next(csv.reader(f), [])
+        if head and set(fields) - set(head):
+            # a new column (e.g. decisions.csv "press"): rewrite the file once with the wider header
+            with path.open(newline="") as f:
+                old = list(csv.DictReader(f))
+            head += [k for k in fields if k not in head]
+            with path.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=head)
+                w.writeheader()
+                w.writerows(old)
+        fields = head or fields
     with path.open("a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(row.keys()))
+        w = csv.DictWriter(f, fieldnames=fields, restval="")
         if new:
             w.writeheader()
         w.writerow(row)
@@ -270,6 +284,13 @@ def seat_shares(ctx, seat, cfg, sig, force_close=False):
     t = st["open"].get(seat)
     want = 0 if force_close else sig["target"]
     have = t["side"] if t else 0
+    if want and want != have and cfg.get("entry_filter") == "pressure" and not S.pressure_ok(mk.get("press", 0.5), want):
+        # Study 71/83: a new entry needs the last 30 minutes' bars closing on its side of their range
+        log("skips.csv", {"time": ctx["stamp"], "seat": seat, "detail": f"pressure filter: no new {'long' if want > 0 else 'short'} "
+                                                                        f"(close location {mk.get('press', 0.5):.2f})"})
+        want = 0
+        if have == want:
+            return
     if have == want:
         return
     if t:
@@ -669,6 +690,7 @@ def main():
                 price = float(intraday["close"].iloc[-1])
                 tp = (intraday["high"] + intraday["low"] + intraday["close"]) / 3
                 vwap = float((tp * intraday["volume"]).sum() / intraday["volume"].sum())
+                press = S.close_location(intraday, dm)      # Study 71/83 entry filter, last 30 minutes
             except Exception as e:
                 log("errors.csv", {"time": ctx["stamp"], "minute": dm, "error": f"{sym} data: {type(e).__name__}: {str(e)[:200]}"})
                 continue
@@ -690,11 +712,11 @@ def main():
                 before = state["signal"].get(key, 0)
                 target = S.decide(price, ub[i], lb[i], vwap)
                 ctx["sig"][(sym, vm)] = {"target": target, "pos_before": before}
-                ctx["mk"][sym] = {"price": price, "mult": mult, "open": o, "vwap": vwap}
+                ctx["mk"][sym] = {"price": price, "mult": mult, "open": o, "vwap": vwap, "press": press}
                 log("decisions.csv", {"time": ctx["stamp"], "minute": dm, "symbol": sym, "vm": vm,
                                       "price": round(price, 2), "ub": round(ub[i], 2), "lb": round(lb[i], 2),
                                       "vwap": round(vwap, 2), "pos_before": before, "target": target,
-                                      "leverage": round(mult, 2)})
+                                      "leverage": round(mult, 2), "press": round(press, 4)})
 
         for seat, cfg in cfgs.items():
             sig = ctx["sig"].get((cfg["symbol"], cfg["vm"]))

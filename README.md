@@ -15,6 +15,11 @@ for each seat each minute). A seat sells the minute the price crosses back throu
 then waits for its next decision to buy again. Buys happen only at decisions. The minute exit acts from 10:00
 to the last decision at 15:30, the window the studies tested.
 
+The QQQ seat also reads its last 30 minute bars before each new entry (Studies 71, 81, 83): a new long needs
+those bars to have closed in the upper half of their range on average (weighted by volume), a new short in the
+lower half. On the bot's own data this beat the plain rule before and after May 2024 and at harsh costs, with
+about 14% fewer orders. The other seats tested mixed, so they trade without it.
+
 | Seat | What | Money | Why this size |
 |---|---|---|---|
 | `mom_qqq` | QQQ shares | $60,000 | The one ETF that passed every test: Sharpe 1.59 before May 2024, 1.32 since |

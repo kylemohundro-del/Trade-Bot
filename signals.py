@@ -48,12 +48,17 @@ def simulate(bars: pd.DataFrame, vm: float = 1.0, flat_m: int | None = None, ste
     return pd.DataFrame(rows, columns=COLUMNS), wide, daily
 
 
-def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30) -> np.ndarray:
+def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30, pressure: bool = False) -> np.ndarray:
     """One day of step-1 signals (no flat-minute row) -> positions with minute-watched exits (Study 51).
-    Entries only at decisions; rule "B" (the live exit_watch="vwap") goes flat when price crosses VWAP."""
+    Entries only at decisions; rule "B" (the live exit_watch="vwap") goes flat when price crosses VWAP.
+    pressure: a new entry also needs strategy.pressure_ok on the row's "press" column (Study 71); when it
+    fails the seat stays or goes flat."""
     pos, entry, out = 0, np.nan, []
-    for m, raw, p, v in zip(g["m"].values, g["target"].values, g["price"].values, g["vwap"].values):
+    press = g["press"].values if pressure else np.full(len(g), 0.5)
+    for m, raw, p, v, cl in zip(g["m"].values, g["target"].values, g["price"].values, g["vwap"].values, press):
         if m % entry_step == (0 if entry_step == 30 else 30):      # decision times: every 30 min, or hourly from 10:00
+            if pressure and raw != pos and raw != 0 and not S.pressure_ok(cl, int(raw)):
+                raw = 0
             if raw != pos:
                 pos, entry = int(raw), p
         elif pos != 0:
@@ -71,14 +76,32 @@ def day_targets(g: pd.DataFrame, rule: str, sigma30: float, entry_step: int = 30
     return np.array(out)
 
 
-def watched_exits(sig1: pd.DataFrame, rule: str = "B", entry_step: int = 30, sigma30=None) -> pd.DataFrame:
+def add_pressure(sig: pd.DataFrame, bars: pd.DataFrame, window: int = 30) -> pd.DataFrame:
+    """Adds "press" (strategy.close_location at each row's minute), computed for all rows at once."""
+    b = bars.copy()
+    end = b.index + pd.Timedelta(minutes=1)
+    b["date"], b["m"] = end.date, (end.hour * 60 + end.minute) - (9 * 60 + 30)
+    b = b[(b["m"] >= 1) & (b["m"] <= S.SESSION_MINUTES)]
+    rng = b["high"] - b["low"]
+    b["clv"] = ((b["close"] - b["low"]) / rng.where(rng > 0)).fillna(0.5) * b["volume"]
+    cols = range(1, S.SESSION_MINUTES + 1)
+    num = b.pivot_table(index="date", columns="m", values="clv", aggfunc="sum").reindex(columns=cols).fillna(0.0)
+    den = b.pivot_table(index="date", columns="m", values="volume", aggfunc="sum").reindex(columns=cols).fillna(0.0)
+    num, den = num.T.rolling(window, min_periods=1).sum().T, den.T.rolling(window, min_periods=1).sum().T
+    pm = (num / den.where(den > 0)).fillna(0.5)
+    s = sig.copy()
+    s["press"] = [pm.at[d, m] if d in pm.index else 0.5 for d, m in zip(s["date"], s["m"])]
+    return s
+
+
+def watched_exits(sig1: pd.DataFrame, rule: str = "B", entry_step: int = 30, sigma30=None, pressure: bool = False) -> pd.DataFrame:
     """Apply day_targets to every day of simulate(..., step=1) output; the flat-minute row stays 0."""
     s = sig1.copy()
     parts = []
     for d, g in s.groupby("date", sort=False):
         body = g[g["m"] < g["m"].max()]
         sg = np.nan if sigma30 is None else sigma30.get(d, np.nan)
-        parts.append(np.r_[day_targets(body, rule, sg, entry_step), 0])
+        parts.append(np.r_[day_targets(body, rule, sg, entry_step, pressure), 0])
     s["target"] = np.concatenate(parts).astype(int)
     s["pos_before"] = s.groupby("date")["target"].shift(1).fillna(0).astype(int)
     return s
