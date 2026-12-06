@@ -9,6 +9,9 @@ on:
       dte:
         description: "0 = same-day options, 1 = next-day options (Study 11)"
         default: "0"
+      step:
+        description: "Minutes between decisions: 30 (live) or 60 (Study 28)"
+        default: "30"
 permissions:
   contents: write
 concurrency:
@@ -25,6 +28,7 @@ jobs:
       DATABENTO_BUDGET: ${{ vars.DATABENTO_BUDGET || '100' }}   # hard $ cap on option data per run
       SYM: ${{ github.event.inputs.symbol || 'QQQ' }}
       DTE: ${{ github.event.inputs.dte || '0' }}
+      STEP: ${{ github.event.inputs.step || '30' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,12 +42,13 @@ jobs:
           key: market-data-${{ github.run_id }}
           restore-keys: market-data-
       - name: Options walk-forward
-        run: python backtest_options.py --symbol "$SYM" --dte "$DTE" 2>&1 | tee options_study_log.txt
+        run: python backtest_options.py --symbol "$SYM" --dte "$DTE" --step "$STEP" 2>&1 | tee options_study_log.txt
         continue-on-error: true
       - name: Commit results
         if: always()
         run: |
           s=$(echo "$SYM" | tr '[:upper:]' '[:lower:]')
           [ "$DTE" = "1" ] && s="${s}_1dte"
+          [ "$STEP" != "30" ] && s="${s}_step${STEP}"
           bash .github/commit_results.sh "options study $SYM" results/options_${s}_summary.md \
             results/options_${s}_trades.csv results/live_params_${s}.json results/databento_estimate_${s}.md options_study_log.txt

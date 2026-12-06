@@ -185,12 +185,15 @@ def main():
     ap.add_argument("--symbol", default=C.SYMBOL)
     ap.add_argument("--dte", type=int, default=0, choices=[0, 1],
                     help="1 = trade next-day contracts on the same signal and timing (Study 11)")
+    ap.add_argument("--step", type=int, default=30, choices=[30, 60],
+                    help="minutes between decisions; 60 = hourly, 10:00 to 15:00, flat 15:30 (Study 28)")
     args = ap.parse_args()
     global SYMBOL, DTE
     SYMBOL = args.symbol.upper()
     DTE = args.dte
-    tag = ("" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}") + ("_1dte" if DTE else "")
-    seat_root = ("mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}") + ("_1dte" if DTE else "")
+    suffix = ("_1dte" if DTE else "") + (f"_step{args.step}" if args.step != 30 else "")
+    tag = ("" if SYMBOL == "SPY" else f"_{SYMBOL.lower()}") + suffix
+    seat_root = ("mom" if SYMBOL == "SPY" else f"mom_{SYMBOL.lower()}") + suffix
 
     use_db = bool(os.environ.get("DATABENTO_KEY")) and not args.csv
     start = DATABENTO_START if use_db else ALPACA_START
@@ -200,7 +203,9 @@ def main():
     OPTIONS_START = start
     sigs, wide = {}, None
     for vm in VMS:
-        s, w, _ = signals.simulate(bars, vm)
+        # Study 28 (rules fixed 2026-12-05 before the run): hourly decisions 10:00 to 15:00, options flat by
+        # the 15:30 row as always; same grid, costs and walk-forward as Study 7.
+        s, w, _ = signals.simulate(bars, vm, FLAT if args.step != 30 else None, args.step)
         sigs[vm] = s[s["date"] >= OPTIONS_START]
         wide = w if wide is None else wide
     days = sorted(sigs[VMS[0]]["date"].unique())
