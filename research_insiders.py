@@ -87,6 +87,9 @@ def main():
     if args.csv_dir:
         ins = pd.read_csv(Path(args.csv_dir) / "insiders.csv")
         ins["filed"] = pd.to_datetime(ins["filed"]).dt.date
+    elif (ROOT / "data_sec" / "insider_purchases.csv").exists():
+        ins = pd.read_csv(ROOT / "data_sec" / "insider_purchases.csv")       # pulled on Kyle's Mac (pull_sec.py)
+        ins["filed"] = pd.to_datetime(ins["filed"]).dt.date
     else:
         now = pd.Timestamp.now()
         qs = [(y, q) for y in range(2016, now.year + 1) for q in range(1, 5) if pd.Timestamp(y, 3 * q, 1) < now - pd.Timedelta(days=45)]

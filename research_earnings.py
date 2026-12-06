@@ -236,6 +236,10 @@ def main():
     if args.csv_dir:
         ev = pd.read_csv(Path(args.csv_dir) / "events.csv")
         ev["accepted"] = pd.to_datetime(ev["accepted"]).dt.tz_localize("America/New_York")
+    elif (ROOT / "data_sec" / "earnings_events.csv").exists():
+        # pulled from the SEC on Kyle's Mac (pull_sec.py): the SEC refuses GitHub's servers
+        ev = pd.read_csv(ROOT / "data_sec" / "earnings_events.csv")
+        ev["accepted"] = pd.to_datetime(ev["accepted_utc"], utc=True).dt.tz_convert("America/New_York")
     else:
         ev = earnings_times([s for s in px.columns if s != "SPY"])
     rx = reaction_days(ev, px.index)
