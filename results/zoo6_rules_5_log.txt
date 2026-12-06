@@ -1,0 +1,7 @@
+downloading XLB 2026 (Alpaca SIP) ...
+XLB: split-adjusting 2496 days (factors [0.5, 1.0])
+XLB done
+downloading XLU 2026 (Alpaca SIP) ...
+XLU: split-adjusting 2496 days (factors [0.5, 1.0])
+XLU done
+20 tests written
