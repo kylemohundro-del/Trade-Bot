@@ -11,6 +11,8 @@ Rules (written 2026-12-05, before the first run):
             the account (no margin), at TQQQ/SQQQ's price at the same decision minute.
   Costs     $0.0045 a share plus 1 bp per side realistic (these funds trade a few cents wide), 3 bp harsh.
   Compare   QQQ shares at the same size (results/basket_daily_returns.csv scale differs, so QQQ is rerun here).
+Study 47 (written 2026-12-05, before its run; a vehicle check, no new trials): the same comparison with
+  decisions every 60 minutes (Study 23's winner), since a real account would likely run that version.
 
   python research_tqqq.py                        # on GitHub; writes results/tqqq_*
   python research_tqqq.py --csv-dir DIR          # offline: DIR/QQQ.csv, TQQQ.csv, SQQQ.csv; writes to /tmp
@@ -69,13 +71,15 @@ def main():
     args = ap.parse_args()
     out = Path("/tmp/tqqq_offline") if args.csv_dir else ROOT / "results"
     q = bars("QQQ", args.csv_dir)
-    sig, _, _ = signals.simulate(q, 1.0, S.FLAT_MINUTE)
+    sigs = {step: signals.simulate(q, 1.0, S.FLAT_MINUTE, step)[0] for step in (30, 60)}
     wide = {s: S.day_matrix(bars(s, args.csv_dir)) for s in ("TQQQ", "SQQQ")}
     cols = {}
-    for k in (1.0, 3.0):
-        for c, b in COSTS.items():
-            cols[f"QQQ shares, size {k:g}x ({c})"] = run(sig, wide, k, "qqq", b)
-            cols[f"TQQQ/SQQQ, size {k:g}x ({c})"] = run(sig, wide, k, "lev", b)
+    for step, sig in sigs.items():
+        lab = "" if step == 30 else ", hourly"
+        for k in (1.0, 3.0):
+            for c, b in COSTS.items():
+                cols[f"QQQ shares{lab}, size {k:g}x ({c})"] = run(sig, wide, k, "qqq", b)
+                cols[f"TQQQ/SQQQ{lab}, size {k:g}x ({c})"] = run(sig, wide, k, "lev", b)
     df = pd.DataFrame(cols).dropna()
     df.index = pd.Index(df.index)
     L = ["# Study 20: the QQQ signal through TQQQ / SQQQ (no margin)", "",
@@ -85,7 +89,7 @@ def main():
          "| Vehicle and size | Sharpe before May 2024 | Sharpe since | CAGR since | Worst drop since | Sharpe since at 3 bp |",
          "|---|---|---|---|---|---|"]
     for k in (1.0, 3.0):
-        for v in ("QQQ shares", "TQQQ/SQQQ"):
+        for v in ("QQQ shares", "TQQQ/SQQQ", "QQQ shares, hourly", "TQQQ/SQQQ, hourly"):
             a, u = R.split(df[f"{v}, size {k:g}x (1 bp)"])
             h = R.split(df[f"{v}, size {k:g}x (3 bp)"])[1]
             sa, su = R.stats(a), R.stats(u)

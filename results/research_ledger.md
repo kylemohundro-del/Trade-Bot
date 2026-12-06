@@ -53,3 +53,4 @@ Pass gate for real money: the above, plus 40+ paper trading days that track the 
 | 44 | 2026-12-05 | Classic pairs trading on 10 same-industry stock pairs (KO/PEP, V/MA, JPM/BAC, XOM/CVX, GS/MS, MRK/PFE, T/VZ, WMT/COST, C/WFC, CAT/GE), daily, enter at 2.0 or 1.5 standard deviations | 2 | May 2024 on | running |
 | 45 | 2026-12-05 | Fill-delay check for the live QQQ seat: every fill 1, 2 or 5 minutes after the decision (realism check, no new trials) | 0 | May 2024 on | running |
 | 46 | 2026-12-05 | Momentum and last-30-minute rules on currency ETFs: FXE FXY FXB FXA FXC UUP | 12 | May 2024 on | running |
+| 47 | 2026-12-05 | Vehicle check: Study 20 (QQQ signal through TQQQ / SQQQ) with hourly decisions, the version a real account would likely run (no new trials) | 0 | May 2024 on | running |
