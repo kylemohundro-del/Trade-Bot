@@ -35,6 +35,6 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 32 | Monthly momentum across asset classes (`research_countries.py --universe assets`) | Ranks assets against each other; Study 6 only tested each one's own trend | done: FAIL |
 | 33 | Hourly momentum on the 12 ETFs (research-custom, step 60, tag etfs_h60) | Hourly beat half-hourly for QQQ by halving costs | running |
 | 34 | Hourly momentum on the 10 largest stocks (research-custom, step 60, tag megacaps_h60) | Single stocks pay more per trade, so halving trades may matter more | running |
-| 35 | Short-term reversal on 25 large ETFs (`research_reversal.py --universe etfs`) | Reversal is documented for sector and index funds even where it fails on stocks | running |
-| 36 | Pre-holiday effect on SPY (`research_holiday.py`) | Classic calendar anomaly; a handful of trades a year | running |
+| 35 | Short-term reversal on 25 large ETFs (`research_reversal.py --universe etfs`) | Reversal is documented for sector and index funds even where it fails on stocks | done: FAIL (positive since 2024; recheck on new data) |
+| 36 | Pre-holiday effect on SPY (`research_holiday.py`) | Classic calendar anomaly; a handful of trades a year | done: FAIL |
 | 37 | Where QQQ's edge comes from: time of day, each half of the entry rule, volume (`research_qqq_ablate.py`) | Knowing which piece carries the edge says what to protect and what could be dropped | running |
