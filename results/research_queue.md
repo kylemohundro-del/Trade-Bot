@@ -19,3 +19,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 16 | Earnings-announcement drift on the 100 largest stocks | One of the most robust anomalies on record; needs a free earnings calendar first | queued |
 | 17 | Machine-learning model on QQQ intraday features, strict untouched holdout | Highest risk of fooling ourselves, so last | queued |
 | 18 | Relative momentum: when two related ETFs drift apart during the day, bet the gap keeps widening (the opposite of Study 15) | Study 15 lost money on every pair in both halves, the mirror image of an edge. Caveat: chosen after seeing both halves, so it must also pass on data from 2026-12-06 on before any seat | running (`research_relmom.py`) |
+| 19 | Intraday sector momentum: buy the 3 strongest sector funds since the open (or prior close), short the 3 weakest, hold to 15:55 (`research_sectors.py`) | Compares funds with each other, market neutral, so it should not move with the bot's signal | running |
