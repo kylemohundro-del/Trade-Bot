@@ -39,3 +39,5 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 36 | Pre-holiday effect on SPY (`research_holiday.py`) | Classic calendar anomaly; a handful of trades a year | done: FAIL |
 | 37 | Where QQQ's edge comes from: time of day, each half of the entry rule, volume (`research_qqq_ablate.py`) | Knowing which piece carries the edge says what to protect and what could be dropped | done: the noise band carries the edge |
 | 38 | Momentum on crypto-linked US securities: BITO IBIT COIN MSTR (research-custom, tag crypto_us) | Study 5's crypto momentum died on fees; these trade with stock-like costs | running |
+| 39 | Momentum on volatility ETFs (research-custom, tag vol_etfs) | Volatility products move in bursts; untested so far | running |
+| 40 | Leveraged-ETF rebalancing flow on big-move days (`research_levflow.py`) | A specific, documented reason for late-day momentum on big days | running |
