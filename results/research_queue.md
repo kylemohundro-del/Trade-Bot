@@ -59,4 +59,4 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 56 | QQQ hourly entries plus minute-watched VWAP exit (`research_qqq_exits.py --entry-step 60`) | Combines the two QQQ winners | done: FAIL |
 | 57 | Options seat sells when QQQ crosses VWAP against the trade (`research_optexits.py --vwap`) | Kyle's watch-every-minute rule applied to the options seat with a signal-based exit | done: FAIL |
 | 58 | Minute-native entry rules for QQQ: smoothed price, re-entry penalty, agreement with the half-hour signal (`research_qqq_minute3.py`) | Kyle's rule: decide every minute; the fix for noise is a better reading of it | running |
-| 59 | Option pricing filter for the QQQ options seat: buy only when the at-the-money straddle is cheap against QQQ's recent realized intraday move (and the opposite) | Kyle's question: use the options' own pricing and decay | queued |
+| 59 | Option pricing filter for the QQQ options seat: buy only when the at-the-money straddle is cheap against QQQ's recent realized intraday move (and the opposite) | Kyle's question: use the options' own pricing and decay | running (`research_optexits.py --pricing`) |
