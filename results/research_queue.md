@@ -7,6 +7,8 @@ the unseen half gets a $5k paper "probe" seat before it gets real size.
 
 Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 
+**Batch of Dec 6 (Studies 61 to 80):** all twenty registered before any ran, so they run side by side.
+
 **Priority (Kyle's standing rule, Dec 6, 2026):** every seat is watched every minute. The open problem is how
 to read minute data, never how often to look. Minute-native rules for buying and selling come first in the queue.
 
@@ -64,5 +66,23 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 58 | Minute-native entry rules for QQQ: smoothed price, re-entry penalty, agreement with the half-hour signal (`research_qqq_minute3.py`) | Kyle's rule: decide every minute; the fix for noise is a better reading of it | done: FAIL |
 | 59 | Option pricing filter for the QQQ options seat: buy only when the at-the-money straddle is cheap against QQQ's recent realized intraday move (and the opposite) | Kyle's question: use the options' own pricing and decay | done: FAIL as a filter; lead for sizing |
 | 60 | More minute-native QQQ entries: volatility hysteresis, persistence 20/30 and 25/30 (`research_qqq_minute4.py`) | Kyle's rule; last designs on this question for now | done: FAIL |
-| 61 | Options seat sizing by option price: bet more (for example 1.5x) when the at-the-money straddle is cheap against QQQ's recent moves, less (0.5x) when expensive, every signal still traded | Study 59: cheap-option trades earned more per dollar on both halves | queued |
-| 62 | Minute VWAP exit from 15:31 to 15:54 as well (Studies 51 and 55 watched only up to the 15:30 decision) | The bot now watches those minutes; acting on them needs its own test | queued |
+| 61 | Options seat sizing by option price: bet more (for example 1.5x) when the at-the-money straddle is cheap against QQQ's recent moves, less (0.5x) when expensive, every signal still traded | Study 59: cheap-option trades earned more per dollar on both halves | running (`research_optexits.py --sizing`) |
+| 62 | Minute VWAP exit from 15:31 to 15:54 as well (Studies 51 and 55 watched only up to the 15:30 decision) | The bot now watches those minutes; acting on them needs its own test | running (`research_batch.py`, QQQ SPY XLK SMH TSLA) |
+| 63 | VWAP exit with a buffer (0.10 or 0.25 of a normal 30-minute move) (`research_batch.py`) | Most VWAP exits may be noise right at the line | running |
+| 64 | VWAP exit only after 3 or 5 minutes on the wrong side (`research_batch.py`) | Same question, using time instead of distance | running |
+| 65 | No VWAP exit in the first 10 minutes of a trade (`research_batch.py`) | New trades often wobble back across VWAP right after entry | running |
+| 66 | Minute re-entry after a VWAP exit, same side only (`research_batch.py`) | Kyle's every-minute rule applied to getting back in after a shake-out | running |
+| 67 | Add 50% to winners at +1 or +2 normal 30-minute moves (`research_batch.py`) | Kyle's question: increase the position when it works | running |
+| 68 | Choppiness filter: skip entries when price has crossed VWAP more than 4 or 8 times an hour (`research_batch.py`) | Trend days cross VWAP rarely; minute data shows chop as it happens | running |
+| 69 | Efficiency filter: entries only when today's path from the open is straighter than usual (`research_batch.py`) | A minute-native measure of trend quality | running |
+| 70 | Relative-volume filter on entries (`research_batch.py`) | Breakouts on heavy volume are said to hold better | running |
+| 71 | Buying-pressure filter: where minute bars close inside their range (`research_batch.py`) | Order-flow proxy from minute bars | running |
+| 72 | Size each trade by today's minute noise (`research_batch.py`) | Bet less on choppy days, more on calm ones | running |
+| 73 | Exit on a 5x volume minute against the position (`research_batch.py`) | Capitulation or news against the trade | running |
+| 74 | Market intraday momentum (Gao et al. 2018): first half hour predicts the last, SPY and QQQ (`research_batch.py`) | Published, widely cited, untested here | running |
+| 75 | Opening range breakout, 5, 15 and 30 minutes (Zarattini and Aziz 2023) (`research_batch.py`) | Same authors as the live rule; published strong results on QQQ | running |
+| 76 | Late-day VWAP reversion on SPY (`research_batch.py`) | The opposite of momentum on the fund where momentum is weak | running |
+| 77 | Gap fade at the open, QQQ and SPY (`research_batch.py`) | Classic open-auction effect | running |
+| 78 | Intraday seasonality (Heston et al. 2010): same half hour on recent days (`research_batch.py`) | Published effect from minute-level returns | running |
+| 79 | TQQQ / SQQQ hourly plus the minute VWAP exit (`research_batch.py`) | The likely real-money setup under Kyle's every-minute rule | running |
+| 80 | Noise band built from today's own minute volatility, re-read every minute (`research_batch.py`) | A minute-native reading of the live rule's core | running |

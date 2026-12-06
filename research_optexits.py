@@ -29,7 +29,12 @@ Study 59 (written 2026-12-06, before its run; --pricing; Kyle's question about t
     I  buy only when ratio > 1 (options expensive)                                       2 trials
   Exits as the base seat.
 
-  python research_optexits.py [--vwap | --pricing]           # on GitHub (Databento + Alpaca keys); writes results/optexits_* (or optexits_vwap_*)
+Study 61 (written 2026-12-06, before its run; --sizing; Study 59's lead): every signal is traded as the
+  base seat, but the bet is sized by the same ratio: 1.5x when ratio < 1 (cheap), 0.5x when ratio > 1
+  (expensive), 1x when the ratio cannot be computed.
+    J  that sizing; r is reported per dollar of the normal (1x) bet, so a 1.5x trade counts 1.5x   1 trial
+
+  python research_optexits.py [--vwap | --pricing | --sizing]           # on GitHub (Databento + Alpaca keys); writes results/optexits_* (or optexits_vwap_*)
   python research_optexits.py --selftest         # offline check of the exit logic on made-up quotes
 """
 from __future__ import annotations
@@ -64,8 +69,9 @@ def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: di
         bid, _, _ = BO.quote(prices, t["sym"], m, cost, closes[m - 1], True)
         bid = bid or 0.0
         pnl = bid * 100 * t["qty"] - fee * t["qty"] - t["outlay"]
+        w = t.get("w", 1.0)
         out.append({"date": date, "entry_m": t["m"], "exit_m": m, "reason": reason, "qty": t["qty"], "sym": t["sym"], "entry": t["entry"],
-                    "pnl": round(pnl, 2), "r": round(pnl / t["outlay"], 5)})
+                    "pnl": round(pnl * w, 2), "r": round(pnl / t["outlay"] * w, 5), "w": w})
         t = None
 
     for m in range(30, BO.FLAT + 1):
@@ -110,6 +116,9 @@ def simulate_day(day_sig: pd.DataFrame, date, prices: dict, rule: dict, cost: di
             _, ask, _ = BO.quote(prices, sym, m, cost)
             if ask:
                 t = {"sym": sym, "side": int(r.target), "m": m, "entry": ask, "qty": 1, "outlay": ask * 100 + fee, "added": False}
+                if rule.get("size"):
+                    x = (ratio or {}).get(m)
+                    t["w"] = 1.0 if x is None else rule["size"][0] if x < 1 else rule["size"][1] if x > 1 else 1.0
     return out
 
 
@@ -141,12 +150,15 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--vwap", action="store_true")
     ap.add_argument("--pricing", action="store_true")
+    ap.add_argument("--sizing", action="store_true")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
     rules = ({"base: Study 28 seat": {}, "G: sell when QQQ crosses VWAP": {"vwap": True}} if args.vwap else
              {"base: Study 28 seat": {}, "H: buy only when options are cheap": {"filter": "cheap"},
-              "I: buy only when options are expensive": {"filter": "rich"}} if args.pricing else RULES)
+              "I: buy only when options are expensive": {"filter": "rich"}} if args.pricing else
+             {"base: Study 28 seat": {}, "J: 1.5x when options cheap, 0.5x when expensive": {"size": (1.5, 0.5)}} if args.sizing else RULES)
+    priced = args.pricing or args.sizing
     from data_databento import BudgetExceeded, Databento
     bars = load_bars(None, BO.DATABENTO_START.year, SYMBOL, adjust="raw")
     sig, wide, _ = signals.simulate(bars, 1.0, BO.FLAT, STEP)
@@ -165,7 +177,7 @@ def main():
     for i, d in enumerate(days):
         ds = sig[sig["date"] == d]
         syms = {U.long_contract(SYMBOL, d, r.price, int(r.target), 0) for r in ds.itertuples() if int(r.target) != 0 and r.m <= BO.LAST_ENTRY}
-        if args.pricing:
+        if priced:
             syms |= {U.long_contract(SYMBOL, d, r.price, side, 0) for r in ds.itertuples() if int(r.target) != 0 and r.m <= BO.LAST_ENTRY for side in (1, -1)}
         if not syms:
             continue
@@ -181,7 +193,7 @@ def main():
             break
         closes = wide.loc[d].values
         ratio = {}
-        if args.pricing:
+        if priced:
             for r in ds.itertuples():
                 m = int(r.m)
                 if int(r.target) == 0 or m > BO.LAST_ENTRY or m not in fwd:
@@ -200,10 +212,12 @@ def main():
     tr = pd.DataFrame(rows)
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
-    fname = "optexits_vwap" if args.vwap else "optexits_pricing" if args.pricing else "optexits"
+    fname = "optexits_vwap" if args.vwap else "optexits_pricing" if args.pricing else "optexits_sizing" if args.sizing else "optexits"
     tr.to_csv(out / f"{fname}_trades.csv", index=False)
     split = days[len(days) // 2]
-    L = ["# Study 50: when to sell and when to add, QQQ options seat", "",
+    title = ("Study 61: bet size by option price" if args.sizing else "Study 59: option pricing filter" if args.pricing else
+             "Study 57: VWAP exit" if args.vwap else "Study 50: when to sell and when to add")
+    L = [f"# {title}, QQQ options seat", "",
          f"Real QQQ same-day quotes {days[0]} to {days[-1]}; halves split at {split}. Hourly entries as the live seat; the contract is "
          "watched every minute in between. r = profit per dollar paid. Rules fixed before the run (top of research_optexits.py)."
          + (f" Stopped early: {stopped}." if stopped else ""), "",
