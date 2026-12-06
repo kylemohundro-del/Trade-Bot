@@ -144,9 +144,12 @@ def main():
     else:
         L += ["Each row re-runs the backtest on the days the bot ran. Good tracking: correlation near 1, "
               "small gap per day, no missed days.", "",
-              "Dollar figures are daily returns times the seat's capital.", "",
-              "| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days |",
-              "|---|---|---|---|---|---|---|---|"]
+              "Dollar figures are daily returns times the seat's capital on that day. The last column is the gap "
+              "per dollar bought or sold (1 bp = 0.01%): above zero means paper did better than the backtest. "
+              "The backtest's profit is gone if real fills run about 2.4 bp worse on every buy and sell for QQQ, "
+              "about 5 bp for TSLA (cost stress tables in results/basket_summary.md and basket_megacaps_summary.md).", "",
+              "| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |",
+              "|---|---|---|---|---|---|---|---|---|"]
         details, checks = [], []
         first, last = pd.Timestamp(run_days[0]), pd.Timestamp(run_days[-1])
         for seat, cfg in C.SEATS.items():
@@ -161,19 +164,22 @@ def main():
             sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * k)
             bt = run_shares(sig, start_equity=float(cfg["capital"]))
             bt.index = [str(d) for d in bt.index]
-            days = [d for d in bt.index if d in run_days]
+            days = [d for d in bt.index if d in run_days and d >= str(cfg.get("since", ""))]
             if not days:
                 continue
-            cap = float(cfg["capital"])
-            # Compare daily returns on the seat's capital, so backtest compounding can't distort the scale.
+            # Compare daily returns on the capital the seat had that day, so neither backtest compounding
+            # nor a later change of seat size can distort the scale.
+            cap = pd.Series({d: C.seat_capital(seat, d) for d in days})
             paper = t.groupby("date")["pnl"].sum().reindex(days, fill_value=0.0)
             back = bt["ret"].reindex(days, fill_value=0.0) * cap
+            traded = float((t["qty"] * (t["entry"] + t["exit"])).groupby(t["date"]).sum().reindex(days, fill_value=0.0).sum()) if len(t) else 0.0
             gap = paper - back
             corr = np.corrcoef(paper, back)[0, 1] if len(days) > 2 and paper.std() > 0 and back.std() > 0 else np.nan
             missed = int(((paper == 0) & (back != 0)).sum())
             opposite = int(((np.sign(paper) * np.sign(back)) < 0).sum())
+            gap_bp = f"{gap.sum() / traded * 1e4:+.1f}" if traded > 0 else "n/a"
             L.append(f"| {seat} ({cfg['symbol']}) | {len(days)} | {paper.sum():,.0f} | {back.sum():,.0f} | "
-                     f"{gap.mean():+,.0f} | {corr:.2f} | {missed} | {opposite} |")
+                     f"{gap.mean():+,.0f} | {corr:.2f} | {missed} | {opposite} | {gap_bp} |")
             worst = gap.abs().sort_values(ascending=False).head(3)
             for d in worst.index:
                 if abs(gap[d]) > 0:
@@ -195,7 +201,7 @@ def main():
             L += ["", f"## Decisions on {run_days[-1]}: bot / backtest", "",
                   "Bot values come from free real-time data at the moment it ran (a late run shows its clock time); "
                   "backtest values come from full-market minute bars at the scheduled time.", "",
-                  "| Time | ETF | Price | Upper band | Lower band | VWAP | Target | Leverage |",
+                  "| Time | Symbol | Price | Upper band | Lower band | VWAP | Target | Leverage |",
                   "|---|---|---|---|---|---|---|---|"] + checks
         if not args.csv:
             try:

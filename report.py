@@ -16,7 +16,9 @@ def seat_block(t: pd.DataFrame, s: dict) -> dict:
     days = t.groupby("date").agg(pnl=("pnl", "sum"), start=("bank_before", "first"))
     day_ret = days["pnl"] / days["start"].where(days["start"] > 0)
     weekly = days["pnl"].groupby([pd.Timestamp(d).to_period("W") for d in days.index]).sum()
-    curve = t["bankroll_after"]
+    # Compounded trade returns, starting at 1: money added to or taken from a seat is not a gain or a loss.
+    ret = (t["pnl"] / t["bank_before"].where(t["bank_before"] > 0)).fillna(0.0)
+    curve = pd.concat([pd.Series([1.0]), (1 + ret).cumprod()], ignore_index=True)
     wins, losses = t.pnl[t.pnl > 0], t.pnl[t.pnl <= 0]
     return {
         "trades": len(t), "net": t.pnl.sum(), "win": len(wins) / len(t), "avg_r": t["r"].mean(),

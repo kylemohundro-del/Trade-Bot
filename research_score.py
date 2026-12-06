@@ -1,7 +1,9 @@
 """
 One luck bar for every study.
 
-  python research_score.py <study> <daily_returns.csv> [--only TEXT]     # each column = one trial
+  python research_score.py <study> <daily_returns.csv> [--only TEXT] [--harsh TEXT]   # each column = one trial
+        --only "(+2 bp)" --harsh "(+5 bp)": trials are the columns named "... (+2 bp)"; the same strategy at
+        harsh costs is the column with "(+5 bp)" in its place
   python research_score.py <study> <options_trades.csv> --trades         # options studies (trade lists)
   python research_score.py <study> results/zoo_variants.csv --table      # a table that already has the Sharpes
   python research_score.py --standings                                   # where every recorded trial stands
@@ -12,7 +14,8 @@ recorded in results/trials.csv, and the bar a new strategy must clear is compute
   luck bar   = how strong the luckiest of N no-edge trials would be expected to look on the pick half
                (expected maximum of N t-statistics; Bailey & Lopez de Prado 2014, "The Deflated Sharpe Ratio")
   survives   = deflated Sharpe ratio on the pick half above 0.95 (the odds its true Sharpe beats the luck bar)
-  passes     = survives, and Sharpe >= 1.0 on the unseen half (May 2024 on)
+  passes     = survives, and Sharpe >= 1.0 on the unseen half (May 2024 on), and still above 0 there at
+               harsh costs when the study supplies them (--harsh)
 
 Each trial is judged by its own t-statistic (Sharpe x sqrt(years), corrected for skew and fat tails), so
 a 2-year options history needs a higher Sharpe than an 8-year shares history. The spread of a no-edge
@@ -38,7 +41,8 @@ import research_common as R
 ROOT = Path(__file__).parent
 OUT = ROOT / "results"
 REGISTRY = OUT / "trials.csv"
-COLS = ["study", "variant", "pick_sharpe", "unseen_sharpe", "pick_days", "unseen_days", "skew", "kurt", "recorded"]
+COLS = ["study", "variant", "pick_sharpe", "unseen_sharpe", "pick_days", "unseen_days", "skew", "kurt", "recorded",
+        "unseen_harsh"]
 N01 = NormalDist()
 GAMMA = 0.5772156649
 
@@ -62,7 +66,7 @@ def trial_row(study: str, name: str, r: pd.Series, split=None) -> dict | None:
 
 
 def load_registry() -> pd.DataFrame:
-    return pd.read_csv(REGISTRY) if REGISTRY.exists() else pd.DataFrame(columns=COLS)
+    return pd.read_csv(REGISTRY).reindex(columns=COLS) if REGISTRY.exists() else pd.DataFrame(columns=COLS)
 
 
 def luck_z(n: int) -> float:
@@ -93,6 +97,8 @@ def verdict(row) -> str:
         return "luck-level"
     if not (row["unseen_sharpe"] >= 1.0):
         return "beat the luck bar, failed unseen"
+    if row.get("unseen_harsh") <= 0:      # NaN (not supplied) compares False and does not block
+        return "passed, but loses at harsh costs"
     return "PASS"
 
 
@@ -130,9 +136,12 @@ def scored(reg: pd.DataFrame) -> tuple[pd.DataFrame, float, int]:
 
 
 def table(df: pd.DataFrame) -> list[str]:
-    L = ["| Trial | Sharpe, pick half | Luck-adjusted score | Sharpe, unseen half | Verdict |", "|---|---|---|---|---|"]
+    harsh = df["unseen_harsh"].notna().any()
+    L = ["| Trial | Sharpe, pick half | Luck-adjusted score | Sharpe, unseen half | " + ("Unseen at harsh costs | " if harsh else "") + "Verdict |",
+         "|---|---|---|---|---|" + ("---|" if harsh else "")]
     for r in df.sort_values("dsr", ascending=False).itertuples():
-        L.append(f"| {r.variant} | {r.pick_sharpe:.2f} | {r.dsr:.2f} | {r.unseen_sharpe:.2f} | {r.verdict} |")
+        h = (f"{r.unseen_harsh:.2f} | " if pd.notna(r.unseen_harsh) else "n/a | ") if harsh else ""
+        L.append(f"| {r.variant} | {r.pick_sharpe:.2f} | {r.dsr:.2f} | {r.unseen_sharpe:.2f} | {h}{r.verdict} |")
     return L
 
 
@@ -141,6 +150,7 @@ def main():
     ap.add_argument("study", nargs="?")
     ap.add_argument("csv", nargs="?")
     ap.add_argument("--only", help="keep columns whose name contains this text")
+    ap.add_argument("--harsh", help="text that replaces --only in the name of each trial's harsh-cost column")
     ap.add_argument("--trades", action="store_true")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--standings", action="store_true")
@@ -167,9 +177,14 @@ def main():
         d.index = pd.Index(d.index.date)
         cols = [c for c in d.columns if not args.only or args.only in c]
         rows = [x for x in (trial_row(args.study, c, d[c]) for c in cols) if x]
+        if args.harsh and args.only:
+            for x in rows:
+                h = x["variant"].replace(args.only, args.harsh)
+                u = R.split(d[h].dropna())[1] if h in d.columns else pd.Series(dtype=float)
+                x["unseen_harsh"] = ann(u.mean() / u.std(ddof=1)) if len(u) > 20 and u.std() > 0 else np.nan
     if not rows:
         raise SystemExit("no usable trials in that file")
-    reg = pd.concat([reg[reg["study"] != args.study], pd.DataFrame(rows)[COLS]], ignore_index=True)
+    reg = pd.concat([reg[reg["study"] != args.study], pd.DataFrame(rows).reindex(columns=COLS)], ignore_index=True)
     s, bar, n = scored(reg)
     mine = s[s["study"] == args.study]
     L = [f"# Luck-adjusted score: {args.study}", "",

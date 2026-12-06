@@ -52,6 +52,21 @@ def last_half_hour(wide: pd.DataFrame, daily: pd.DataFrame, factor=None) -> pd.S
     return ret.dropna()
 
 
+def breakeven(levels: list[float], sharpes: list[float]) -> float | None:
+    """Extra slippage per side (bp) at which the Sharpe reaches zero: straight line between the tested
+    levels, or through the last two when it is still positive at the harshest one."""
+    pts = list(zip(levels, sharpes))
+    if not all(np.isfinite(y) for _, y in pts):
+        return None
+    if pts[0][1] <= 0:
+        return 0.0
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if y1 <= 0 < y0:
+            return x0 + (x1 - x0) * y0 / (y0 - y1)
+    (x0, y0), (x1, y1) = pts[-2], pts[-1]
+    return x1 + (x1 - x0) * y1 / (y0 - y1) if y1 < y0 else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv-dir")
@@ -98,9 +113,10 @@ def main():
 
     L += ["", "## Cost stress: momentum sleeves with worse fills", "",
           "Same trades, with extra slippage charged on every buy and sell (1 bp = 0.01% of the trade's value). "
-          "The gate wants a sleeve still positive at harsh costs.", "",
+          "Harsh costs for the gate: +1 bp for an ETF (ten times its usual spread cost), +3 bp for a single stock. "
+          "The last column is the slippage at which the profit since May 2024 is gone.", "",
           "| Sleeve | Sharpe since, as tested | " + " | ".join(f"+{b:g} bp per side" for b in STRESS_BPS) +
-          " | Sharpe before May 2024 at +" + f"{STRESS_BPS[-1]:g} bp |", "|---|---|" + "---|" * (len(STRESS_BPS) + 1)]
+          " | Sharpe before May 2024 at +" + f"{STRESS_BPS[-1]:g} bp | Edge gone at |", "|---|---|" + "---|" * (len(STRESS_BPS) + 2)]
     for sym, runs in stress.items():
         base = R.stats(R.split(df[f"{sym} momentum"].dropna())[1])
         cells = []
@@ -109,7 +125,9 @@ def main():
             r.index = pd.Index(r.index)
             cells.append(R.stats(R.split(r)[1]).get("sharpe", float("nan")))
         first = R.stats(R.split(runs[STRESS_BPS[-1]])[0]).get("sharpe", float("nan"))
-        L.append(f"| {sym} momentum | {base.get('sharpe', float('nan')):.2f} | " + " | ".join(f"{c:.2f}" for c in cells) + f" | {first:.2f} |")
+        be = breakeven([0.0] + STRESS_BPS, [base.get("sharpe", float("nan"))] + cells)
+        L.append(f"| {sym} momentum | {base.get('sharpe', float('nan')):.2f} | " + " | ".join(f"{c:.2f}" for c in cells) +
+                 f" | {first:.2f} | " + ("n/a" if be is None else "no edge" if be == 0 else f"about {be:.1f} bp") + " |")
 
     def portfolio(cols):
         return scaled[cols].mean(axis=1, skipna=True).dropna()

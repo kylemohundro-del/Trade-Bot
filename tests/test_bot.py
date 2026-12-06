@@ -15,6 +15,8 @@ Scenarios
   6  half day (13:00 close): options flat at 12:30, everything flat at 12:55
   7  a 2-for-1 split: unadjusted data shrinks position size for 14 days; the fix restores it
   8  backtests exit at 15:55, the minute the bot closes
+  9  a run started before 8:30 exits; a run started at 8:35 trades the morning
+  10 seat sizes: shares seats fit the buying power; a re-sized seat keeps its books straight
 """
 from __future__ import annotations
 
@@ -312,12 +314,46 @@ def scenario_backtest_exit():
     check("8 backtest: flat_m=390 exits at the close", int(close[close["date"] == TEST_DAY]["m"].iloc[-1]) == 390)
 
 
+def scenario_early_start():
+    W.reset(start="08:20")
+    quiet(run, "morning")
+    check("9 early start: a run before 8:30 exits without trading", W.orders == [] and W.now.strftime("%H:%M") == "08:20")
+    W.reset(start="08:35")
+    quiet(run, "morning")
+    first = min((o[0] for o in W.orders), default="none")
+    check("9 early start: a run from 8:35 trades the morning and stops at 12:30",
+          first == "10:00" and max(o[0] for o in W.orders) <= "12:30" and W.read("errors.csv").empty, f"first order {first}")
+
+
+def scenario_seat_sizes():
+    import report
+    shares = {s: c for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind", "shares") == "shares"}
+    total = sum(c["capital"] for c in shares.values())
+    check("10 seat sizes: shares seats fit the buying power", total <= C.SHARES_CAPITAL_LIMIT, f"${total:,}")
+    logged = {s: sorted(c["capital_log"]) for s, c in shares.items() if c.get("capital_log")}
+    check("10 seat sizes: each size history ends at today's size",
+          all(log[-1][1] == shares[s]["capital"] and C.seat_capital(s, "2999-01-01") == shares[s]["capital"]
+              and C.seat_capital(s, log[0][0]) == log[0][1] and C.seat_capital(s, "2000-01-01") == log[0][1]
+              for s, log in logged.items()), str(logged))
+    seat = next(iter(shares))
+    cap = float(shares[seat]["capital"])
+    W.reset()
+    (W.logs / "seats.json").write_text(json.dumps({seat: {"bankroll": cap / 2 + 234.5, "start": cap / 2, "peak": cap / 2 + 300, "busts": 0}}))
+    got = bot.load_seats()[seat]
+    check("10 seat sizes: a re-sized seat keeps its profit so far",
+          got["start"] == cap and abs(got["bankroll"] - (cap + 234.5)) < 1e-6 and abs(got["peak"] - (cap + 300)) < 1e-6, str(got))
+    t = pd.DataFrame({"date": ["2026-01-02", "2026-01-05"], "pnl": [100.0, -50.0], "r": [0.0, 0.0],
+                      "bankroll_after": [20_100.0, 5_050.0]})   # the seat was cut from $20k to $5k between the trades
+    check("10 seat sizes: shrinking a seat is not counted as a loss", -0.02 < report.seat_block(t, {})["mdd"] < 0)
+
+
 def main():
     real_sleep = _time.sleep
     install()
     try:
         for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
-                   scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit):
+                   scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit,
+                   scenario_early_start, scenario_seat_sizes):
             try:
                 fn()
             except Exception as e:

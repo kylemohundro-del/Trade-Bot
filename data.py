@@ -90,22 +90,34 @@ def load_option_day(symbols: list[str], day) -> pd.DataFrame:
     return have if have is not None else pd.DataFrame(columns=["symbol", "close"])
 
 
-def split_factors(symbol: str, start_year: int = 2016) -> pd.Series:
-    """date -> multiplier that puts that day's raw prices on today's share count (1.0 when no split
-    came later). Taken from Alpaca's own split-adjusted daily closes, so no split is guessed."""
+def daily_bars(symbol: str, start_year: int = 2016) -> pd.DataFrame:
+    """Daily bars by date: close and volume as they traded (raw), and the split-adjusted close.
+    Empty when Alpaca has nothing under that symbol."""
     from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
 
     end = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=20)
-    closes = {}
+    got = {}
     for adj in (Adjustment.RAW, Adjustment.SPLIT):
         req = StockBarsRequest(symbol_or_symbols=symbol, timeframe=TimeFrame.Day, start=datetime(start_year, 1, 1),
                                end=end, adjustment=adj, feed=DataFeed.SIP)
-        d = _client().get_stock_bars(req).df.xs(symbol, level="symbol")["close"]
+        df = _client().get_stock_bars(req).df
+        if df.empty:
+            return pd.DataFrame(columns=["close", "volume", "adj_close"])
+        d = df.xs(symbol, level="symbol")[["close", "volume"]]
         d.index = d.index.tz_convert(ET).date
-        closes[adj] = d
-    return snap_factors((closes[Adjustment.SPLIT] / closes[Adjustment.RAW]).dropna())
+        got[adj] = d
+    out = got[Adjustment.RAW].copy()
+    out["adj_close"] = got[Adjustment.SPLIT]["close"]
+    return out
+
+
+def split_factors(symbol: str, start_year: int = 2016) -> pd.Series:
+    """date -> multiplier that puts that day's raw prices on today's share count (1.0 when no split
+    came later). Taken from Alpaca's own split-adjusted daily closes, so no split is guessed."""
+    d = daily_bars(symbol, start_year)
+    return snap_factors((d["adj_close"] / d["close"]).dropna())
 
 
 def snap_factors(f: pd.Series) -> pd.Series:
@@ -135,15 +147,17 @@ def apply_split_factors(bars: pd.DataFrame, factors: pd.Series) -> pd.DataFrame:
     return out
 
 
-def load_history(symbol: str = "SPY", start_year: int = 2016, adjust: str = "split") -> pd.DataFrame:
+def load_history(symbol: str = "SPY", start_year: int = 2016, adjust: str = "split",
+                 end_year: int | None = None) -> pd.DataFrame:
     """Cache one raw parquet per year; only the current year is refreshed.
-    adjust="split" (default) returns split-adjusted prices for signals; "raw" returns what traded."""
+    adjust="split" (default) returns split-adjusted prices for signals; "raw" returns what traded.
+    end_year: last year to load (default: this year)."""
     if not os.environ.get("ALPACA_KEY") and os.environ.get("DATABENTO_KEY"):
         return load_history_databento(symbol, max(start_year, 2018))
     CACHE.mkdir(exist_ok=True)
     frames = []
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    for year in range(start_year, now.year + 1):
+    for year in range(start_year, min(end_year or now.year, now.year) + 1):
         path = CACHE / f"{symbol}_{year}_raw.parquet"
         if path.exists() and year < now.year:
             frames.append(pd.read_parquet(path))

@@ -3,9 +3,10 @@
 SYMBOL = "SPY"
 VM = 1.0                    # noise-band multiplier for the shares seat (paper's base case)
 # Size of the shares seats, as a multiple of the paper's 2% daily volatility target. Per-seat cap stays 4x.
-# 3.0 since 2026-12-04: about a third of the backtest's growth-optimal (Kelly) multiple of 8.6x, and still
-# below Kelly if the real edge is only half the backtest's. Backtest since May 2024 at 3x: about 38% a year,
-# worst drawdown about -36%, worst day about -8.5% of the seats' capital (less in calm markets, where the cap binds).
+# 3.0 since 2026-12-04: about a third of the backtest's growth-optimal (Kelly) multiple (8.3x for the four
+# ETFs on corrected data), and still below Kelly if the real edge is only half the backtest's. Measured
+# before the Dec 5 data fix, the four ETFs at 3x made about 38% a year since May 2024 with a worst drawdown
+# near -36% and a worst day near -8.5% of the seats' capital (less in calm markets, where the cap binds).
 SIZE_MULT = 3.0
 SIZE_MULT_FROM = "2026-12-04"   # first trading day at this size (tracking uses 1.0 before it)
 BUG_STOP_PCT = 10.0         # account-level circuit breaker for malfunctions only (paper acct ~$100k)
@@ -24,19 +25,38 @@ PROBE_RISK_PCT = 0.02       # size for a seat that failed on unseen data; never 
                             # so the seat keeps producing live evidence
 
 SEATS = {
-    # Momentum on shares, vol-targeted up to 4x, $20k each: at most $320k of the paper account's $400k
-    # buying power, so orders are never rejected for lack of buying power.
-    # The four ETFs whose momentum Sharpe was > 0.5 before May 2024 (research_basket.py, chosen on the
-    # first half only). As a portfolio they held a 1.06 Sharpe on the unseen period.
-    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 20_000},
-    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 20_000},
-    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 20_000},
-    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 20_000},
+    # Momentum on shares, sized by volatility up to 4x per seat. The shares seats add up to $80k: at most
+    # $320k of the paper account's $400k buying power, so orders are never rejected for lack of buying power
+    # (tests/test_bot.py checks the sum).
+    #
+    # Sizes follow the evidence (Dec 5 review on corrected data; results/study1-etfs_score.md):
+    #   QQQ   passed both bars: Sharpe 1.59 before May 2024 (luck-adjusted score 0.99), 1.32 since. Full seat.
+    #   SPY, XLK, SMH   did not clear the luck bar (scores 0.87, 0.62, 0.91) and ran 0.50, 0.82, 0.75 since.
+    #         They move with QQQ (correlations 0.57 to 0.82), and the four together (0.98 since) trailed QQQ
+    #         alone on both halves. Kept as $5k test seats so their paper record continues.
+    #   TSLA  Study 9: 1.61 before (score 0.99), 1.10 since, 0.88 with 1 bp of extra slippage per side.
+    #         New winners start small. Caveat: it came from a list picked with hindsight; Study 10 tests the
+    #         idea on a list picked without it.
+    # capital_log: (first trading day at that size, capital). tracking.py scores each day at the size the bot
+    # really used. Add a line here whenever a seat's capital changes.
+    "mom_shares": {"enabled": True, "kind": "shares", "symbol": "SPY", "capital": 5_000,
+                   "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
+    "mom_qqq": {"enabled": True, "kind": "shares", "symbol": "QQQ", "capital": 60_000,
+                "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 60_000)]},
+    "mom_xlk": {"enabled": True, "kind": "shares", "symbol": "XLK", "capital": 5_000,
+                "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
+    "mom_smh": {"enabled": True, "kind": "shares", "symbol": "SMH", "capital": 5_000,
+                "capital_log": [("2026-12-03", 20_000), ("2026-12-07", 5_000)]},
+    "mom_tsla": {"enabled": True, "kind": "shares", "symbol": "TSLA", "capital": 5_000,
+                 "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
 
     # QQQ 0DTE: buy an at-the-money call on a long signal, a put on a short signal (Study 7). Avg profit per
     # dollar risked: +0.145 on the pick half, +0.101 on the unseen half (403 trades). Bets half the pick-half
     # Kelly (17.5% -> 8.75% of the seat's bankroll per trade): full Kelly busted in 27% of reshuffled test years,
     # half Kelly in 1% (median 2.2x a year, but an 83% chance of a 50% drawdown in a year).
+    # Against every trial on record its luck-adjusted score is 0.68 (two years of option data is a short
+    # history), so it is a test seat riding a proven signal. Bankroll stays $10k until its paper fills have
+    # matched real quotes for 5 trading days (results/tracking.md, options table); then $20k.
     "mom_qqq_long_0dte": {"enabled": True, "kind": "long_0dte", "symbol": "QQQ", "auto": False, "vm": 1.0,
                           "strike_offset": 0, "risk_pct": 0.0875, "bankroll": 10_000, "max_trades_per_day": 4,
                           "since": "2026-12-07"},   # first trading day (tracking ignores earlier days)
@@ -62,3 +82,19 @@ OPTION_COSTS = {
     "alpaca": {"fee": 0.05, "slip": 0.02, "quote_slip": 0.00},
     "schwab": {"fee": 0.65, "slip": 0.03, "quote_slip": 0.01},   # stress case
 }
+
+
+def seat_capital(seat: str, day) -> float:
+    """Capital a shares seat traded with on `day` (YYYY-MM-DD): the latest capital_log entry on or before it."""
+    cfg = SEATS[seat]
+    cap = float(cfg["capital"])
+    log = sorted(cfg.get("capital_log", []))
+    if log:
+        cap = float(log[0][1])
+        for start, value in log:
+            if str(day)[:10] >= start:
+                cap = float(value)
+    return cap
+
+
+SHARES_CAPITAL_LIMIT = 80_000   # sum of enabled shares seats; x4 leverage cap = $320k of $400k buying power

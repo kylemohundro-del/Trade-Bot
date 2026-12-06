@@ -24,13 +24,16 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
   (paper vs backtest for every day so far, written to `results/tracking.md`).
 - GitHub's own cron is unreliable here (events arrive hours late or never). Start a day with:
   `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/dispatches -f ref=main`
-  The run exits by itself on a non-trading day, before 9:00 ET, or after the close. A second run started
+  The run exits by itself on a non-trading day, before 8:30 ET, or after the close. A second run started
   the same day waits in line and exits. Check for a run first:
   `gh api "repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/runs?per_page=5"`
 - Live logs: `logs/` (`decisions.csv`, `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
 - Settings: `config.py` (seats, sizes). Signal: `strategy.py` + `signals.py` (shared by bot and backtests).
+- Seat sizes follow the evidence: a strategy that passed both bars gets a full seat, anything else trades
+  at $5k. Enabled shares seats add up to at most $80k (the tests check it). When a seat's capital changes,
+  add a line to its `capital_log` so `tracking.py` scores each day at the size the bot really used.
 
 ## Before pushing code
 
@@ -47,13 +50,17 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
   as a trial in `results/research_ledger.md`, pass or fail.
 - **Pick half** is data before 2024-05-01. **Unseen half** is after. Choices are made on the pick half only.
 - **Luck bar.** With hundreds of trials, the best one looks good by chance. A variant survives only if
-  its pick-half deflated Sharpe ratio is above 0.95 given all trials so far (`research_zoo.py` has the
-  code), and then holds a Sharpe of at least 1.0 on the unseen half at realistic costs and above 0 at
-  harsh costs.
+  its pick-half deflated Sharpe ratio is above 0.95 given all trials so far, and then holds a Sharpe of
+  at least 1.0 on the unseen half at realistic costs and above 0 at harsh costs. `research_score.py` does
+  the scoring and keeps the registry of every trial (`results/trials.csv`):
+  `python research_score.py <study> <daily_returns.csv>` after each study, `--standings` for the table.
+- **Harsh costs.** Shares: extra slippage on every buy and sell, +1 bp (0.01%) for an ETF, +3 bp for a
+  single stock (`research_basket.py` prints both). A study may register its own in its file.
 - **Data pitfalls already hit once.** Use split-adjusted prices for signals (`data.load_history`), raw
-  prices for option strikes. Charge costs on shares actually traded. Backtests exit at 15:55, when the
-  bot closes. A signal may only use prices up to its decision minute. Never fill at a stale quote.
-- **Winners start small.** A strategy that clears both bars gets a small paper "probe" seat first.
+  prices for option strikes. Charge costs on shares actually traded. A single stock's spread is wider than an
+  ETF's: judge stocks with slippage in basis points, not only cents per share. Backtests exit at 15:55,
+  when the bot closes. A signal may only use prices up to its decision minute. Never fill at a stale quote.
+- **Winners start small.** A strategy that clears both bars gets a small paper "probe" seat first ($5k).
 - The queue of studies is `results/research_queue.md`. One study at a time, then update the queue and
   the ledger.
 

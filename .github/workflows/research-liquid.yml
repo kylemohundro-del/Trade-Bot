@@ -1,0 +1,35 @@
+name: research-liquid
+# Study 10: the bot's momentum rule on heavily traded stocks, with the list rebuilt each January from
+# the prior year's data only (research_liquid.py holds the rules, written before the first run).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-liquid
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  liquid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: custom-data-${{ github.run_id }}
+          restore-keys: custom-data-
+      - name: Momentum on a stock list picked without hindsight
+        run: python research_liquid.py 2>&1 | tee liquid_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "liquid stocks study 10" results/liquid_summary.md results/liquid_daily_returns.csv liquid_log.txt

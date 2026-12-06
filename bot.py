@@ -97,8 +97,12 @@ def seat_cfg(seat: str) -> dict:
 def load_seats() -> dict:
     s = read_json(SEATS_FILE, {})
     for seat, cfg in C.SEATS.items():
-        start = cfg.get("bankroll", cfg.get("capital", 0))
-        s.setdefault(seat, {"bankroll": float(start), "start": float(start), "peak": float(start), "busts": 0})
+        start = float(cfg.get("bankroll", cfg.get("capital", 0)))
+        s.setdefault(seat, {"bankroll": start, "start": start, "peak": start, "busts": 0})
+        if "capital" in cfg and s[seat]["start"] != start:
+            # A shares seat was re-sized in config: move its books to the new size, keeping its profit so far.
+            shift = start - s[seat]["start"]
+            s[seat].update(bankroll=s[seat]["bankroll"] + shift, peak=s[seat]["peak"] + shift, start=start)
     return s
 
 
