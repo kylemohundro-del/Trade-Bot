@@ -67,6 +67,8 @@ The realistic target is beating the stock market. Each study reports how far its
 - Dec 5, 2026: a full audit found two backtest bugs (stock splits were not adjusted in the signal data, and
   backtests exited at 16:00 while the bot exits at 15:55). After the fix and the luck test, seat sizes were
   set once from backtest evidence: QQQ up, SPY, XLK and SMH down, TSLA added small.
+- Pending decision for the February review: Study 23 found hourly decisions beat half-hourly for QQQ (1.51 vs 1.32 since
+  May 2024, mostly from lower costs). The live seat stays half-hourly until then.
 - What 40 days can prove: the bot does what the backtest says. Pass per seat: daily correlation with the
   backtest of 0.8 or better, no more than 2 missed days, data differences on under 5% of decisions.
 - What 40 days cannot prove: that the edge is real. Forty days of results are mostly noise. The case for

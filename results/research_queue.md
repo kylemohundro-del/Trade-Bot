@@ -23,10 +23,11 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 20 | The QQQ signal through TQQQ / SQQQ for a cash account (`research_tqqq.py`) | The real-money checklist's small-account route: same exposure with no margin and no shorting | done: usable; holds up better than QQQ shares at high costs |
 | 21 | Filters on the QQQ strategy (volatility regime, 20-day trend) (`research_qqq_ext.py`) | The one strategy that works; a filter that holds up would improve the live seat directly | done: FAIL; trend filter worth watching on new data |
 | 22 | QQQ strategy holding its last position overnight (`research_qqq_ext.py`) | Strong trend days often carry into the next morning | done: FAIL |
-| 23 | QQQ strategy timing and band width (`research_qqq_tune.py`) | The paper reported other settings; each is a new trial | done: PASS for hourly decisions (proposed for the live QQQ seat) |
+| 23 | QQQ strategy timing and band width (`research_qqq_tune.py`) | The paper reported other settings; each is a new trial | done: PASS for hourly; Kyle: review at the February paper-test review |
 | 24 | Event drift without an earnings calendar: big move on big volume, trade its direction (`research_events.py`) | Post-earnings drift is one of the most robust anomalies on record; replaces Study 16's calendar problem | done: FAIL |
 | 25 | 52-week-high momentum on the 50 most traded stocks (`research_events.py`) | Documented in many markets; monthly, so costs are low | done: FAIL |
 | 26 | Month-end pension rebalancing, SPY vs TLT (`research_rebalance.py`) | Documented flow-driven effect (Harvey et al. 2023); daily, low turnover, unrelated to intraday momentum | done: FAIL |
 | 27 | Momentum rules on 14 more ETFs: international, bonds, commodities (research-custom, tag etfs3) | More independent tries at the one signal that works, outside US tech | running |
 | 28 | QQQ same-day options with hourly decisions (`backtest_options.py --step 60`) | Hourly passed for shares by halving costs (Study 23); options pay more per trade | running |
 | 29 | Momentum across country ETFs, monthly (`research_countries.py`) | One of the most documented effects in finance; monthly, so costs barely matter | running |
+| 30 | QQQ strategy with SPY confirmation (`research_confirm.py`) | A broad-market second opinion may filter QQQ-only noise | running |
