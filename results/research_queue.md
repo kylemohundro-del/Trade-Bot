@@ -29,7 +29,7 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 | 26 | Month-end pension rebalancing, SPY vs TLT (`research_rebalance.py`) | Documented flow-driven effect (Harvey et al. 2023); daily, low turnover, unrelated to intraday momentum | done: FAIL |
 | 27 | Momentum rules on 14 more ETFs: international, bonds, commodities (research-custom, tag etfs3) | More independent tries at the one signal that works, outside US tech | running |
 | 28 | QQQ same-day options with hourly decisions (`backtest_options.py --step 60`) | Hourly passed for shares by halving costs (Study 23); options pay more per trade | running |
-| 29 | Momentum across country ETFs, monthly (`research_countries.py`) | One of the most documented effects in finance; monthly, so costs barely matter | running |
-| 30 | QQQ strategy with SPY confirmation (`research_confirm.py`) | A broad-market second opinion may filter QQQ-only noise | running |
+| 29 | Momentum across country ETFs, monthly (`research_countries.py`) | One of the most documented effects in finance; monthly, so costs barely matter | done: FAIL |
+| 30 | QQQ strategy with SPY confirmation (`research_confirm.py`) | A broad-market second opinion may filter QQQ-only noise | done: no improvement |
 | 31 | Monthly momentum across sector ETFs (`research_countries.py --universe sectors`) | Same documented effect, another universe | running |
 | 32 | Monthly momentum across asset classes (`research_countries.py --universe assets`) | Ranks assets against each other; Study 6 only tested each one's own trend | running |
