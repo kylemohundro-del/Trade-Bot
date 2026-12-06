@@ -1,0 +1,17 @@
+downloading SMH 2026 (Alpaca SIP) ...
+SMH: split-adjusting 1847 days (factors [0.5, 1.0])
+SMH window 10 done
+SMH window 15 done
+SMH window 20 done
+SMH window 30 done
+SMH window 45 done
+SMH window 60 done
+SMH window 90 done
+| 217 SMH pressure 60 min above 0.55 | 0.75 | 1.07 | 0.76 | 1.33 |
+| 217 SMH pressure 60 min above 0.58 | 0.57 | 1.12 | 0.87 | 0.96 |
+| 217 SMH pressure 60 min above 0.60 | 0.47 | 0.86 | 0.65 | 0.74 |
+| 217 SMH pressure 90 min above 0.50 | 0.91 | 0.68 | 0.31 | 1.71 |
+| 217 SMH pressure 90 min above 0.52 | 0.78 | 0.70 | 0.35 | 1.58 |
+| 217 SMH pressure 90 min above 0.55 | 0.54 | 1.08 | 0.80 | 1.23 |
+| 217 SMH pressure 90 min above 0.58 | 0.19 | 0.87 | 0.64 | 0.82 |
+| 217 SMH pressure 90 min above 0.60 | 0.32 | 0.48 | 0.28 | 0.59 |
