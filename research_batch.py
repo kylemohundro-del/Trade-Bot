@@ -52,6 +52,9 @@ Common to all, unless a study says otherwise
      std of today's 1-minute log returns up to minute m (today's own noise, re-read every minute), in place
      of the 14-day average move. Same VWAP condition, decisions and VWAP exit as LIVE. (1)
 
+ 81  (written 2026-12-06 after Studies 61-80, before its run) Study 71's buying-pressure filter on the other
+     live shares seats, SPY, XLK, SMH, TSLA, to see whether the QQQ result is general. (4)
+
   python research_batch.py --study 62            # on GitHub; writes results/batch_s62_*
   python research_batch.py --study 62 --csv-dir DIR   # offline: DIR/<SYM>.csv; writes to /tmp
 """
@@ -371,6 +374,7 @@ STUDIES = {
     71: ("Buying-pressure filter", ["QQQ"], {"close location agrees": dict(filt=f_press)}),
     72: ("Size by today's minute noise", ["QQQ"], {"size x ref/today, 0.5 to 2": dict(size_fn=size_noise)}),
     73: ("Volume-spike exit", ["QQQ"], {"also exit on a 5x volume minute against": dict(spike=True)}),
+    81: ("Buying-pressure filter on the other shares seats", ["SPY", "XLK", "SMH", "TSLA"], {"close location agrees": dict(filt=f_press)}),
     80: ("Minute-native noise band", ["QQQ"], {"band from today's minute noise": dict(band=band_noise)}),
 }
 OTHER = {
