@@ -2,6 +2,8 @@ name: tracking
 on:
   schedule:
     - cron: "7 15 * * 6"   # Saturdays
+    - cron: "40 21 * * 1-5"   # weekdays after the close (4:40 PM in winter, 5:40 PM in summer): a backup for the
+                              # 4:25 PM review task's own start. GitHub's scheduler is unreliable; both are harmless twice.
   workflow_dispatch:
   push:
     branches: [main]
@@ -37,3 +39,27 @@ jobs:
       - name: Commit results
         if: always()
         run: bash .github/commit_results.sh "tracking" results/tracking.md tracking_log.txt
+
+  # The shadow test (shadow.py): what every lead from the February review would have made on each day since
+  # Dec 7, beside the live rule it would replace. Reads prices only: no orders, nothing from the bot's code.
+  # After the tracking job so the two commits do not collide. It holds itself during market hours.
+  shadow:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Shadow test
+        run: python shadow.py 2>&1 | tee shadow_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "shadow" results/shadow.md results/shadow_daily.csv results/shadow_trades.csv shadow_log.txt

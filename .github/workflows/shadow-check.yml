@@ -1,0 +1,59 @@
+name: shadow-check
+# Two checks of the shadow test (shadow.py) on real prices. No orders, no new trials.
+#   History check: every frozen rule over 2016 to today, the way its study ran it, beside the Sharpe on
+#                  record for the registered trial it claims to be (results/shadow_reference.md), and what
+#                  the backtest says each lead is worth a day (results/shadow_reference.csv).
+#   Dry run:       the daily run on past days, with real IEX bars, cross-checked against the one-year
+#                  rehearsal's backtest columns (results/shadow_dryrun.md). Days already seen: not evidence.
+# Run it once after any change to shadow.py or to signals.py.
+on:
+  workflow_dispatch:
+    inputs:
+      dryrun_from:
+        description: "First day of the dry run"
+        default: "2025-12-08"
+permissions:
+  contents: write
+concurrency:
+  group: shadow-check
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: shadow-data-${{ github.run_id }}
+          restore-keys: |
+            shadow-data-
+            checks-data-
+            zoo7-data-
+            zoo6-data-
+            basket-data-
+      - name: Dry run on past days
+        run: python shadow.py --dryrun "${{ github.event.inputs.dryrun_from || '2025-12-08' }}" 2>&1 | tee shadow_dryrun_log.txt
+        continue-on-error: true
+      - name: Commit the dry run
+        if: always()
+        run: bash .github/commit_results.sh "shadow dry run" results/shadow_dryrun.md shadow_dryrun_log.txt
+      - name: History check
+        run: python shadow.py --history 2>&1 | tee shadow_history_log.txt
+        continue-on-error: true
+      - name: Commit the history check
+        if: always()
+        run: bash .github/commit_results.sh "shadow history" results/shadow_reference.md results/shadow_reference.csv shadow_history_log.txt
