@@ -1,26 +1,26 @@
 {
   "mom_shares": {
-    "bankroll": 19758.61,
-    "start": 20000.0,
-    "peak": 20000.0,
+    "bankroll": 4758.610000000001,
+    "start": 5000.0,
+    "peak": 5000.0,
     "busts": 0
   },
   "mom_qqq": {
-    "bankroll": 20026.3,
-    "start": 20000.0,
-    "peak": 20026.3,
+    "bankroll": 60026.3,
+    "start": 60000.0,
+    "peak": 60026.3,
     "busts": 0
   },
   "mom_xlk": {
-    "bankroll": 19988.47,
-    "start": 20000.0,
-    "peak": 20007.06,
+    "bankroll": 4988.470000000001,
+    "start": 5000.0,
+    "peak": 5007.060000000001,
     "busts": 0
   },
   "mom_smh": {
-    "bankroll": 20045.03,
-    "start": 20000.0,
-    "peak": 20045.03,
+    "bankroll": 5045.029999999999,
+    "start": 5000.0,
+    "peak": 5045.029999999999,
     "busts": 0
   },
   "mom_long_0dte": {
@@ -33,6 +33,18 @@
     "bankroll": 989.0,
     "start": 1000.0,
     "peak": 1000.0,
+    "busts": 0
+  },
+  "mom_tsla": {
+    "bankroll": 5000.0,
+    "start": 5000.0,
+    "peak": 5000.0,
+    "busts": 0
+  },
+  "mom_qqq_long_0dte": {
+    "bankroll": 10000.0,
+    "start": 10000.0,
+    "peak": 10000.0,
     "busts": 0
   }
 }
