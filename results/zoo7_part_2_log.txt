@@ -1,0 +1,26 @@
+downloading GLD 2026 (Alpaca SIP) ...
+GLD LIVE done
+GLD LIVE-Q done
+GLD hourly + pressure, no minute exit done
+GLD LIVE-Q + shock skip done
+downloading TLT 2026 (Alpaca SIP) ...
+TLT LIVE done
+TLT LIVE-Q done
+TLT hourly + pressure, no minute exit done
+TLT LIVE-Q + shock skip done
+downloading EEM 2026 (Alpaca SIP) ...
+EEM LIVE done
+EEM LIVE-Q done
+EEM hourly + pressure, no minute exit done
+EEM LIVE-Q + shock skip done
+downloading EFA 2026 (Alpaca SIP) ...
+EFA LIVE done
+EFA LIVE-Q done
+EFA hourly + pressure, no minute exit done
+EFA LIVE-Q + shock skip done
+downloading XBI 2026 (Alpaca SIP) ...
+XBI LIVE done
+XBI LIVE-Q done
+XBI hourly + pressure, no minute exit done
+XBI LIVE-Q + shock skip done
+500 checks written
