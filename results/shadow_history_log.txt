@@ -1,18 +1,3 @@
-downloading TQQQ 2026 (Alpaca SIP) ...
-TQQQ: split-adjusting 2486 days (factors [0.0208, 0.0417, 0.125, 0.25, 0.5, 1.0])
-downloading SQQQ 2026 (Alpaca SIP) ...
-SQQQ: split-adjusting 2486 days (factors [1.0, 5.0, 25.0, 125.0, 625.0, 2500.0, 10000.0])
-QQQ: 1,069,510 bars from 2016-01-04
-SPY: 1,070,246 bars from 2016-01-04
-XLK: 1,067,481 bars from 2016-01-04
-SMH: 1,064,718 bars from 2016-01-04
-TSLA: 1,069,436 bars from 2016-01-04
-SOXX: 966,174 bars from 2016-01-04
-TQQQ: 1,064,580 bars from 2016-01-04
-SQQQ: 1,064,495 bars from 2016-01-04
-spy_press done
-xlk_press done
-smh_press done
 tsla_press done
 qqq_shock_2x done
 qqq_shock_1_5x done
@@ -28,7 +13,7 @@ ibs_tech done
 tqqq_hourly done
 # Shadow test: the frozen rules against the ledger
 
-Each rule in `shadow.py`, run over 2016 to today the way its study ran it (full-market prices, the study's size and costs), beside the Sharpe on record for the registered trial it claims to be. Three numbers each: before May 2024 / since / since at harsh costs. A match means the shadow test scores the rule the ledger tested. Fingerprint 255337c36244.
+Each rule in `shadow.py`, run over 2016 to 2026-12-04 (the last day the backtests saw) the way its study ran it: full-market prices, the study's size and costs. Beside it, the Sharpe on record for the registered trial it claims to be. Three numbers each: before May 2024 / since / since at harsh costs. A match means the shadow test scores the rule the ledger tested, so it adds no trials. Fingerprint 134ee37a2e7e.
 
 | Rule | Registered trial | Shadow code | On record | |
 |---|---|---|---|---|
@@ -36,7 +21,7 @@ Each rule in `shadow.py`, run over 2016 to today the way its study ran it (full-
 | control: SPY live rule | study55-exits-spy / B: exit on a VWAP cross (real) | 1.42 / 0.81 / -0.20 | 1.42 / 0.81 / -0.20 | matches |
 | control: XLK live rule | study55-exits-xlk / B: exit on a VWAP cross (real) | 0.99 / 0.97 / 0.39 | 0.99 / 0.97 / 0.39 | matches |
 | control: SMH live rule | study55-exits-smh / B: exit on a VWAP cross (real) | 1.12 / 0.72 / 0.31 | 1.12 / 0.72 / 0.31 | matches |
-| control: TSLA live rule | study55-exits-tsla / B: exit on a VWAP cross (real) | 1.70 / 1.24 / 0.43 | 1.70 / 1.24 / 0.97 | DIFFERS |
+| control: TSLA live rule | study55-exits-tsla / B: exit on a VWAP cross (real) | 1.70 / 1.24 / 0.97 | 1.70 / 1.24 / 0.97 | matches |
 | SPY seat with the pressure filter | study81-pressure-other / SPY: close location agrees (real) | 1.41 / 1.04 / 0.13 | 1.41 / 1.04 / 0.13 | matches |
 | XLK seat with the pressure filter | study81-pressure-other / XLK: close location agrees (real) | 1.15 / 1.04 / 0.52 | 1.15 / 1.04 / 0.52 | matches |
 | SMH seat with the pressure filter | study81-pressure-other / SMH: close location agrees (real) | 1.04 / 0.81 / 0.43 | 1.04 / 0.81 / 0.43 | matches |
@@ -51,30 +36,45 @@ Each rule in `shadow.py`, run over 2016 to today the way its study ran it (full-
 | QQQ seat deciding hourly, pressure filter, no minute exit | study98-hourly-press / hourly + pressure (real) | 1.67 / 1.41 / 1.01 | 1.67 / 1.41 / 1.01 | matches |
 | QQQ seat as paid real-time data would trade it | study71-pressure-filter / close location agrees (real) | 1.70 / 1.46 / 0.84 | 1.70 / 1.46 / 0.84 | matches |
 | TSLA VWAP band rule, a $5k seat | study138-185-zoo2-intraday / 178 VWAP band trend TSLA (real) | 1.63 / 1.30 / 0.45 | 1.63 / 1.30 / 0.45 | matches |
-| IBS on four tech funds, $5k, held overnight | audit file | 1.10 / 1.02 / 0.88 | 1.10 / 1.02 / 0.88 | matches |
-| QQQ hourly signal through TQQQ / SQQQ, a $10k cash account | audit file | 1.14 / 1.28 / 1.01 | 1.14 / 1.28 / 1.01 | matches |
+| IBS on four tech funds, $5k, held overnight | Dec 6 audit / Study 47 files | 1.10 / 1.02 / 0.88 | 1.10 / 1.02 / 0.88 | matches |
+| QQQ hourly signal through TQQQ / SQQQ, a $10k cash account | Dec 6 audit / Study 47 files | 1.14 / 1.28 / 1.01 | 1.14 / 1.28 / 1.01 | matches |
 
-20 of 21 match.
+**21 of 21 match.** (The TSLA control's harsh number is compared at 1 bp, the cost Study 55 used before single stocks moved to 3 bp.)
 
-## What the backtest says each lead is worth
+## What the backtest says each lead is worth, and how long fresh days would take to show it
 
-At the bot's size on the shadow test's money, May 2024 to today, full-market pressure reading. Per day: the lead's dollars minus the live rule's (a new seat: its own dollars). The last column is how many trading days at that pace it takes for the total to stand 2.5 standard errors clear of zero.
+At the bot's size on the shadow test's money, May 2024 to 2026-12-04, full-market pressure reading. "Return per unit of risk" is the Sharpe of the daily dollars. "Risk scale" is the live rule's daily swing divided by the lead's: the frozen number in `shadow.py` / the number measured here. The difference is the lead's dollars times its risk scale, minus the live rule's (a new seat: its own dollars). The last column: trading days at that pace before the total stands 2.5 standard errors clear of zero, which is what a reading needs.
 
-| Lead | Per 40 days | A normal day's swing | Days before luck can be ruled out |
+| Lead | Lead per 40 days | Live rule per 40 days | Return per unit of risk: lead / live rule | Risk scale: frozen / measured | Difference at the same risk, per 40 days | A normal day's swing in it | Days to a verdict |
+|---|---|---|---|---|---|---|---|
+| SPY seat with the pressure filter | +$153 | +$119 | 0.93 / 0.72 | 1.00 / 1.014 DIFFERS | +$34 | $12 | 1,348 (5.3 years) |
+| XLK seat with the pressure filter | +$233 | +$228 | 0.94 / 0.89 | 1.00 / 1.035 DIFFERS | +$4 | $21 | 229,028 (909 years) |
+| SMH seat with the pressure filter | +$205 | +$191 | 0.80 / 0.72 | 1.00 / 1.038 DIFFERS | +$14 | $24 | 28,518 (113 years) |
+| TSLA seat with the pressure filter | +$413 | +$356 | 1.46 / 1.24 | 1.00 / 1.016 DIFFERS | +$57 | $17 | 886 (3.5 years) |
+| QQQ seat, no trading the day after a shock day (range over 2x normal) | +$3,662 | +$4,183 | 1.64 / 1.48 | 1.00 / 1.263 DIFFERS | -$521 | $687 | 17,360 (69 years) |
+| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | +$3,928 | +$4,183 | 1.86 / 1.48 | 1.00 / 1.337 DIFFERS | -$256 | $745 | 84,987 (337 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | +$3,809 | +$4,183 | 1.34 / 1.48 | 1.00 / 0.996 ok | -$374 | $379 | 10,294 (41 years) |
+| SPY seat without the minute exit | +$68 | +$119 | 0.39 / 0.72 | 1.00 / 0.940 DIFFERS | -$51 | $22 | 1,888 (7.5 years) |
+| XLK seat without the minute exit | +$206 | +$228 | 0.77 / 0.89 | 1.00 / 0.962 DIFFERS | -$23 | $29 | 15,718 (62 years) |
+| SMH seat without the minute exit | +$211 | +$191 | 0.77 / 0.72 | 1.00 / 0.961 DIFFERS | +$21 | $32 | 23,932 (95 years) |
+| TSLA seat without the minute exit | +$334 | +$356 | 1.10 / 1.24 | 1.00 / 0.947 DIFFERS | -$22 | $40 | 31,800 (126 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | +$3,987 | +$4,183 | 1.51 / 1.48 | 1.00 / 1.071 DIFFERS | -$196 | $605 | 94,992 (377 years) |
+| QQQ seat as paid real-time data would trade it | +$4,183 | +$4,183 | 1.48 / 1.48 | 1.00 / 1.000 ok | n/a | n/a | n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md) |
+| TSLA VWAP band rule, a $5k seat | +$542 | new seat | 1.30 | n/a | +$542 | $165 | 929 (3.7 years) |
+| IBS on four tech funds, $5k, held overnight | +$152 | new seat | 1.02 | n/a | +$152 | $59 | 1,528 (6.1 years) |
+| QQQ hourly signal through TQQQ / SQQQ, a $10k cash account | +$458 | new seat | 1.28 | n/a | +$458 | $142 | 957 (3.8 years) |
+
+## The scoreboard's rows
+
+| Row | Difference at the same risk, per 40 days | A normal day's swing in it | Days to a verdict |
 |---|---|---|---|
-| SPY seat with the pressure filter | +$34 | $12 | 1,348 (about 5.3 years) |
-| XLK seat with the pressure filter | +$4 | $21 | 229,028 (about 908.8 years) |
-| SMH seat with the pressure filter | +$14 | $24 | 28,518 (about 113.2 years) |
-| TSLA seat with the pressure filter | +$57 | $17 | 886 (about 3.5 years) |
-| QQQ seat, no trading the day after a shock day (range over 2x normal) | -$521 | $687 | 17,360 (about 68.9 years) |
-| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | -$256 | $745 | 84,987 (about 337.2 years) |
-| QQQ seat on its old rule (no minute exit, no pressure filter) | -$374 | $379 | 10,294 (about 40.8 years) |
-| SPY seat without the minute exit | -$51 | $22 | 1,888 (about 7.5 years) |
-| XLK seat without the minute exit | -$23 | $29 | 15,718 (about 62.4 years) |
-| SMH seat without the minute exit | +$21 | $32 | 23,932 (about 95.0 years) |
-| TSLA seat without the minute exit | -$22 | $40 | 31,800 (about 126.2 years) |
-| QQQ seat deciding hourly, pressure filter, no minute exit | -$196 | $605 | 94,992 (about 377.0 years) |
+| Pressure filter on the SPY, XLK, SMH and TSLA seats | +$109 | $41 | 1,424 (5.7 years) |
+| QQQ seat sits out the day after a shock day (range over 2x normal) | -$521 | $687 | 17,360 (69 years) |
+| The same with a shock set at 1.5x normal | -$256 | $745 | 84,987 (337 years) |
+| SPY, XLK, SMH and TSLA seats without the minute exit | -$75 | $74 | 9,711 (39 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | -$374 | $379 | 10,294 (41 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | -$196 | $605 | 94,992 (377 years) |
+| TSLA VWAP band rule, a $5k seat | +$542 | $165 | 929 (3.7 years) |
+| IBS on four tech funds, $5k, held overnight | +$152 | $59 | 1,528 (6.1 years) |
 | QQQ seat as paid real-time data would trade it | n/a | n/a | n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md) |
-| TSLA VWAP band rule, a $5k seat | +$542 | $165 | 929 (about 3.7 years) |
-| IBS on four tech funds, $5k, held overnight | +$152 | $59 | 1,528 (about 6.1 years) |
-| QQQ hourly signal through TQQQ / SQQQ, a $10k cash account | +$458 | $142 | 957 (about 3.8 years) |
+| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | +$458 | $142 | 957 (3.8 years) |

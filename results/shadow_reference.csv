@@ -15,3 +15,13 @@ qqq_paid,,0.0,652,
 tsla_band,13.559,165.349,652,929.0
 ibs_tech,3.796,59.35,652,1528.0
 tqqq_hourly,11.444,141.622,652,957.0
+arm:spy_press+xlk_press+smh_press+tsla_press,2.732,41.244,652,1424.0
+arm:qqq_shock_2x,-13.027,686.544,652,17360.0
+arm:qqq_shock_1_5x,-6.388,744.948,652,84987.0
+arm:spy_old+xlk_old+smh_old+tsla_old,-1.882,74.198,652,9711.0
+arm:qqq_old,-9.35,379.438,652,10294.0
+arm:qqq_hourly,-4.907,604.947,652,94992.0
+arm:tsla_band,13.559,165.349,652,929.0
+arm:ibs_tech,3.796,59.35,652,1528.0
+arm:qqq_paid,,0.0,652,
+arm:tqqq_hourly,11.444,141.622,652,957.0
