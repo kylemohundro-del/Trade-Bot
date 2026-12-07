@@ -1,9 +1,29 @@
-QQQ: 20,277 full-market bars
-SPY: 20,278 full-market bars
-XLK: 20,149 full-market bars
-SMH: 20,203 full-market bars
-TSLA: 20,275 full-market bars
-SOXX: 20,250 full-market bars
-TQQQ: 20,280 full-market bars
-SQQQ: 20,265 full-market bars
-No complete shadow day yet (first: 2026-12-07).
+QQQ: 20,667 full-market bars
+SPY: 20,668 full-market bars
+XLK: 20,539 full-market bars
+SMH: 20,593 full-market bars
+TSLA: 20,665 full-market bars
+SOXX: 20,640 full-market bars
+TQQQ: 20,670 full-market bars
+SQQQ: 20,655 full-market bars
+# Shadow test: every lead, scored on days no backtest has seen
+
+What each February-review lead would have made on each trading day since Dec 7, 2026, beside the live rule it would replace. No orders are placed; the paper test is untouched.
+
+**Day 1, through 2026-12-07.** Next reading at day 40. Each lead is read only at day 40, 80, 120, 250 and every 250 after, and counts as better or worse only when its difference is bigger than luck explains. Until then the numbers are a running tally.
+
+**What to expect.** At the pace the backtests found, the quickest lead here needs about 3.7 years of fresh days to stand clear of luck (last column), and 5 of the 10 need more than ten years. So this page is a tripwire for a rule that breaks and a record that keeps growing. It will not settle the February questions; the ten-year tests in the ledger and the paper test's measured fill cost do that.
+
+| Lead | Days | Lead made, at the live rule's risk | Live rule made | Difference | Luck explains up to | Reading | Backtest pace: days to a verdict |
+|---|---|---|---|---|---|---|---|
+| Pressure filter on the SPY, XLK, SMH and TSLA seats | 1 | -$18 | -$18 | $0 | n/a | Too early: day 1 of 40 | 943 (3.7 years) |
+| QQQ seat sits out the day after a shock day (range over 2x normal) | 1 | $0 | $0 | $0 | n/a | Too early: day 1 of 40 | 26,938 (107 years) |
+| The same with a shock set at 1.5x normal | 1 | $0 | $0 | $0 | n/a | Too early: day 1 of 40 | 5,569 (22 years) |
+| SPY, XLK, SMH and TSLA seats without the minute exit | 1 | -$126 | -$18 | -$108 | n/a | Too early: day 1 of 40 | 3,965 (16 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | 1 | $0 | $0 | $0 | n/a | Too early: day 1 of 40 | 9,464 (38 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | 1 | $0 | $0 | $0 | n/a | Too early: day 1 of 40 | 512,243 (2,033 years) |
+| TSLA VWAP band rule, a $5k seat | 1 | -$2 | new seat | -$2 | n/a | Too early: day 1 of 40 | 929 (3.7 years) |
+| IBS on four tech funds, $5k, held overnight | 1 | $0 | new seat | $0 | n/a | Too early: day 1 of 40 | 1,528 (6.1 years) |
+| QQQ seat as paid real-time data would trade it | 1 | $0 | $0 | $0 | n/a | Too early: day 1 of 40 | n/a |
+| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | 1 | $0 | new seat | $0 | n/a | Too early: day 1 of 40 | 957 (3.8 years) |
+... written to /home/runner/work/Trade-Bot/Trade-Bot/results/shadow.md
