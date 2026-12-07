@@ -11,7 +11,8 @@
   "halted": false,
   "done": [
     30,
-    60
+    60,
+    90
   ],
   "trades_today": {},
   "retry": {},
