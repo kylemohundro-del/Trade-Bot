@@ -6,16 +6,16 @@ A plumbing test of `shadow.py` from 2025-12-08: real prices, real IEX bars, the 
 
 | Lead | Days | Lead made | Live rule made | Difference at the same risk | Luck explains up to | Reading | Backtest pace: days to a verdict |
 |---|---|---|---|---|---|---|---|
-| Pressure filter on the SPY, XLK, SMH and TSLA seats | 250 | +$3,153 | +$2,935 | +$218 | $1,570 | Day 250: no verdict, inside what luck explains | n/a |
-| QQQ seat sits out the day after a shock day (range over 2x normal) | 250 | +$24,799 | +$28,494 | -$3,695 | $13,827 | Day 250: no verdict, inside what luck explains | n/a |
-| The same with a shock set at 1.5x normal | 250 | +$22,045 | +$28,494 | -$6,449 | $19,939 | Day 250: no verdict, inside what luck explains | n/a |
-| SPY, XLK, SMH and TSLA seats without the minute exit | 250 | +$3,637 | +$2,935 | +$702 | $2,935 | Day 250: no verdict, inside what luck explains | n/a |
-| QQQ seat on its old rule (no minute exit, no pressure filter) | 250 | +$23,271 | +$28,494 | -$5,223 | $13,759 | Day 250: no verdict, inside what luck explains | n/a |
-| QQQ seat deciding hourly, pressure filter, no minute exit | 250 | +$14,370 | +$28,494 | -$14,124 | $23,087 | Day 250: no verdict, inside what luck explains | n/a |
-| TSLA VWAP band rule, a $5k seat | 250 | +$1,879 | new seat | +$1,879 | $6,493 | Day 250: no verdict, inside what luck explains | n/a |
-| IBS on four tech funds, $5k, held overnight | 250 | +$1,392 | new seat | +$1,392 | $2,498 | Day 250: no verdict, inside what luck explains | n/a |
+| Pressure filter on the SPY, XLK, SMH and TSLA seats | 250 | +$3,153 | +$2,935 | +$292 | $1,573 | Day 250: no verdict, inside what luck explains | 1,424 (5.7 years) |
+| QQQ seat sits out the day after a shock day (range over 2x normal) | 250 | +$24,799 | +$28,494 | +$2,827 | $16,495 | Day 250: no verdict, inside what luck explains | 17,360 (69 years) |
+| The same with a shock set at 1.5x normal | 250 | +$22,045 | +$28,494 | +$980 | $22,531 | Day 250: no verdict, inside what luck explains | 84,987 (337 years) |
+| SPY, XLK, SMH and TSLA seats without the minute exit | 250 | +$3,637 | +$2,935 | +$544 | $2,847 | Day 250: no verdict, inside what luck explains | 9,711 (39 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | 250 | +$23,271 | +$28,494 | -$5,316 | $13,705 | Day 250: no verdict, inside what luck explains | 10,294 (41 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | 250 | +$14,370 | +$28,494 | -$13,103 | $23,850 | Day 250: no verdict, inside what luck explains | 94,992 (377 years) |
+| TSLA VWAP band rule, a $5k seat | 250 | +$1,879 | new seat | +$1,879 | $6,493 | Day 250: no verdict, inside what luck explains | 929 (3.7 years) |
+| IBS on four tech funds, $5k, held overnight | 250 | +$1,392 | new seat | +$1,392 | $2,498 | Day 250: no verdict, inside what luck explains | 1,528 (6.1 years) |
 | QQQ seat as paid real-time data would trade it | 250 | +$22,794 | +$28,494 | -$5,700 | $7,848 | Day 250: no verdict, inside what luck explains | n/a |
-| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | 250 | +$2,274 | new seat | +$2,274 | $4,616 | Day 250: no verdict, inside what luck explains | n/a |
+| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | 250 | +$2,274 | new seat | +$2,274 | $4,616 | Day 250: no verdict, inside what luck explains | 957 (3.8 years) |
 
 How to read it. "Live rule made" is the backtest of the rule that went live Dec 7, on the same days, at the same size. "Difference at the same risk": the lead's dollars, scaled so its day-to-day swings match the live rule's (the scale was fixed from the backtest on Dec 6), minus the live rule's; a lead that makes less with smaller swings is not marked down for it. A difference smaller than the luck column says nothing either way. The last column is how long the backtest's own pace would take to clear the luck column: fresh days settle these questions slowly, if ever. What this page can do sooner is catch a rule that has stopped working. "Minute exit": selling the minute price crosses back through VWAP, the day's average price. "Pressure filter": a new trade needs the last 30 minutes of bars closing on its side. No orders are placed for any of this.
 
@@ -23,18 +23,18 @@ How to read it. "Live rule made" is the backtest of the rule that went live Dec 
 
 | Line | Days | Made | Live rule | Risk scale | Difference at the same risk | The same at harsh costs | Trades | Backtest: difference per 40 days | Backtest pace: days to a verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| SPY seat with the pressure filter | 250 | +$445 | +$232 | 1.00 | +$213 | +$375 | 242 | +$34 | 1,348 (5.3 years) |
-| XLK seat with the pressure filter | 250 | +$927 | +$1,015 | 1.00 | -$88 | +$21 | 201 | +$4 | 229,028 (909 years) |
-| SMH seat with the pressure filter | 250 | +$290 | +$650 | 1.00 | -$360 | -$294 | 197 | +$14 | 28,518 (113 years) |
-| TSLA seat with the pressure filter | 250 | +$1,491 | +$1,038 | 1.00 | +$453 | +$678 | 228 | +$57 | 886 (3.5 years) |
-| QQQ seat, no trading the day after a shock day (range over 2x normal) | 250 | +$24,799 | +$28,494 | 1.00 | -$3,695 | -$3,161 | 203 | -$521 | 17,360 (69 years) |
-| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | 250 | +$22,045 | +$28,494 | 1.00 | -$6,449 | -$4,631 | 175 | -$256 | 84,987 (337 years) |
-| QQQ seat on its old rule (no minute exit, no pressure filter) | 250 | +$23,271 | +$28,494 | 1.00 | -$5,223 | -$4,902 | 209 | -$374 | 10,294 (41 years) |
-| SPY seat without the minute exit | 250 | +$401 | +$232 | 1.00 | +$169 | +$353 | 236 | -$51 | 1,888 (7.5 years) |
-| XLK seat without the minute exit | 250 | +$1,383 | +$1,015 | 1.00 | +$369 | +$491 | 198 | -$23 | 15,718 (62 years) |
-| SMH seat without the minute exit | 250 | +$1,136 | +$650 | 1.00 | +$487 | +$607 | 180 | +$21 | 23,932 (95 years) |
-| TSLA seat without the minute exit | 250 | +$717 | +$1,038 | 1.00 | -$322 | -$48 | 221 | -$22 | 31,800 (126 years) |
-| QQQ seat deciding hourly, pressure filter, no minute exit | 250 | +$14,370 | +$28,494 | 1.00 | -$14,124 | -$10,750 | 140 | -$196 | 94,992 (377 years) |
+| SPY seat with the pressure filter | 250 | +$445 | +$232 | 1.01 | +$219 | +$368 | 242 | +$34 | 1,348 (5.3 years) |
+| XLK seat with the pressure filter | 250 | +$927 | +$1,015 | 1.03 | -$55 | +$29 | 201 | +$4 | 229,028 (909 years) |
+| SMH seat with the pressure filter | 250 | +$290 | +$650 | 1.04 | -$349 | -$302 | 197 | +$14 | 28,518 (113 years) |
+| TSLA seat with the pressure filter | 250 | +$1,491 | +$1,038 | 1.02 | +$477 | +$676 | 228 | +$57 | 886 (3.5 years) |
+| QQQ seat, no trading the day after a shock day (range over 2x normal) | 250 | +$24,799 | +$28,494 | 1.26 | +$2,827 | +$941 | 203 | -$521 | 17,360 (69 years) |
+| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | 250 | +$22,045 | +$28,494 | 1.34 | +$980 | +$131 | 175 | -$256 | 84,987 (337 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | 250 | +$23,271 | +$28,494 | 1.00 | -$5,316 | -$4,957 | 209 | -$374 | 10,294 (41 years) |
+| SPY seat without the minute exit | 250 | +$401 | +$232 | 0.94 | +$145 | +$385 | 236 | -$51 | 1,888 (7.5 years) |
+| XLK seat without the minute exit | 250 | +$1,383 | +$1,015 | 0.96 | +$316 | +$464 | 198 | -$23 | 15,718 (62 years) |
+| SMH seat without the minute exit | 250 | +$1,136 | +$650 | 0.96 | +$442 | +$580 | 180 | +$21 | 23,932 (95 years) |
+| TSLA seat without the minute exit | 250 | +$717 | +$1,038 | 0.95 | -$359 | -$3 | 221 | -$22 | 31,800 (126 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | 250 | +$14,370 | +$28,494 | 1.07 | -$13,103 | -$10,181 | 140 | -$196 | 94,992 (377 years) |
 | QQQ seat as paid real-time data would trade it | 250 | +$22,794 | +$28,494 | 1.00 | -$5,700 | -$5,967 | 221 | n/a | n/a |
 | TSLA VWAP band rule, a $5k seat | 250 | +$1,879 | new seat | n/a | +$1,879 | -$786 | 372 | +$542 | 929 (3.7 years) |
 | IBS on four tech funds, $5k, held overnight | 250 | +$1,392 | new seat | n/a | +$1,392 | +$1,246 | 195 | +$152 | 1,528 (6.1 years) |
@@ -56,7 +56,7 @@ The Dec 7 live rules on full-market prices, the same thing `results/tracking.md`
 
 ## Checks
 
-- Rules frozen 2026-12-06, fingerprint 134ee37a2e7e (pinned in tests/test_shadow.py).
+- Rules frozen 2026-12-06, fingerprint e06187eb4850 (pinned in tests/test_shadow.py).
 - Past days whose numbers changed since the last run: 0
 - Problems this run: 0
 
