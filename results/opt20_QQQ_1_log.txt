@@ -1,0 +1,80 @@
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240822C00501000, QQQ   240822C00502000, QQQ   240822C00503000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240823C00502000, QQQ   240823C00503000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240826C00501000, QQQ   240826C00502000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240906P00447000, QQQ   240906P00448000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240906C00448000, QQQ   240906P00447000, QQQ   240906P00448000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240919C00501000, QQQ   240919C00502000, QQQ   240919C00503000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240920C00501000, QQQ   240920C00502000, QQQ   240920C00503000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240930C00484000, QQQ   240930P00484000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240926C00511000, QQQ   240926C00512000, QQQ   240926C00513000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240930C00489000, QQQ   240930P00489000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   240930C00484000, QQQ   240930C00485000, QQQ   240930C00489000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241008C00511000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241009C00516000, QQQ   241009C00517000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241010C00516000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241011C00516000, QQQ   241011C00517000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241014C00511000, QQQ   241014C00512000, QQQ   241014C00513000...
+  df = self.client.timeseries.get_range(**req).to_df()
+2024-10-14 (250/286): 5,564 trade rows
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241015C00511000, QQQ   241015C00512000, QQQ   241015C00513000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241016C00511000, QQQ   241016C00512000, QQQ   241016C00513000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241017C00516000, QQQ   241017C00517000, QQQ   241017C00518000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241018C00516000, QQQ   241018C00517000, QQQ   241018C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241021C00516000, QQQ   241021C00517000, QQQ   241021C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241022C00516000, QQQ   241022C00517000, QQQ   241022C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241023C00516000, QQQ   241023C00517000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241024C00516000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241025C00516000, QQQ   241025C00517000, QQQ   241025C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241028C00516000, QQQ   241028C00517000, QQQ   241028C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241029C00516000, QQQ   241029C00517000, QQQ   241029C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241030C00516000, QQQ   241030C00517000, QQQ   241030C00518000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241101C00521000, QQQ   241101C00522000, QQQ   241101C00523000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241107C00531000, QQQ   241107C00532000, QQQ   241107C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241108C00531000, QQQ   241108C00532000, QQQ   241108C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241111C00521000, QQQ   241111C00522000, QQQ   241111C00523000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241112C00526000, QQQ   241112C00527000, QQQ   241112C00528000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241113C00526000, QQQ   241113C00527000, QQQ   241113C00528000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241114C00531000, QQQ   241114C00532000, QQQ   241114C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241129C00533000, QQQ   241129C00534000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241129C00531000, QQQ   241129C00532000, QQQ   241129C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241202C00531000, QQQ   241202C00532000, QQQ   241202C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: QQQ   241203C00531000, QQQ   241203C00532000, QQQ   241203C00533000...
+  df = self.client.timeseries.get_range(**req).to_df()
+{"symbol": "QQQ", "part": 1, "from": "2023-11-20", "to": "2024-11-22", "skips": {"S05": 9, "S08": 7, "S09": 5, "S01": 4, "S02": 1, "S03": 3, "S04": 2, "S10": 1, "S12": 1, "S16": 1, "S17": 2, "S18": 2, "S06": 6, "S07": 13}, "spent": 1.31, "unknown_lookups": 76, "stopped": null, "stale_exits": 4, "rows": 6282}
