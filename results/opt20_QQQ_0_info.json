@@ -1,0 +1,21 @@
+{
+ "symbol": "QQQ",
+ "part": 0,
+ "from": "2022-11-14",
+ "to": "2023-11-17",
+ "skips": {
+  "S01": 1,
+  "S02": 1,
+  "S04": 1,
+  "S18": 1,
+  "S05": 3,
+  "S10": 1,
+  "S08": 1,
+  "S09": 1
+ },
+ "spent": 1.05,
+ "unknown_lookups": 12,
+ "stopped": null,
+ "stale_exits": 0,
+ "rows": 6288
+}
