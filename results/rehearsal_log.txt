@@ -1,0 +1,34 @@
+QQQ: 20,667 full-market bars, 3,691 IEX bars
+SMH: 20,593 full-market bars, 3,589 IEX bars
+SPY: 20,668 full-market bars, 3,721 IEX bars
+TSLA: 20,665 full-market bars, 3,719 IEX bars
+XLK: 20,539 full-market bars, 3,587 IEX bars
+2026-11-20 done (full day)
+2026-11-23 done (full day)
+2026-11-24 done (full day)
+2026-11-25 done (full day)
+2026-11-27 done (full day)
+2026-11-30 done (full day)
+2026-12-01 done (full day)
+2026-12-02 done (full day)
+2026-12-03 done (full day)
+2026-12-04 done (full day)
+# Dress rehearsal: the live bot code replayed on real days
+
+10 trading days (2026-11-20 to 2026-12-04), 5 shares seats, fake broker, no orders placed. The bot saw the data it would really have had: IEX prices for the newest 15 minutes, full-market prices after that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute.
+
+- Errors during the replay: 0
+- Watcher rows logged: 20,580 (every enabled seat, every minute between decisions)
+- Shares trades compared: 30. Same entry and exit: 23. Same entry, different exit minute: 2. In the backtest only: 3. In the bot only: 2.
+- Decisions where the bot's band-rule answer differed from the full-market answer: 1 of 600
+- Options seat trades (made-up option prices, not scored): 3
+
+QQQ's pressure filter (decisions where the band rule gave a side): the bot's reading landed on the other side of 0.5 from the full-market reading in 4 of 17.
+
+| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | Daily correlation |
+|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 10 | 4 | 4 | 329 | 328 | 1.00 |
+| mom_qqq (QQQ) | 10 | 4 | 5 | 4,848 | 4,151 | 0.99 |
+| mom_xlk (XLK) | 10 | 5 | 5 | 373 | 370 | 1.00 |
+| mom_smh (SMH) | 10 | 6 | 6 | 294 | 316 | 0.99 |
+| mom_tsla (TSLA) | 10 | 8 | 8 | 102 | 98 | 1.00 |
