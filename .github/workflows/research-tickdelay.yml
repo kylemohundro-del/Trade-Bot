@@ -1,0 +1,41 @@
+name: research-tickdelay
+# Order-delay check on trade-by-trade prices (research_tickdelay.py holds the rules, written before the first
+# run). For every fill the live rules made on the last 250 trading days it reads the price 1 to 60 seconds after
+# the bar that triggered the order. A realism check: no orders, no new trials, nothing in the bot changed.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many recent trading days"
+        default: "250"
+permissions:
+  contents: write
+concurrency:
+  group: research-tickdelay
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Self-test on made-up prices
+        run: python research_tickdelay.py --offline > /dev/null
+      - name: Order delay on trade-by-trade prices
+        run: python -u research_tickdelay.py --days "${{ github.event.inputs.days || '250' }}" 2>&1 | tee tickdelay_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "tick delay check" results/tick_delay.md results/tick_delay_fills.csv tickdelay_log.txt
