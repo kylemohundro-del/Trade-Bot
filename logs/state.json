@@ -2,32 +2,16 @@
   "date": "2026-12-07",
   "signal": {
     "QQQ|1.0": 0,
-    "SMH|1.0": -1,
+    "SMH|1.0": 0,
     "SPY|1.0": 0,
-    "TSLA|1.0": -1,
+    "TSLA|1.0": 0,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_smh": {
-      "side": -1,
-      "symbols": "SMH",
-      "qty": 11,
-      "entry": 419.591818,
-      "risked": 4830.276182982185,
-      "time": "2026-12-07 10:00:15"
-    },
-    "mom_tsla": {
-      "side": -1,
-      "symbols": "TSLA",
-      "qty": 18,
-      "entry": 361.04,
-      "risked": 4835.560829617621,
-      "time": "2026-12-07 10:00:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
-    30
+    30,
+    60
   ],
   "trades_today": {},
   "retry": {},
