@@ -228,4 +228,4 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 220 | The minute VWAP exit's breadth, 60 funds (`research_zoo6.py`) | Is the live exit general? | done: WARNING FOR THE LIVE EXIT |
 | 221 | Shock skip and zoo 3's small QQQ wins across 60 funds (`research_zoo6.py`) | General or QQQ luck? | done: Shock skip across 54 funds |
 | 222 | Pressure filter as confirmation for five other breakout rules, 32 funds (`research_zoo6.py`) | A general minute-data tool? | done: PRESSURE IS A GENERAL ENTRY CONFIRMATION for breakouts |
-| 223 | Live rule, with pressure, with pressure and shock skip, 100 single stocks (`research_zoo6.py`) | Does it reach stocks? | running |
+| 223 | Live rule, with pressure, with pressure and shock skip, 100 single stocks (`research_zoo6.py`) | Does it reach stocks? | done: FAIL ON STOCKS |
