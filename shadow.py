@@ -482,6 +482,7 @@ def render(D: pd.DataFrame, problems: list, changed: list, title: str, note: str
     if D.empty:
         return L + [note, "", f"No shadow days yet. The first is {SHADOW_START}.", "",
                     f"Rules frozen 2026-12-06 (fingerprint {fingerprint()})."] + ([""] + [f"- Problem: {p}" for p in problems] if problems else [])
+    refs_all = {} if ref is None or ref.empty else ref.set_index("id").to_dict("index")
     P = D.pivot_table(index="date", columns="id", values="pnl", aggfunc="sum").sort_index()
     H = D.pivot_table(index="date", columns="id", values="harsh", aggfunc="sum").sort_index()
     N = D.pivot_table(index="date", columns="id", values="trades", aggfunc="sum").sort_index()
@@ -490,10 +491,17 @@ def render(D: pd.DataFrame, problems: list, changed: list, title: str, note: str
     L += [note, "",
           f"**Day {n}, through {days[-1]}.** Next reading at day {next_checkpoint(n)}. Each lead is read only at day "
           f"{', '.join(str(c) for c in CHECKPOINTS)} and every 250 after, and counts as better or worse only when its "
-          "difference is bigger than luck explains. Until then the numbers are a running tally.", "",
-          "| Lead | Days | Lead made | Live rule made | Difference at the same risk | Luck explains up to | Reading | Backtest pace: days to a verdict |",
+          "difference is bigger than luck explains. Until then the numbers are a running tally.", ""]
+    arm_days = [refs_all[k]["days_needed"] for k in refs_all if k.startswith("arm:") and refs_all[k]["days_needed"] == refs_all[k]["days_needed"]]
+    if arm_days:
+        L += [f"**What to expect.** At the pace the backtests found, the quickest lead here needs about {years(min(arm_days))} of fresh "
+              f"days to stand clear of luck (last column), and {sum(1 for d in arm_days if d > 2520)} of the {len(ARMS)} need more than ten years. "
+              "So this page is a tripwire for a rule that breaks and a record that keeps growing. It will not settle the "
+              "February questions; the ten-year tests in the ledger and the paper test's measured fill cost do that.", ""]
+    L += [
+          "| Lead | Days | Lead made, at the live rule's risk | Live rule made | Difference | Luck explains up to | Reading | Backtest pace: days to a verdict |",
           "|---|---|---|---|---|---|---|---|"]
-    refs = {} if ref is None or ref.empty else ref.set_index("id").to_dict("index")
+    refs = refs_all
 
     def verdict_days(key):
         rf = refs.get(key)
@@ -511,17 +519,19 @@ def render(D: pd.DataFrame, problems: list, changed: list, title: str, note: str
         lead = P[ids].dropna(how="all").fillna(0.0)
         if ctrl:
             base = P[cs].reindex(lead.index).fillna(0.0).sum(axis=1)
-            diff = sum(lead[i] * BY_ID[i].get("risk", 1.0) for i in ids) - base
-            L.append(f"| {title_} | {len(lead)} | {usd(lead.sum(axis=1).sum())} | {usd(base.sum())} | {usd(diff.sum())} | "
+            same_risk = sum(lead[i] * BY_ID[i].get("risk", 1.0) for i in ids)
+            diff = same_risk - base
+            L.append(f"| {title_} | {len(lead)} | {usd(same_risk.sum())} | {usd(base.sum())} | {usd(diff.sum())} | "
                      f"{usd(luck_band(diff), False)} | {reading(diff, True)} | {verdict_days(key)} |")
         else:
             own = lead.sum(axis=1)
             L.append(f"| {title_} | {len(lead)} | {usd(own.sum())} | new seat | {usd(own.sum())} | "
                      f"{usd(luck_band(own), False)} | {reading(own, False)} | {verdict_days(key)} |")
     L += ["", "How to read it. \"Live rule made\" is the backtest of the rule that went live Dec 7, on the same days, at the "
-          "same size. \"Difference at the same risk\": the lead's dollars, scaled so its day-to-day swings match the live "
-          "rule's (the scale was fixed from the backtest on Dec 6), minus the live rule's; a lead that makes less with "
-          "smaller swings is not marked down for it. A difference smaller than the luck column says nothing either way. "
+          "same size. \"Lead made, at the live rule's risk\": the lead's dollars, scaled so its day-to-day swings match the "
+          "live rule's. The studies judged every rule on return per unit of risk, and a lead that sits out days makes fewer "
+          "dollars with smaller swings; the scale (fixed from the backtest on Dec 6, listed below with the unscaled dollars) "
+          "puts both on the same footing. A difference smaller than the luck column says nothing either way. "
           "The last column is how long the backtest's own pace would take to clear the luck column: fresh days settle "
           "these questions slowly, if ever. What this page can do sooner is catch a rule that has stopped working. "
           "\"Minute exit\": selling the minute price crosses back through VWAP, the day's average price. \"Pressure "
@@ -762,7 +772,7 @@ def history(csv_dir: str | None, out: Path) -> int:
             risk_ok = risk_ok and good
             row = pace(k * lead - x[c])
             lines.append((r["label"], usd(40 * lead.mean()), usd(40 * x[c].mean()), f"{ann(lead):.2f} / {ann(x[c]):.2f}",
-                          f"{k:.2f} / {measured:.3f} {'ok' if good else 'DIFFERS'}", row))
+                          f"{k:.3f} / {measured:.3f} {'ok' if good else 'DIFFERS'}", row))
         else:
             row = pace(lead)
             lines.append((r["label"], usd(40 * lead.mean()), "new seat", f"{ann(lead):.2f}", "n/a", row))

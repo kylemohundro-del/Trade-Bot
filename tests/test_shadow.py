@@ -253,7 +253,8 @@ def main():
     old_k = SH.BY_ID["qqq_old"]["risk"]
     want_old = sum(old_k * (v + 10) - v for v in c)
     check("8 a lead with smaller swings and the same return per unit of risk shows no difference",
-          k > 1.2 and cell("| QQQ seat sits out", 5) == "$0" and cell("| QQQ seat sits out", 3) == SH.usd(float((c / k).sum()))
+          k > 1.2 and cell("| QQQ seat sits out", 5) == "$0" and cell("| QQQ seat sits out", 3) == SH.usd(float(c.sum()))
+          and cell("| QQQ seat, no trading the day after a shock day (range over 2x", 3) == SH.usd(float((c / k).sum()))
           and cell("| QQQ seat on its old rule", 5) == SH.usd(want_old), cell("| QQQ seat sits out", 5) + " / " + cell("| QQQ seat on its old rule", 5))
     false_alarms = sum(1 for k in range(400) if "no verdict" not in SH.reading(pd.Series(np.random.default_rng(100 + k).normal(0, 1, 40)), True))
     check("8 pure luck trips a reading about 1 time in 50 or less", false_alarms <= 14, f"{false_alarms} of 400")
@@ -276,7 +277,7 @@ def main():
     text = (out / "shadow.md").read_text() if (out / "shadow.md").exists() else ""
     check("10 the offline run finishes and writes a scoreboard", rc == 0 and "Day 10, through 2026-12-18" in text and text.count("Too early: day 10 of 40") == len(SH.ARMS))
     check("10 offline never touches results/", before == {p.name: p.stat().st_mtime for p in (ROOT / "results").glob("shadow*")})
-    check("10 no em dashes in the scoreboard", "—" not in text and "–" not in text)
+    check("10 no em dashes in the scoreboard", chr(8212) not in text and chr(8211) not in text)
     daily = pd.read_csv(out / "shadow_daily.csv", dtype={"date": str})
     daily.loc[(daily["date"] == "2026-12-08") & (daily["id"] == "qqq_hourly"), "pnl"] += 250.0
     daily[daily["id"] != "ibs_tech"].to_csv(out / "shadow_daily.csv", index=False)

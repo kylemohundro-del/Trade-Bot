@@ -103,6 +103,12 @@ The realistic target is beating the stock market. Each study reports how far its
   $3,900, a bad one (1 in 10) lost about $2,000, the worst lost $6,100. With every seat and the options
   seat: typical +$9,200, bad -$4,900, worst -$19,100.
 - What gets decided afterwards is already written down: `results/february_review.md`.
+- The leads wait in a shadow test (`results/shadow.md`): 16 rules already on record, frozen on Dec 6, scored on
+  every day from Dec 7 beside the live rule they would replace. No orders, no end date. Each rule was checked
+  against its registered trial on ten years of real prices (21 of 21 match). It reads a lead only at day 40, 80,
+  120 and 250, and only a difference bigger than luck counts. Honest limit: at the backtests' own pace the
+  quickest lead needs about 3.7 years of fresh days to stand clear of luck, and half need more than ten. It
+  catches a rule that breaks and keeps the record growing; it does not settle those questions.
 - What 40 days cannot prove: that the edge is real. Forty days of results are mostly noise. The case for
   the edge rests on the backtest's unseen half plus however long paper trading continues.
 - These strategies earn most of their profit on a handful of big trend days a year. Missing one costs a
@@ -134,6 +140,7 @@ The realistic target is beating the stock market. Each study reports how far its
 | `backtest.py`, `backtest_options.py`, `sizing.py` | Shares backtest, options backtest on real quotes, bet sizing |
 | `tracking.py`, `report.py` | Paper vs backtest; daily scoreboard |
 | `rehearsal.py` | Replays recent real days through the live bot code with a fake broker; run before any bot change goes live |
+| `shadow.py` | The shadow test: every lead scored on each new day beside the live rule, no orders (`results/shadow.md`) |
 | `research_*.py` | Studies. `research_score.py` is the luck test and the trial registry |
 | `results/` | Study output, `research_ledger.md`, `research_queue.md`, `trials.csv` |
 | `CLAUDE.md` | Working rules for any Claude session in this repo |

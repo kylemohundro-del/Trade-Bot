@@ -45,15 +45,15 @@ jobs:
             zoo7-data-
             zoo6-data-
             basket-data-
-      - name: Dry run on past days
-        run: python shadow.py --dryrun "${{ github.event.inputs.dryrun_from || '2025-12-08' }}" 2>&1 | tee shadow_dryrun_log.txt
-        continue-on-error: true
-      - name: Commit the dry run
-        if: always()
-        run: bash .github/commit_results.sh "shadow dry run" results/shadow_dryrun.md shadow_dryrun_log.txt
       - name: History check
         run: python shadow.py --history 2>&1 | tee shadow_history_log.txt
         continue-on-error: true
       - name: Commit the history check
         if: always()
         run: bash .github/commit_results.sh "shadow history" results/shadow_reference.md results/shadow_reference.csv shadow_history_log.txt
+      - name: Dry run on past days
+        run: python shadow.py --dryrun "${{ github.event.inputs.dryrun_from || '2025-12-08' }}" 2>&1 | tee shadow_dryrun_log.txt
+        continue-on-error: true
+      - name: Commit the dry run
+        if: always()
+        run: bash .github/commit_results.sh "shadow dry run" results/shadow_dryrun.md shadow_dryrun_log.txt

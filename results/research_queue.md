@@ -11,7 +11,8 @@ Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 137 wait for SEC data from Kyle's Mac (`~/Projects/trade-bot-sec/pull_sec.py`). A new idea now has to beat
 a Sharpe near 1.28 on the older half, so more backtests on the same ten years mostly raise the bar. The
 open questions and the evidence for each are in `february_review.md`; the 40-day paper test supplies the
-fresh data.
+fresh data. From Dec 7 every lead is also scored daily in the shadow test (`shadow.md`): registered rules
+only, so no trials are added, and no study is needed to keep it running.
 
 **Batches of Dec 6 (Studies 61 to 83, then 84 to 133):** all twenty registered before any ran, so they run side by side.
 

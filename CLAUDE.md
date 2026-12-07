@@ -57,6 +57,25 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   `gh api "repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/runs?per_page=5"`
   A scheduled Claude task ("Paper bot morning start", weekdays 8:43 and 9:43 AM ET, a fresh session each
   time) does this every trading day. Do not create or re-arm per-day start reminders.
+- **Shadow test** (`shadow.py`, scoreboard in `results/shadow.md`; Kyle asked for it on Dec 6 and wants it to run
+  for a long time, so it has no end date). Every lead from the February review, frozen on Dec 6, scored on each
+  trading day from Dec 7 beside the Dec 7 live rule of its seat, at fixed sizes. It reads prices after the close:
+  no orders, none of the bot's code, the paper test untouched. It is the second job of `tracking.yml`, which the
+  4:25 PM review starts (backups: a weekday cron at 4:40 PM and the Saturday run; a missed day is filled in by
+  the next run, because every run rescores all days from Dec 7).
+  - Frozen: the 16 rules, the controls, sizes, costs, risk scales and the reading rule (`tests/test_shadow.py`
+    pins the fingerprint). Every line is a trial already on record, so it adds NO trials. Do not add, edit or
+    delete a line: a new rule goes through the research protocol; a line that is adopted or dropped gets
+    `"until": "YYYY-MM-DD"` and a ledger row.
+  - Readings happen only at day 40, 80, 120, 250 and every 250 after, and need 2.5 standard errors. Between
+    readings the numbers are a tally, nothing more.
+  - What it can do: catch a rule that has stopped working, and keep an honest record growing. What it cannot:
+    settle the February questions. At the backtests' own pace the quickest lead needs about 3.7 years of fresh
+    days and half need more than ten (`results/shadow_reference.md`). Those decisions rest on the ten-year
+    tests and on the paper test's measured fill cost.
+  - After a change to `shadow.py`, `signals.py` or `strategy.py`: `python tests/test_shadow.py`, then the
+    `shadow-check` workflow (every rule over 2016 to Dec 4, 2026 against its registered trial: 21 of 21 must
+    match; and a dry run against the one-year rehearsal).
 - Live logs: `logs/` (`decisions.csv`, `watch.csv` (every seat, every minute), `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
@@ -131,6 +150,7 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
 - No nightly research task. New studies run only when Kyle asks.
 - The TSLA VWAP band probe seat waits for the February review.
 - The repo stays public until real money goes in (private would cost about $70 a month in machine time).
+- The shadow test runs with no end date (asked for by voice, Dec 6).
 
 ## Daily review (the 4:25 PM task), in this order
 
@@ -138,16 +158,20 @@ A standing scheduled task ("Daily paper-trading review (weekdays)", 4:25 PM New 
 each time) runs this. Do not create or re-arm per-day review reminders.
 
 
-1. `git pull`. Start a same-day tracking run and wait for it (full-market data is complete by 4:16 PM):
+1. `git pull`. Start a same-day tracking run and wait for both of its jobs, `run` then `shadow` (full-market
+   data is complete by 4:16 PM; started earlier, the shadow job leaves today out):
    `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/tracking.yml/dispatches -f ref=main`
 2. Read `logs/report.md`, today's rows of `trades.csv`, `errors.csv`, `skips.csv`, `reconcile.csv`,
-   `safety.csv`, `data_audit.csv`, `equity.csv`, then `results/tracking.md`.
+   `safety.csv`, `data_audit.csv`, `equity.csv`, then `results/tracking.md`, then the top and the "Checks"
+   section of `results/shadow.md`.
 3. Normal, not problems: `skips.csv` lines "pressure filter: no new long/short" (the QQQ filter working);
    trades with reason `vwap_exit` (the minute watcher); about 330 `watch.csv` rows per seat on a full day.
 4. Problems: any `errors.csv` row (a few "watch pass took longer" rows a day are tolerable, more are not);
    a missed decision; a `reconcile.csv` or `safety.csv` row; fewer than 300 watch rows for a seat; a
-   **differs** flag in tracking; a position open after 15:57.
-5. Report to Kyle in 3 to 5 lines: P&L by seat and total, what went wrong, what was fixed.
+   **differs** flag in tracking; a position open after 15:57. In `results/shadow.md`: a "through" date that is
+   not today, "Problems this run" above 0, or past days whose numbers changed.
+5. Report to Kyle in 3 to 5 lines: P&L by seat and total, what went wrong, what was fixed. The shadow test gets
+   a line only on a reading day (40, 80, 120, 250) or when it has a problem: its daily tally is noise.
 6. A bug fix: `python tests/test_bot.py`, then the rehearsal workflow, then push (after 4:10 PM).
 
 Known small gaps, measured, not bugs: the morning and afternoon jobs change over at 12:30, so 1 to 3 minutes
