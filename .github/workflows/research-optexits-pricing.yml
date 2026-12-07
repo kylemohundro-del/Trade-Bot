@@ -19,6 +19,10 @@ jobs:
       DATABENTO_BUDGET: ${{ vars.DATABENTO_BUDGET || '100' }}   # hard $ cap on option data per run
     steps:
       - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

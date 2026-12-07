@@ -9,11 +9,14 @@ from alpaca.trading.client import TradingClient
 from alpaca.trading.enums import OrderClass, OrderSide, PositionIntent, TimeInForce
 from alpaca.trading.requests import GetOrderByIdRequest, MarketOrderRequest, OptionLegRequest
 
+from data import with_timeout
+
 PAPER = True  # v1.x never trades real money
+REQUEST_TIMEOUT = 20   # seconds; see data.with_timeout
 
 
 def trading() -> TradingClient:
-    return TradingClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"], paper=PAPER)
+    return with_timeout(TradingClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"], paper=PAPER), REQUEST_TIMEOUT)
 
 
 def _coid(tag: str) -> str:
@@ -76,7 +79,7 @@ def quotes(symbols: list[str]) -> dict:
     from alpaca.data.historical.option import OptionHistoricalDataClient
     from alpaca.data.requests import OptionLatestQuoteRequest
 
-    c = OptionHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"])
+    c = with_timeout(OptionHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"]), REQUEST_TIMEOUT)
     q = c.get_option_latest_quote(OptionLatestQuoteRequest(symbol_or_symbols=symbols, feed=OptionsFeed.INDICATIVE))
     return {s: (float(v.bid_price or 0), float(v.ask_price or 0)) for s, v in q.items()}
 

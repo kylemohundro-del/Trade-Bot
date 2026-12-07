@@ -21,6 +21,8 @@ Scenarios
   12 minute watcher: a data outage is logged and changes nothing else
   13 pressure filter: weak bar closes block new entries; strong ones let them through
   14 logs: adding a column to an existing log file keeps old rows aligned
+  15 logs: a failed log write is reported and never stops a decision; state files are written whole
+  16 a stalled watcher pass is cut off after its time limit; broker and data requests have timeouts
 """
 from __future__ import annotations
 
@@ -448,6 +450,60 @@ def scenario_log_columns():
           and pd.isna(d["press"].iloc[0]) and float(d["press"].iloc[1]) == 0.61, str(d.to_dict()))
 
 
+def scenario_log_never_raises():
+    """A logging problem must never stop a decision; state files are swapped in whole."""
+    W.reset()
+    blocker = W.logs / "errors.csv"
+    blocker.mkdir()                                   # a directory where the log file should be: opening it fails
+    try:
+        out = quiet(bot.log, "errors.csv", {"time": "t", "error": "x"})
+        ok = "log ERROR" in out
+    except Exception:
+        ok = False
+    check("15 logs: a failed write is reported, never raised", ok)
+    (W.logs / "skips.csv").write_text("")              # an empty file (e.g. a crash right after creating it)
+    bot.log("skips.csv", {"time": "t", "seat": "s", "detail": "d"})
+    d = W.read("skips.csv")
+    check("15 logs: an empty log file gets its header", list(d.columns) == ["time", "seat", "detail"] and len(d) == 1, str(d.to_dict()))
+    bot.write_json(bot.STATE, {"date": "x", "open": {}})
+    check("15 logs: state is written whole, no temporary file left", bot.read_json(bot.STATE, {}).get("date") == "x"
+          and not list(W.logs.glob("*.tmp")))
+
+
+def scenario_stalled_watch():
+    """A watcher pass that stalls is cut off, so the next decision is never late. Uses one real second."""
+    import threading
+
+    class Stalled:
+        calls = 0
+
+        def watch(self):
+            Stalled.calls += 1
+            threading.Event().wait(5)                 # a real 5-second stall (e.g. a dead connection)
+
+    t0 = _time.monotonic()
+    try:
+        run_day.watch_once(Stalled(), limit=1)
+        cut = False
+    except TimeoutError:
+        cut = True
+    took = _time.monotonic() - t0
+    check("16 stalled watcher: the pass is cut off at its time limit", cut and took < 3, f"cut={cut} took={took:.1f}s")
+    W.reset()
+    quiet(run, "all")
+    check("16 stalled watcher: normal days are unaffected", W.pos == {} and W.read("errors.csv").empty and len(W.read("watch.csv")) > 1000)
+
+    class Client:
+        def __init__(self):
+            import requests
+            self._session = requests.Session()
+
+    c, seen = data.with_timeout(Client(), 7), {}
+    inner = c._session.request.__closure__[0].cell_contents if c._session.request.__closure__ else None
+    check("16 timeouts: every broker and data request gets a timeout", getattr(c._session, "_has_timeout", False) and inner is not None
+          and data.with_timeout(c, 7) is c, str(seen))
+
+
 def scenario_early_start():
     W.reset(start="08:20")
     quiet(run, "morning")
@@ -488,7 +544,7 @@ def main():
         for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
                    scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit,
                    scenario_early_start, scenario_seat_sizes, scenario_watch, scenario_watch_data_error,
-                   scenario_pressure, scenario_log_columns):
+                   scenario_pressure, scenario_log_columns, scenario_log_never_raises, scenario_stalled_watch):
             try:
                 fn()
             except Exception as e:

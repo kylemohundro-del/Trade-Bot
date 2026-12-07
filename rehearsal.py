@@ -1,0 +1,227 @@
+"""
+Dress rehearsal: replay recent REAL trading days through the live bot code (run_day.py + bot.py, unchanged)
+with a fake clock and a fake broker, feeding it the market data it would really have seen at each moment
+(one exchange, IEX, for the newest 15 minutes; full-market data once it is 15 minutes old), and compare
+every trade with the backtest of the same days.
+
+It answers, before a change goes live, the question the 40-day paper test asks: does the bot do what its
+backtest says? The offline tests (tests/test_bot.py) cannot: their made-up IEX feed is a copy of the
+full-market feed. Read-only: prices are downloaded, no order is placed.
+
+  python rehearsal.py --days 10        # on GitHub (Alpaca data keys); writes results/rehearsal.md
+  python rehearsal.py --offline        # made-up data, to test this script itself; writes to /tmp
+
+Fills: every order fills at the full-market close of the last finished minute, the price the backtest
+uses, so differences come only from what the bot saw and did, not from fill luck. The options seat is
+replayed on made-up option prices (real ones cost money): its trades are listed, not scored.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).parent
+sys.path.insert(0, str(ROOT / "tests"))
+
+import config as C
+import data
+import signals
+import strategy as S
+import test_bot as T                     # the offline test harness: fake clock, fake broker
+import tracking
+from backtest import run_shares
+
+ET = "America/New_York"
+SIP: dict = {}
+IEX: dict = {}
+
+
+def minute_of(stamp) -> int:
+    t = pd.Timestamp(stamp)
+    return (t.hour - 9) * 60 + t.minute - 30
+
+
+def real_fetch(sym, start, end, feed="sip", adjustment="raw"):
+    """What Alpaca would have returned at the fake clock's "now": finished bars only, and full-market (SIP)
+    bars only once they are 15 minutes old (the free plan's rule)."""
+    src = IEX[sym] if feed == "iex" else SIP[sym]
+    now = pd.Timestamp(T.W.now)
+    done = src.index + pd.Timedelta(minutes=1)
+    ok = (src.index >= pd.Timestamp(start)) & (src.index <= pd.Timestamp(end)) & (done <= now)
+    if feed != "iex":
+        ok &= done <= now - pd.Timedelta(minutes=15)
+    return src[ok].copy()
+
+
+def last_close(sym: str) -> float:
+    s = SIP[sym]
+    return float(s[s.index + pd.Timedelta(minutes=1) <= pd.Timestamp(T.W.now)]["close"].iloc[-1])
+
+
+def market(tc, symbol, qty, side, tag, intent=None):
+    if len(symbol) > 6:                  # an option: the harness's made-up price
+        return T.fake_market(tc, symbol, qty, side, tag, intent)
+    T.W.fill(symbol, qty if side == "buy" else -qty)
+    T.W.orders.append((T.W.now.strftime("%H:%M"), side, qty, symbol))
+    return last_close(symbol), qty
+
+
+def download(symbols, days: int):
+    end = pd.Timestamp.now(tz=ET) - pd.Timedelta(minutes=20)
+    start = end - pd.Timedelta(days=int(days * 1.6) + 60)
+    for s in symbols:
+        SIP[s] = data.fetch_minutes(s, start.to_pydatetime(), end.to_pydatetime(), feed="sip", adjustment="split")
+    all_days = sorted(set(SIP[symbols[0]].index.date))
+    today = pd.Timestamp.now(tz=ET).date()
+    test_days = [d for d in all_days if d < today][-days:]
+    first = pd.Timestamp(test_days[0]).tz_localize(ET)
+    for s in symbols:
+        IEX[s] = data.fetch_minutes(s, first.to_pydatetime(), end.to_pydatetime(), feed="iex")
+        print(f"{s}: {len(SIP[s]):,} full-market bars, {len(IEX[s]):,} IEX bars", flush=True)
+    return test_days
+
+
+def made_up(symbols):
+    """Offline: the harness's synthetic bars for every symbol; IEX = the same prices with 30% of minutes
+    missing and a little noise, so the two feeds disagree the way real ones do."""
+    rng = np.random.default_rng(4)
+    for k, s in enumerate(symbols):
+        b = T.make_bars(seed=3 + k)
+        SIP[s] = b
+        x = b[rng.random(len(b)) > 0.3].copy()
+        noise = 1 + rng.normal(0, 0.0002, len(x))
+        for c in ("open", "high", "low", "close"):
+            x[c] = x[c] * noise
+        x["volume"] = x["volume"] * 0.03
+        IEX[s] = x
+    return sorted(set(SIP[symbols[0]].index.date))[-3:]
+
+
+def backtest_trades(sig_day: pd.DataFrame):
+    out, pos, entry = [], 0, None
+    for r in sig_day.itertuples():
+        t = int(r.target)
+        if t != pos:
+            if pos:
+                out.append((entry, int(r.m), pos))
+            pos, entry = t, int(r.m)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=10)
+    ap.add_argument("--offline", action="store_true")
+    args = ap.parse_args()
+    out_dir = Path("/tmp/rehearsal_offline") if args.offline else ROOT / "results"
+    shares = {s: c for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind", "shares") == "shares"}
+    symbols = sorted({c["symbol"] for c in C.SEATS.values() if c.get("enabled")})
+    days = made_up(symbols) if args.offline else download(symbols, args.days)
+
+    T.install()
+    T.bot.fetch_minutes = real_fetch
+    T.B.market = market
+    T.BARS = SIP["QQQ"] if "QQQ" in SIP else SIP[symbols[0]]      # the harness prices options off this
+    C.TEST_START = "2000-01-01"                                   # the backtest side uses the new rules on every day
+
+    sigs = {}
+    for seat, cfg in shares.items():
+        sig = tracking.bot_signals(SIP[cfg["symbol"]], cfg)
+        sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * C.SIZE_MULT)
+        if cfg.get("entry_filter") != "pressure":
+            sig = signals.add_pressure(sig, SIP[cfg["symbol"]])
+        sigs[seat] = sig
+
+    rows, problems, opt_trades, press_rows = [], [], 0, []
+    counts = {"same": 0, "exit differs": 0, "backtest only": 0, "bot only": 0}
+    watch_rows = 0
+    for day in days:
+        T.TEST_DAY = day
+        last_bar = SIP[symbols[0]][SIP[symbols[0]].index.date == day].index.max()
+        half = last_bar.hour < 15
+        T.W.reset(close="13:00" if half else "16:00")
+        T.quiet(T.run, "all")
+        tr, dec, err, wt = T.W.read("trades.csv"), T.W.read("decisions.csv"), T.W.read("errors.csv"), T.W.read("watch.csv")
+        watch_rows += len(wt)
+        for e in ([] if err.empty else err.itertuples()):
+            problems.append(f"{day} {e.time}: {e.error}")
+        if T.W.pos:
+            problems.append(f"{day}: positions left open at the end: {T.W.pos}")
+        if len(tr):
+            opt_trades += int((~tr["seat"].isin(shares)).sum())
+        for seat, cfg in shares.items():
+            sd = sigs[seat][sigs[seat]["date"] == day]
+            if sd.empty:
+                problems.append(f"{day} {seat}: no backtest rows for this day")
+                continue
+            bt = backtest_trades(sd)
+            mine = tr[tr["seat"] == seat] if len(tr) else tr
+            bot_tr = [(minute_of(r.entry_time), minute_of(r.exit_time), int(r.side)) for r in mine.itertuples()]
+            left = list(bot_tr)
+            for (e, x, s) in bt:
+                hit = next((b for b in left if b[0] == e and b[2] == s), None)
+                if hit is None:
+                    counts["backtest only"] += 1
+                    continue
+                left.remove(hit)
+                counts["same" if abs(hit[1] - x) <= 1 else "exit differs"] += 1
+            counts["bot only"] += len(left)
+            one = run_shares(sd, start_equity=float(cfg["capital"]))
+            bt_pnl = float(one["pnl"].iloc[0]) if len(one) else 0.0
+            bot_pnl = float(mine["pnl"].sum()) if len(mine) else 0.0
+            rows.append((str(day), seat, cfg["symbol"], len(bot_tr), len(bt), round(bot_pnl, 2), round(bt_pnl, 2)))
+            # the pressure reading at each decision: bot's stitched feed vs the full market
+            dd = dec[dec["symbol"] == cfg["symbol"]] if len(dec) else dec
+            by_m = sd.set_index("m")
+            for r in dd.itertuples():
+                if int(r.minute) in by_m.index and hasattr(r, "press"):
+                    b = by_m.loc[int(r.minute)]
+                    raw = S.decide(b["price"], b["ub"], b["lb"], b["vwap"])
+                    press_rows.append((cfg["symbol"], int(r.target) != raw, int(r.target), raw,
+                                       float(r.press), float(b["press"])))
+        print(f"{day} done ({'half day' if half else 'full day'})", flush=True)
+
+    R = pd.DataFrame(rows, columns=["day", "seat", "symbol", "bot_trades", "backtest_trades", "bot_pnl", "backtest_pnl"])
+    P = pd.DataFrame(press_rows, columns=["symbol", "target_differs", "bot_target", "bt_target", "bot_press", "bt_press"])
+    total = sum(counts.values())
+    L = ["# Dress rehearsal: the live bot code replayed on real days", "",
+         f"{len(days)} trading days ({days[0]} to {days[-1]}), {len(shares)} shares seats, fake broker, no orders placed. "
+         "The bot saw the data it would really have had: IEX prices for the newest 15 minutes, full-market prices after "
+         "that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute.", "",
+         f"- Errors during the replay: {len(problems)}",
+         f"- Watcher rows logged: {watch_rows:,} (every enabled seat, every minute between decisions)",
+         f"- Shares trades compared: {total}. Same entry and exit: {counts['same']}. Same entry, different exit minute: "
+         f"{counts['exit differs']}. In the backtest only: {counts['backtest only']}. In the bot only: {counts['bot only']}.",
+         f"- Decisions where the bot's band-rule answer differed from the full-market answer: {int(P['target_differs'].sum())} of {len(P)}"
+         if len(P) else "- No decisions recorded",
+         f"- Options seat trades (made-up option prices, not scored): {opt_trades}", ""]
+    if len(P):
+        q = P[P["symbol"] == "QQQ"]
+        want = q[q["bt_target"] != 0]
+        flips = int(((want["bot_press"] > 0.5) != (want["bt_press"] > 0.5)).sum()) if len(want) else 0
+        L += [f"QQQ's pressure filter (decisions where the band rule gave a side): the bot's reading landed on the other side "
+              f"of 0.5 from the full-market reading in {flips} of {len(want)}.", ""]
+    L += ["| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | Daily correlation |", "|---|---|---|---|---|---|---|"]
+    for seat, g in R.groupby("seat", sort=False):
+        c = np.corrcoef(g["bot_pnl"], g["backtest_pnl"])[0, 1] if len(g) > 2 and g["bot_pnl"].std() > 0 and g["backtest_pnl"].std() > 0 else np.nan
+        L.append(f"| {seat} ({g['symbol'].iloc[0]}) | {len(g)} | {int(g['bot_trades'].sum())} | {int(g['backtest_trades'].sum())} | "
+                 f"{g['bot_pnl'].sum():,.0f} | {g['backtest_pnl'].sum():,.0f} | {c:.2f} |")
+    L += ["", "Backtest P&L includes $0.0045 a share in costs; the replay's fake broker charges none, so small gaps are expected.", ""]
+    if problems:
+        L += ["## Problems", ""] + [f"- {p}" for p in problems[:40]] + [""]
+    L += ["## Day by day", "", "| Day | Seat | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ |", "|---|---|---|---|---|---|"]
+    L += [f"| {r.day} | {r.seat} | {r.bot_trades} | {r.backtest_trades} | {r.bot_pnl:,.0f} | {r.backtest_pnl:,.0f} |" for r in R.itertuples()]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "rehearsal.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L[:14 + len(shares)]))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    dt.datetime  # (kept: the harness swaps bot.datetime, not this module's)
+    sys.exit(main())

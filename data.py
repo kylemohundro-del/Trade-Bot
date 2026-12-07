@@ -18,10 +18,26 @@ ET = "America/New_York"
 CACHE = Path(__file__).parent / "data"
 
 
+def with_timeout(client, seconds: float):
+    """Alpaca's SDK sends requests with no timeout, so one stalled connection would hang the trading day.
+    Give every request of this client a timeout (seconds without a byte from the server)."""
+    session = getattr(client, "_session", None)
+    if session is not None and not getattr(session, "_has_timeout", False):
+        send = session.request
+
+        def request(method, url, **kw):
+            kw.setdefault("timeout", seconds)
+            return send(method, url, **kw)
+
+        session.request = request
+        session._has_timeout = True
+    return client
+
+
 def _client():
     from alpaca.data.historical import StockHistoricalDataClient
 
-    return StockHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"])
+    return with_timeout(StockHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"]), 30)
 
 
 def fetch_minutes(symbol: str, start: datetime, end: datetime, feed: str = "sip",

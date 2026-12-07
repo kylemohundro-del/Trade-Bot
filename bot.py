@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -40,25 +41,36 @@ OPTION_SEATS = tuple(sorted(OPTION_SEATS, key=lambda s: C.SEATS[s]["kind"] != "c
 
 # ---------------- files ----------------
 def log(name: str, row: dict):
+    """Append a row to logs/<name>. Never raises: a logging problem must not stop a decision or an exit."""
+    try:
+        _log(name, row)
+    except Exception as e:
+        print(f"log ERROR {name}: {type(e).__name__}: {e} | row {row}", flush=True)
+
+
+def _log(name: str, row: dict):
     LOGS.mkdir(exist_ok=True)
     path = LOGS / name
-    new = not path.exists()
+    new = not path.exists() or path.stat().st_size == 0
     fields = list(row.keys())
     if not new:
         with path.open(newline="") as f:
             head = next(csv.reader(f), [])
         if head and set(fields) - set(head):
-            # a new column (e.g. decisions.csv "press"): rewrite the file once with the wider header
+            # a new column (e.g. decisions.csv "press"): rewrite the file once with the wider header.
+            # Written to a temporary file and swapped in, so a failure cannot leave a half-written log.
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
             head += [k for k in fields if k not in head]
-            with path.open("w", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=head)
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            with tmp.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=head, restval="", extrasaction="ignore")
                 w.writeheader()
                 w.writerows(old)
+            os.replace(tmp, path)
         fields = head or fields
     with path.open("a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, restval="")
+        w = csv.DictWriter(f, fieldnames=fields, restval="", extrasaction="ignore")
         if new:
             w.writeheader()
         w.writerow(row)
@@ -72,8 +84,11 @@ def read_json(path: Path, default):
 
 
 def write_json(path: Path, obj):
+    """Written to a temporary file and swapped in: an interrupted write cannot leave a broken state file."""
     LOGS.mkdir(exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2))
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2))
+    os.replace(tmp, path)
 
 
 def option_root(sym: str) -> str:

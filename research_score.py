@@ -24,11 +24,24 @@ to costs have very negative Sharpes, and counting those as "noise" would push th
 
 The script records the study's trials (replacing an earlier run of the same study), recomputes the bar,
 and writes results/<study>_score.md.
+
+Two rules added 2026-12-06, after one day's batches took the registry from 468 to 5,000 trials:
+
+  trials_at   Each trial is judged against the number of trials on record WHEN IT WAS SCORED ("all trials so
+              far"), and keeps that verdict. Before this, every verdict was recomputed against the latest
+              total, so 4,500 later tests of QQQ-rule tweaks had quietly turned the original QQQ rule itself
+              (tested first, from a published paper) into "luck-level". A NEW strategy still faces the full
+              count. Rows recorded before this rule are back-filled in study-number order.
+  copy_of     A trial whose daily returns move with a live seat's own backtest (correlation 0.7 or more) is a
+              variant of that seat, not a new strategy. It would clear the luck bar just by being a copy, so
+              its verdict reads "variant of the QQQ seat": judge it against that seat's baseline in the study's
+              own summary. Only a plain PASS earns a probe seat.
 """
 from __future__ import annotations
 
 import argparse
 import math
+import re
 from datetime import date
 from pathlib import Path
 from statistics import NormalDist
@@ -42,7 +55,20 @@ ROOT = Path(__file__).parent
 OUT = ROOT / "results"
 REGISTRY = OUT / "trials.csv"
 COLS = ["study", "variant", "pick_sharpe", "unseen_sharpe", "pick_days", "unseen_days", "skew", "kurt", "recorded",
-        "unseen_harsh"]
+        "unseen_harsh", "trials_at", "copy_of"]
+# The live seats' own backtests (file in results/, column). A trial that moves with one of them is a variant of it.
+LIVE_REFS = {
+    "QQQ seat": [("batch_s71_daily_returns.csv", "close location agrees (real)"),
+                 ("qqq_exits_daily_returns.csv", "B: exit on a VWAP cross (real)")],
+    "SPY seat": [("exits_spy_daily_returns.csv", "B: exit on a VWAP cross (real)")],
+    "XLK seat": [("exits_xlk_daily_returns.csv", "B: exit on a VWAP cross (real)")],
+    "SMH seat": [("exits_smh_daily_returns.csv", "B: exit on a VWAP cross (real)")],
+    "TSLA seat": [("exits_tsla_daily_returns.csv", "B: exit on a VWAP cross (real)")],
+}
+COPY_CORR = 0.7
+SEAT_ORIGINS = ("study1-etfs", "study9-megacaps")     # where the seats' own rules were first tested: never "copies"
+# Variants by construction whose scored file is no longer in results/ under the same column names
+KNOWN_VARIANTS = {"study23-qqq-tune": "QQQ seat"}
 N01 = NormalDist()
 GAMMA = 0.5772156649
 
@@ -66,7 +92,62 @@ def trial_row(study: str, name: str, r: pd.Series, split=None) -> dict | None:
 
 
 def load_registry() -> pd.DataFrame:
-    return pd.read_csv(REGISTRY).reindex(columns=COLS) if REGISTRY.exists() else pd.DataFrame(columns=COLS)
+    reg = pd.read_csv(REGISTRY).reindex(columns=COLS) if REGISTRY.exists() else pd.DataFrame(columns=COLS)
+    reg["copy_of"] = reg["copy_of"].astype(object).where(reg["copy_of"].notna(), "")
+    return reg
+
+
+def study_number(study: str) -> int:
+    m = re.match(r"study(\d+)", str(study))
+    return int(m.group(1)) if m else 10 ** 6
+
+
+def fill_trials_at(reg: pd.DataFrame) -> pd.DataFrame:
+    """Rows without trials_at (recorded before 2026-12-06): the number of trials in studies numbered up to
+    and including theirs. Study numbers were handed out in the order the studies were registered."""
+    reg = reg.copy()
+    if reg["trials_at"].notna().all():
+        return reg
+    num = reg["study"].map(study_number)
+    upto = num.map(num.value_counts().sort_index().cumsum())
+    reg["trials_at"] = reg["trials_at"].where(reg["trials_at"].notna(), upto)
+    return reg
+
+
+_REFS = None
+
+
+def live_refs() -> dict:
+    global _REFS
+    if _REFS is None:
+        _REFS = {}
+        for seat, sources in LIVE_REFS.items():
+            for f, col in sources:
+                if (OUT / f).exists():
+                    d = pd.read_csv(OUT / f, index_col=0, parse_dates=True)
+                    if col in d.columns:
+                        x = d[col].dropna()
+                        x.index = pd.Index(x.index.date)
+                        _REFS.setdefault(seat, []).append(x)
+    return _REFS
+
+
+def copy_of(study: str, r: pd.Series) -> str:
+    """Name of the live seat this trial's daily returns move with (correlation >= COPY_CORR), or ""."""
+    if str(study).startswith(SEAT_ORIGINS):
+        return ""
+    r = pd.Series(r).dropna()
+    r.index = pd.Index(r.index)
+    best, name = COPY_CORR, ""
+    for seat, refs in live_refs().items():
+        for x in refs:
+            j = r.index.intersection(x.index)
+            if len(j) < 250 or r[j].std() == 0:
+                continue
+            c = float(np.corrcoef(r[j].values, x[j].values)[0, 1])
+            if c >= best:
+                best, name = c, seat
+    return name
 
 
 def luck_z(n: int) -> float:
@@ -99,6 +180,8 @@ def verdict(row) -> str:
         return "beat the luck bar, failed unseen"
     if row.get("unseen_harsh") <= 0:      # NaN (not supplied) compares False and does not block
         return "passed, but loses at harsh costs"
+    if isinstance(row.get("copy_of"), str) and row.get("copy_of"):
+        return f"variant of the {row['copy_of']}"     # clears the bar by being a copy: judge it against its baseline
     return "PASS"
 
 
@@ -127,10 +210,11 @@ def from_table(path: Path, study: str) -> list[dict]:
 
 
 def scored(reg: pd.DataFrame) -> tuple[pd.DataFrame, float, int]:
+    """Each trial against the trials on record when it was scored (trials_at); the bar and n returned are
+    today's, the ones a NEW strategy faces."""
     bar, n = luck_bar(reg)
-    z0 = luck_z(n)
-    out = reg.copy()
-    out["dsr"] = [deflated(r, z0) for _, r in out.iterrows()]
+    out = fill_trials_at(reg)
+    out["dsr"] = [deflated(r, luck_z(int(r["trials_at"]))) for _, r in out.iterrows()]
     out["verdict"] = [verdict(r) for _, r in out.iterrows()]
     return out, bar, n
 
@@ -155,14 +239,55 @@ def main():
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--standings", action="store_true")
     ap.add_argument("--no-save", action="store_true", help="score without recording (for offline tests)")
+    ap.add_argument("--retag", action="store_true",
+                    help="back-fill trials_at and copy_of for rows recorded before those columns existed")
     args = ap.parse_args()
 
     reg = load_registry()
+    if args.retag:
+        reg = fill_trials_at(reg)
+        s, _, _ = scored(reg)
+        index, cache, tagged, unknown = {}, {}, 0, 0
+        for f in sorted(OUT.glob("*daily_returns*.csv")):
+            for c in pd.read_csv(f, nrows=0).columns[1:]:
+                index.setdefault(c, []).append(f)
+        for study, seat in KNOWN_VARIANTS.items():
+            reg.loc[(reg["study"] == study) & (reg["copy_of"] == ""), "copy_of"] = seat
+        for i, r in s[(s["dsr"] > 0.95) & (s["copy_of"] == "")].iterrows():
+            if r["study"] in KNOWN_VARIANTS:
+                continue
+            found = False
+            for f in index.get(r["variant"], []):
+                if f not in cache:
+                    d = pd.read_csv(f, index_col=0, parse_dates=True)
+                    d.index = pd.Index(d.index.date)
+                    cache[f] = d
+                x = cache[f][r["variant"]].dropna()
+                a = x[pd.Index(x.index) < R.UNSEEN_FROM]
+                if len(a) > 2 and a.std() > 0 and abs(ann(a.mean() / a.std(ddof=1)) - r["pick_sharpe"]) < 1e-6:
+                    reg.loc[i, "copy_of"] = copy_of(r["study"], x)       # the series this row was scored from
+                    tagged += bool(reg.loc[i, "copy_of"])
+                    found = True
+                    break
+            unknown += not found
+            if not found:
+                print(f"  no return series found for {r['study']}: {r['variant']}")
+        reg.to_csv(REGISTRY, index=False)
+        print(f"trials_at filled for {len(reg)} rows; {tagged} rows tagged as variants of a live seat; "
+              f"{unknown} rows above the bar had no return series to check")
+        return
     if args.standings:
         s, bar, n = scored(reg)
-        print(f"{n} trials on record. Luck bar: the best no-edge trial would show a Sharpe near {bar:.2f} over 8 years "
-              f"of pick data ({luck_z(n) * math.sqrt(252 / 505):.2f} over 2 years).\n")
-        print("\n".join(table(s[s["dsr"] > 0.5].assign(variant=lambda d: d["study"] + ": " + d["variant"]))))
+        print(f"{n} trials on record. A NEW strategy must beat a Sharpe near {bar:.2f} over 8 years of pick data "
+              f"({luck_z(n) * math.sqrt(252 / 505):.2f} over 2 years). Each row below was judged against the trials "
+              "on record when it was scored.\n")
+        own = s[(s["copy_of"] == "") & (s["dsr"] > 0.5)]
+        print("## Strategies in their own right (only a plain PASS earns a probe seat)\n")
+        print("\n".join(table(own.assign(variant=lambda d: d["study"] + ": " + d["variant"]))))
+        var = s[s["verdict"].str.startswith("variant")]
+        print(f"\n## Variants of live seats that clear the bar as copies: {len(var)} "
+              "(judge each against its seat's baseline in the study's own summary)\n")
+        print(var.groupby(["copy_of", "study"]).size().rename("trials").reset_index().to_string(index=False))
         return
     if not (args.study and args.csv):
         ap.error("need a study name and a file (or --standings)")
@@ -177,6 +302,8 @@ def main():
         d.index = pd.Index(d.index.date)
         cols = [c for c in d.columns if not args.only or args.only in c]
         rows = [x for x in (trial_row(args.study, c, d[c]) for c in cols) if x]
+        for x in rows:
+            x["copy_of"] = copy_of(args.study, d[x["variant"]])
         if args.harsh and args.only:
             for x in rows:
                 h = x["variant"].replace(args.only, args.harsh)
@@ -184,14 +311,19 @@ def main():
                 x["unseen_harsh"] = ann(u.mean() / u.std(ddof=1)) if len(u) > 20 and u.std() > 0 else np.nan
     if not rows:
         raise SystemExit("no usable trials in that file")
-    reg = pd.concat([reg[reg["study"] != args.study], pd.DataFrame(rows).reindex(columns=COLS)], ignore_index=True)
+    reg = fill_trials_at(reg)                       # older rows keep the count they were scored against
+    new = pd.DataFrame(rows).reindex(columns=COLS)
+    new["copy_of"] = new["copy_of"].astype(object).where(new["copy_of"].notna(), "")
+    reg = pd.concat([reg[reg["study"] != args.study], new], ignore_index=True)
+    reg.loc[reg["study"] == args.study, "trials_at"] = int(reg["pick_sharpe"].notna().sum())
     s, bar, n = scored(reg)
     mine = s[s["study"] == args.study]
     L = [f"# Luck-adjusted score: {args.study}", "",
          f"{n} trials on record across all studies. The luckiest of {n} strategies with no edge at all would be "
          f"expected to show a Sharpe near {bar:.2f} over 8 years of pick data (more for shorter histories). A trial "
          "survives only if its luck-adjusted score (deflated Sharpe ratio) is above 0.95, and passes only if it "
-         "then holds a Sharpe of 1.0 on the unseen half.", "",
+         "then holds a Sharpe of 1.0 on the unseen half. A trial that moves with a live seat's own backtest is "
+         "marked as a variant of that seat: compare it with the seat's baseline, not with the luck bar.", "",
          f"Survived the luck bar: {int((mine['dsr'] > 0.95).sum())} of {len(mine)}. "
          f"Passed: {int((mine['verdict'] == 'PASS').sum())}.", ""] + table(mine)
     print("\n".join(L))

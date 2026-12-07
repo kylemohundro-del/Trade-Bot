@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import subprocess
 import time
 from datetime import datetime, timedelta
@@ -34,6 +35,7 @@ ET = ZoneInfo("America/New_York")
 SPLIT = 180                              # 12:30 ET: morning job takes decisions up to here
 JOB_BUDGET = timedelta(minutes=325)      # GitHub kills a job at timeout-minutes: 340; stop before that
 SAFETY_BEFORE_CLOSE = 3                  # the safety job acts this many minutes before the bell
+WATCH_LIMIT = 45                         # real seconds one watcher pass may take (it runs every 60)
 
 
 def push_logs(label: str):
@@ -109,6 +111,24 @@ def safety(tc, open_time: datetime, session_end: int, deadline: datetime, log):
     push_logs(f"safety {datetime.now(ET):%Y-%m-%d %H:%M}")
 
 
+def watch_once(bot, limit: int = WATCH_LIMIT):
+    """One watcher pass, cut off after `limit` real seconds: the watcher makes thousands of data requests a
+    day, and a slow or stalled one must never make the next decision late."""
+    if not hasattr(signal, "SIGALRM"):
+        return bot.watch()
+
+    def late(signum, frame):
+        raise TimeoutError(f"watch pass took longer than {limit}s; cut off")
+
+    old = signal.signal(signal.SIGALRM, late)
+    signal.alarm(limit)
+    try:
+        bot.watch()
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+
+
 def watch_until(wake: datetime, bot):
     """Kyle's standing rule: between decisions, every seat is watched every minute (bot.watch). Runs each
     minute 15 seconds after the bar closes, so the data feed has published it, and stops before `wake`."""
@@ -121,7 +141,7 @@ def watch_until(wake: datetime, bot):
             return
         time.sleep((nxt - now).total_seconds())
         try:
-            bot.watch()
+            watch_once(bot)
         except Exception as e:  # the watcher must never stop the day
             print(f"watch ERROR {type(e).__name__}: {e}", flush=True)
             try:

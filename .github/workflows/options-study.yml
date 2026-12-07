@@ -31,6 +31,10 @@ jobs:
       STEP: ${{ github.event.inputs.step || '30' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
