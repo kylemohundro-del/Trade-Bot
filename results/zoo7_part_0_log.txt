@@ -1,0 +1,27 @@
+downloading SPY 2026 (Alpaca SIP) ...
+SPY LIVE done
+SPY LIVE-Q done
+SPY hourly + pressure, no minute exit done
+SPY LIVE-Q + shock skip done
+downloading QQQ 2026 (Alpaca SIP) ...
+QQQ LIVE done
+QQQ LIVE-Q done
+QQQ hourly + pressure, no minute exit done
+QQQ LIVE-Q + shock skip done
+downloading IWM 2026 (Alpaca SIP) ...
+IWM LIVE done
+IWM LIVE-Q done
+IWM hourly + pressure, no minute exit done
+IWM LIVE-Q + shock skip done
+downloading DIA 2026 (Alpaca SIP) ...
+DIA LIVE done
+DIA LIVE-Q done
+DIA hourly + pressure, no minute exit done
+DIA LIVE-Q + shock skip done
+downloading XLK 2026 (Alpaca SIP) ...
+XLK: split-adjusting 2496 days (factors [0.5, 1.0])
+XLK LIVE done
+XLK LIVE-Q done
+XLK hourly + pressure, no minute exit done
+XLK LIVE-Q + shock skip done
+500 checks written
