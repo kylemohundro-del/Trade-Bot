@@ -1,0 +1,45 @@
+name: research-checks
+# Audit checks (research_checks.py): the 40-day outlook at live size, and the IBS lead on executable prices. No new trials.
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "outlook or ibs"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: research-checks-${{ github.event.inputs.part }}
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt scikit-learn
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: checks-data-${{ github.run_id }}
+          restore-keys: |
+            zoo7-data-
+            zoo6-data-
+            basket-data-
+      - name: Study
+        run: python research_checks.py --part "${{ github.event.inputs.part }}" 2>&1 | tee checks_${{ github.event.inputs.part }}_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "checks ${{ github.event.inputs.part }}" results/outlook_40day.md results/ibs_exec_summary.md results/ibs_exec_daily_returns.csv checks_${{ github.event.inputs.part }}_log.txt
