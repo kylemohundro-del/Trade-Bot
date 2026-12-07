@@ -96,8 +96,8 @@ The realistic target is beating the stock market. Each study reports how far its
   every seat against a backtest of that exact rule.
 - What 40 days can prove: the bot does what the backtest says. Pass per seat: daily correlation with the
   backtest of 0.8 or better, no more than 2 missed days, data differences on under 5% of decisions.
-  A rehearsal on the last 20 real days (`results/rehearsal.md`) already shows the live code doing that:
-  64 of 77 trades identical to the backtest, the rest shifted by the free data feed, no errors.
+  A rehearsal on the last 250 real days (`results/rehearsal_250day.md`) already shows the live code doing
+  that: 1,063 of 1,265 trades identical to the backtest, the rest shifted by the free data feed, no errors.
 - What 40 days of this setup has looked like in the backtest, at the bot's real size
   (`results/outlook_40day.md`): the QQQ seat lost money in 1 stretch out of 5; a typical stretch made about
   $3,900, a bad one (1 in 10) lost about $2,000, the worst lost $6,100. With every seat and the options
@@ -142,8 +142,10 @@ The realistic target is beating the stock market. Each study reports how far its
 
 - Free Alpaca data: live option quotes are approximate, so paper option fills are approximate. The tracking
   job re-prices each option trade from real quotes a day later.
-- Free Alpaca data, shares: the newest 15 minutes of prices come from one exchange (IEX). In a 20-day
-  rehearsal that changed 13 of 77 trades (mostly the exit minute). Real-time full-market data is $99 a month.
+- Free Alpaca data, shares: the newest 15 minutes of prices come from one exchange (IEX). In the 250-day
+  rehearsal that moved 202 of 1,265 trades (mostly the exit minute) and cost nothing: before trading costs
+  the bot on the free feed made $6,582 more than the same bot with real-time full-market data ($99 a month),
+  a gap that luck alone explains ($7,016 either way).
 - Option history starts November 2022, so option results rest on about four years.
 - QQQ's edge is thin per trade: it is gone if fills run about 2.4 hundredths of a percent worse than the
   backtest on every buy and sell. `results/tracking.md` measures that gap every day.

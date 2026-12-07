@@ -19,7 +19,7 @@ fresh data is a veto, not a vote.
 | 5 | Drop the $5k SPY and SMH seats; more for TSLA? | They break at 0.5 to 1 bp of extra cost (zoo 7) and add little (191) | Their paper record ends | Their tracking gap in bp |
 | 6 | A $5k probe seat for the TSLA VWAP band rule (178, 187)? | Clears both bars; stable across band widths | Thin after 3 bp of costs; 0.68 correlated with the TSLA seat; TSLA was picked with hindsight; needs minute entries the bot does not have | Nothing until it is built |
 | 7 | A daily IBS seat on tech funds? | 1.10 / 1.02 / 0.88 on prices an order could get (audit); beat 98% of random-day versions | A quarter weaker than first reported; needs positions held overnight, which the bot's safety design (flat by 15:55) forbids today | A fresh 40-day run of the rule on minute bars |
-| 8 | Buy real-time full-market data ($99 a month)? | The free feed changed 13 of 77 trades in the 20-day rehearsal | Costs money; paper trading does not need it | `logs/data_audit.csv` and a long rehearsal put a dollar figure on it |
+| 8 | Buy real-time full-market data ($99 a month)? | The free feed moved 202 of 1,265 trades in the 250-day rehearsal | It cost nothing there: before costs the bot on the free feed made $6,582 more than the same bot with paid data, and luck explains $7,016 either way (`results/rehearsal_250day.md`). Paper trading does not need it | `logs/data_audit.csv`: the same comparison on the 40 live days |
 | 9 | Options seat to $20k? | The gate in `config.py`: 40 paper trades, profit factor 1.3, fills that match real quotes | Study 57: the minute exit lowers its profit | The gate itself |
 
 Closed, not for review: deciding more often than every 30 minutes (219 and 19 failed minute-entry rules);

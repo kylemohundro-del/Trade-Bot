@@ -7,6 +7,12 @@ the unseen half gets a $5k paper "probe" seat before it gets real size.
 
 Trials on record: 189 (Studies 1 to 10). Study 13 adds 26.
 
+**Status, Dec 6, 2026 (after the audit):** 5,000 trials on record. Nothing is queued. Studies 134, 135 and
+137 wait for SEC data from Kyle's Mac (`~/Projects/trade-bot-sec/pull_sec.py`). A new idea now has to beat
+a Sharpe near 1.28 on the older half, so more backtests on the same ten years mostly raise the bar. The
+open questions and the evidence for each are in `february_review.md`; the 40-day paper test supplies the
+fresh data.
+
 **Batches of Dec 6 (Studies 61 to 83, then 84 to 133):** all twenty registered before any ran, so they run side by side.
 
 **Priority (Kyle's standing rule, Dec 6, 2026):** every seat is watched every minute. The open problem is how

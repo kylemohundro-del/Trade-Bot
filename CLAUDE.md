@@ -61,10 +61,12 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
 - The bot's data on the free plan: full-market (SIP) bars only once they are 15 minutes old, one exchange
-  (IEX) for the newest 15 minutes, joined by `strategy.stitch`. The two feeds disagree enough to matter: on
-  20 real days the bot's pressure reading sat on the other side of 0.5 from the full-market reading at 14 of
-  59 QQQ entries. Study 83 tested the filter on the bot's view, so `tracking.py` replays it with that view
-  (`signals.add_bot_pressure`). Real-time full-market data is $99 a month; ask Kyle before buying anything.
+  (IEX) for the newest 15 minutes, joined by `strategy.stitch`. The two feeds disagree: on 250 real days
+  the bot's pressure reading sat on the other side of 0.5 from the full-market reading at 166 of 847 QQQ
+  decisions, and 202 of 1,265 trades moved (mostly the exit minute). Study 83 tested the filter on the bot's
+  view, so `tracking.py` replays it with that view (`signals.add_bot_pressure`). The free feed cost nothing
+  in that year: before costs the bot made $6,582 more than the same bot with real-time full-market data
+  ($99 a month), inside what luck explains (`results/rehearsal_250day.md`). Ask Kyle before buying anything.
 - Every Alpaca request has a timeout (`data.with_timeout`; the SDK sets none) and one watcher pass is cut off
   after 45 seconds (`run_day.watch_once`). `bot.log` never raises.
 - Settings: `config.py` (seats, sizes). Signal: `strategy.py` + `signals.py` (shared by bot and backtests).
@@ -135,6 +137,11 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
    **differs** flag in tracking; a position open after 15:57.
 5. Report to Kyle in 3 to 5 lines: P&L by seat and total, what went wrong, what was fixed.
 6. A bug fix: `python tests/test_bot.py`, then the rehearsal workflow, then push (after 4:10 PM).
+
+Known small gaps, measured, not bugs: the morning and afternoon jobs change over at 12:30, so 1 to 3 minutes
+go unwatched and an exit can land a few minutes after the backtest's; the options seat stops at 4 trades a
+day while its replay allows 6; the free data feed moves about 1 shares trade in 6, mostly the exit minute.
+`results/rehearsal.md` is overwritten by every rehearsal; the one-year run is kept in `rehearsal_250day.md`.
 
 ## Reporting to the owner
 
