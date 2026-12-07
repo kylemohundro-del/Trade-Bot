@@ -91,29 +91,29 @@ def _seat(rid, sym, label, trial, risk=1.0, **change):
 
 RULES = [
     # Review question 1: the buying-pressure filter on the four small seats (Studies 81, 83).
-    _seat("spy_press", "SPY", "SPY seat with the pressure filter", ("study81-pressure-other", "SPY: close location agrees (real)"), pressure=True),
-    _seat("xlk_press", "XLK", "XLK seat with the pressure filter", ("study81-pressure-other", "XLK: close location agrees (real)"), pressure=True),
-    _seat("smh_press", "SMH", "SMH seat with the pressure filter", ("study81-pressure-other", "SMH: close location agrees (real)"), pressure=True),
-    _seat("tsla_press", "TSLA", "TSLA seat with the pressure filter", ("study81-pressure-other", "TSLA: close location agrees (real)"), pressure=True),
+    _seat("spy_press", "SPY", "SPY seat with the pressure filter", ("study81-pressure-other", "SPY: close location agrees (real)"), pressure=True, risk=1.014),
+    _seat("xlk_press", "XLK", "XLK seat with the pressure filter", ("study81-pressure-other", "XLK: close location agrees (real)"), pressure=True, risk=1.035),
+    _seat("smh_press", "SMH", "SMH seat with the pressure filter", ("study81-pressure-other", "SMH: close location agrees (real)"), pressure=True, risk=1.038),
+    _seat("tsla_press", "TSLA", "TSLA seat with the pressure filter", ("study81-pressure-other", "TSLA: close location agrees (real)"), pressure=True, risk=1.016),
     # Question 2: sit out the day after a shock day (Studies 129, 188). shock = yesterday's high-low range over
     # k times its 14-day average as of the day before.
     _seat("qqq_shock_2x", "QQQ", "QQQ seat, no trading the day after a shock day (range over 2x normal)",
-          ("study129-skip-after-shock", "skip after a 2x-range day (real)"), shock=2.0),
+          ("study129-skip-after-shock", "skip after a 2x-range day (real)"), shock=2.0, risk=1.263),
     _seat("qqq_shock_1_5x", "QQQ", "QQQ seat, no trading the day after a shock day (range over 1.5x normal)",
-          ("study186-204-zoo3-leads-intraday", "188 shock 1.5x (real)"), shock=1.5),
+          ("study186-204-zoo3-leads-intraday", "188 shock 1.5x (real)"), shock=1.5, risk=1.337),
     # Question 3: is the minute exit worth keeping? The old rule = half-hour decisions only (Studies 1, 9, 220).
     _seat("qqq_old", "QQQ", "QQQ seat on its old rule (no minute exit, no pressure filter)",
-          ("study219-223-zoo6-freq-0", "220 QQQ no minute exit (real)"), exit=None, pressure=False),
-    _seat("spy_old", "SPY", "SPY seat without the minute exit", ("study219-223-zoo6-freq-0", "220 SPY no minute exit (real)"), exit=None),
-    _seat("xlk_old", "XLK", "XLK seat without the minute exit", ("study219-223-zoo6-freq-0", "220 XLK no minute exit (real)"), exit=None),
-    _seat("smh_old", "SMH", "SMH seat without the minute exit", ("study219-223-zoo6-freq-1", "220 SMH no minute exit (real)"), exit=None),
-    _seat("tsla_old", "TSLA", "TSLA seat without the minute exit", ("study9-megacaps", "TSLA momentum"), exit=None),
+          ("study219-223-zoo6-freq-0", "220 QQQ no minute exit (real)"), exit=None, pressure=False, risk=0.996),
+    _seat("spy_old", "SPY", "SPY seat without the minute exit", ("study219-223-zoo6-freq-0", "220 SPY no minute exit (real)"), exit=None, risk=0.940),
+    _seat("xlk_old", "XLK", "XLK seat without the minute exit", ("study219-223-zoo6-freq-0", "220 XLK no minute exit (real)"), exit=None, risk=0.962),
+    _seat("smh_old", "SMH", "SMH seat without the minute exit", ("study219-223-zoo6-freq-1", "220 SMH no minute exit (real)"), exit=None, risk=0.961),
+    _seat("tsla_old", "TSLA", "TSLA seat without the minute exit", ("study9-megacaps", "TSLA momentum"), exit=None, risk=0.947),
     # Question 4: hourly decisions with the filter and no minute exit (Study 98; the most cost-proof in zoo 7).
     _seat("qqq_hourly", "QQQ", "QQQ seat deciding hourly, pressure filter, no minute exit",
-          ("study98-hourly-press", "hourly + pressure (real)"), exit=None, step=60),
+          ("study98-hourly-press", "hourly + pressure (real)"), exit=None, step=60, risk=1.071),
     # Question 8: the same seat reading pressure from the whole market in real time ($99 a month data).
     _seat("qqq_paid", "QQQ", "QQQ seat as paid real-time data would trade it",
-          ("study71-pressure-filter", "close location agrees (real)"), view="full"),
+          ("study71-pressure-filter", "close location agrees (real)"), view="full", risk=1.000),
     # Question 6: Study 178. Any minute to 15:30: long when price is above VWAP by more than a normal 30-minute
     # move, short when below by as much; out the minute price is back across VWAP; re-entries allowed; flat 15:55.
     dict(id="tsla_band", kind="band", symbol="TSLA", label="TSLA VWAP band rule, a $5k seat", money=5_000, k=1.0,
@@ -472,6 +472,8 @@ def years(days: float) -> str:
 def usd(v: float, sign: bool = True) -> str:
     if v != v:
         return "n/a"
+    if abs(v) < 0.5:
+        return "$0"
     return f"{'-' if v < 0 else '+' if sign else ''}${abs(v):,.0f}"
 
 

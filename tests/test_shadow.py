@@ -26,7 +26,7 @@ import strategy as S
 import tracking
 from backtest import COMMISSION, SLIPPAGE, run_shares
 
-FINGERPRINT = "134ee37a2e7e"      # frozen 2026-12-06. Changing it needs a ledger row saying what changed and why.
+FINGERPRINT = "e06187eb4850"      # frozen 2026-12-06. Changing it needs a ledger row saying what changed and why.
 RESULTS = []
 
 
@@ -243,6 +243,18 @@ def main():
           and SH.checkpoint(760) == 750 and SH.next_checkpoint(10) == 40 and SH.next_checkpoint(250) == 500)
     check("8 a new seat is read against zero", "making money beyond luck" in SH.reading(noise.iloc[:40] + 60, False)
           and "No trades" in SH.reading(pd.Series(np.zeros(40)), False))
+    c = pd.Series(np.random.default_rng(5).normal(100, 800, 12))
+    k = SH.BY_ID["qqq_shock_2x"]["risk"]
+    rows = [(f"2026-12-{7 + i:02d}", "control_QQQ", round(v, 2), round(v, 2), 1) for i, v in enumerate(c)]
+    rows += [(f"2026-12-{7 + i:02d}", "qqq_shock_2x", round(v / k, 2), round(v / k, 2), 1) for i, v in enumerate(c)]
+    rows += [(f"2026-12-{7 + i:02d}", "qqq_old", round(v + 10, 2), round(v + 10, 2), 1) for i, v in enumerate(c)]
+    page = SH.render(pd.DataFrame(rows, columns=["date", "id", "pnl", "harsh", "trades"]), [], [], "t", "n", None)
+    cell = lambda start, n: [x.strip() for x in [l for l in page if l.startswith(start)][0].split("|")][n]
+    old_k = SH.BY_ID["qqq_old"]["risk"]
+    want_old = sum(old_k * (v + 10) - v for v in c)
+    check("8 a lead with smaller swings and the same return per unit of risk shows no difference",
+          k > 1.2 and cell("| QQQ seat sits out", 5) == "$0" and cell("| QQQ seat sits out", 3) == SH.usd(float((c / k).sum()))
+          and cell("| QQQ seat on its old rule", 5) == SH.usd(want_old), cell("| QQQ seat sits out", 5) + " / " + cell("| QQQ seat on its old rule", 5))
     false_alarms = sum(1 for k in range(400) if "no verdict" not in SH.reading(pd.Series(np.random.default_rng(100 + k).normal(0, 1, 40)), True))
     check("8 pure luck trips a reading about 1 time in 50 or less", false_alarms <= 14, f"{false_alarms} of 400")
 
