@@ -229,4 +229,4 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 221 | Shock skip and zoo 3's small QQQ wins across 60 funds (`research_zoo6.py`) | General or QQQ luck? | done: Shock skip across 54 funds |
 | 222 | Pressure filter as confirmation for five other breakout rules, 32 funds (`research_zoo6.py`) | A general minute-data tool? | done: PRESSURE IS A GENERAL ENTRY CONFIRMATION for breakouts |
 | 223 | Live rule, with pressure, with pressure and shock skip, 100 single stocks (`research_zoo6.py`) | Does it reach stocks? | done: FAIL ON STOCKS |
-| zoo 7 | 5,000 execution checks: LIVE, LIVE-Q, hourly + pressure, LIVE-Q + shock skip on 50 funds at fill delays 0-5 minutes and slippage 0-3 bp (`research_zoo7.py`); no new trials | Where each edge breaks before real money | running |
+| zoo 7 | 5,000 execution checks: LIVE, LIVE-Q, hourly + pressure, LIVE-Q + shock skip on 50 funds at fill delays 0-5 minutes and slippage 0-3 bp (`research_zoo7.py`); no new trials | Where each edge breaks before real money | done: QQQ survives to about 1.8 bp; the small seats break at 0.5-1 bp; hourly is the most cost-robust |
