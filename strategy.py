@@ -120,6 +120,23 @@ def decide(price: float, ub: float, lb: float, vwap: float) -> int:
     return 0
 
 
+def stitch(sip: pd.DataFrame, iex: pd.DataFrame) -> pd.DataFrame:
+    """Today's bars as the live bot has them on the free data plan: full-market (SIP) bars for everything at
+    least 16 minutes old, one-exchange (IEX) bars after that, with IEX volume scaled up by the day's
+    full-market / IEX volume ratio so VWAP and the pressure reading stay full-market weighted.
+    One function for the bot (bot.intraday_bars) and for tracking's replay of what the bot saw."""
+    if len(sip):
+        last = sip.index[-1]
+        overlap = iex[iex.index <= last]["volume"].sum()
+        ratio = sip["volume"].sum() / overlap if overlap > 0 else 1.0
+        tail = iex[iex.index > last].copy()
+        tail["volume"] = tail["volume"] * ratio
+        today = pd.concat([sip, tail])
+    else:
+        today = iex
+    return today[~today.index.duplicated()].sort_index()
+
+
 def close_location(day: pd.DataFrame, m: int, window: int = 30) -> float:
     """Studies 71/81/83, the "buying pressure" entry filter. Today's minute bars (ET index of bar START) whose
     minute index (by bar END) is in m-window+1 .. m: volume-weighted average of (close - low) / (high - low),

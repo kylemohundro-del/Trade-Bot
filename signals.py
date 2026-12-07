@@ -94,6 +94,31 @@ def add_pressure(sig: pd.DataFrame, bars: pd.DataFrame, window: int = 30) -> pd.
     return s
 
 
+def add_bot_pressure(sig: pd.DataFrame, sip: pd.DataFrame, iex: pd.DataFrame, window: int = 30) -> pd.DataFrame:
+    """Replace "press" at each half-hour decision with the reading the live bot has at that moment: full-market
+    bars up to 16 minutes before the decision, IEX bars after that (strategy.stitch, the bot's own view).
+    Study 83 tested the filter on exactly this view. The Dec 6 rehearsal on 10 real days found the bot's
+    reading on the other side of 0.5 from the full-market reading at 4 of 17 QQQ entries, so a replay that
+    used full-market bars alone would show trades the bot was right not to take. Days with no IEX bars keep
+    the full-market reading."""
+    def end_m(df):
+        e = df.index + pd.Timedelta(minutes=1)
+        return (e.hour * 60 + e.minute) - (9 * 60 + 30)
+
+    sip_by = dict(tuple(sip.groupby((sip.index + pd.Timedelta(minutes=1)).date)))
+    iex_by = dict(tuple(iex.groupby((iex.index + pd.Timedelta(minutes=1)).date))) if len(iex) else {}
+    s = sig.copy()
+    vals = s["press"].astype(float).values.copy()
+    for k, (d, m) in enumerate(zip(s["date"], s["m"])):
+        if m % 30 or m > 360 or d not in iex_by or d not in sip_by:
+            continue
+        a, b = sip_by[d], iex_by[d]
+        view = S.stitch(a[end_m(a) <= m - 15], b[end_m(b) <= m])
+        vals[k] = S.close_location(view, int(m), window)
+    s["press"] = vals
+    return s
+
+
 def watched_exits(sig1: pd.DataFrame, rule: str = "B", entry_step: int = 30, sigma30=None, pressure: bool = False) -> pd.DataFrame:
     """Apply day_targets to every day of simulate(..., step=1) output; the flat-minute row stays 0."""
     s = sig1.copy()

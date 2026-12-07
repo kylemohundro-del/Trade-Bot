@@ -171,16 +171,7 @@ def intraday_bars(now: datetime, symbol: str) -> pd.DataFrame:
     iex = fetch_minutes(symbol, today0, now, feed="iex")
     cutoff = now - timedelta(minutes=16)
     sip = fetch_minutes(symbol, today0, cutoff, feed="sip") if cutoff.hour * 60 + cutoff.minute > 9 * 60 + 31 else iex.iloc[0:0]
-    if len(sip):
-        last = sip.index[-1]
-        overlap = iex[iex.index <= last]["volume"].sum()
-        ratio = sip["volume"].sum() / overlap if overlap > 0 else 1.0
-        tail = iex[iex.index > last].copy()
-        tail["volume"] = tail["volume"] * ratio
-        today = pd.concat([sip, tail])
-    else:
-        today = iex
-    return today[~today.index.duplicated()].sort_index()
+    return S.stitch(sip, iex)
 
 
 # ---------------- ledger ----------------

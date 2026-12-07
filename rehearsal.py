@@ -131,13 +131,16 @@ def main():
 
     sigs = {}
     for seat, cfg in shares.items():
-        sig = tracking.bot_signals(SIP[cfg["symbol"]], cfg)
+        sym = cfg["symbol"]
+        sig = tracking.bot_signals(SIP[sym], cfg, IEX[sym])       # pressure seats: the reading the bot itself had
         sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * C.SIZE_MULT)
         if cfg.get("entry_filter") != "pressure":
-            sig = signals.add_pressure(sig, SIP[cfg["symbol"]])
+            full = signals.add_pressure(sig, SIP[sym])
+            sig["press_full"] = full["press"]
+            sig["press"] = signals.add_bot_pressure(full, SIP[sym], IEX[sym])["press"]
         sigs[seat] = sig
 
-    rows, problems, opt_trades, press_rows = [], [], 0, []
+    rows, problems, opt_trades, press_rows, diffs = [], [], 0, [], []
     counts = {"same": 0, "exit differs": 0, "backtest only": 0, "bot only": 0}
     watch_rows = 0
     for day in days:
@@ -163,14 +166,21 @@ def main():
             mine = tr[tr["seat"] == seat] if len(tr) else tr
             bot_tr = [(minute_of(r.entry_time), minute_of(r.exit_time), int(r.side)) for r in mine.itertuples()]
             left = list(bot_tr)
+            clock = lambda m: f"{9 + (30 + m) // 60}:{(30 + m) % 60:02d}"
+            show = lambda t: f"{'long' if t[2] > 0 else 'short'} {clock(t[0])} to {clock(t[1])}"
             for (e, x, s) in bt:
                 hit = next((b for b in left if b[0] == e and b[2] == s), None)
                 if hit is None:
                     counts["backtest only"] += 1
+                    diffs.append(f"{day} {cfg['symbol']}: backtest only, {show((e, x, s))}")
                     continue
                 left.remove(hit)
-                counts["same" if abs(hit[1] - x) <= 1 else "exit differs"] += 1
+                same = abs(hit[1] - x) <= 1
+                counts["same" if same else "exit differs"] += 1
+                if not same:
+                    diffs.append(f"{day} {cfg['symbol']}: exit differs, bot {show(hit)}, backtest {show((e, x, s))}")
             counts["bot only"] += len(left)
+            diffs += [f"{day} {cfg['symbol']}: bot only, {show(b)}" for b in left]
             one = run_shares(sd, start_equity=float(cfg["capital"]))
             bt_pnl = float(one["pnl"].iloc[0]) if len(one) else 0.0
             bot_pnl = float(mine["pnl"].sum()) if len(mine) else 0.0
@@ -183,11 +193,11 @@ def main():
                     b = by_m.loc[int(r.minute)]
                     raw = S.decide(b["price"], b["ub"], b["lb"], b["vwap"])
                     press_rows.append((cfg["symbol"], int(r.target) != raw, int(r.target), raw,
-                                       float(r.press), float(b["press"])))
+                                       float(r.press), float(b["press"]), float(b["press_full"])))
         print(f"{day} done ({'half day' if half else 'full day'})", flush=True)
 
     R = pd.DataFrame(rows, columns=["day", "seat", "symbol", "bot_trades", "backtest_trades", "bot_pnl", "backtest_pnl"])
-    P = pd.DataFrame(press_rows, columns=["symbol", "target_differs", "bot_target", "bt_target", "bot_press", "bt_press"])
+    P = pd.DataFrame(press_rows, columns=["symbol", "target_differs", "bot_target", "bt_target", "bot_press", "bt_press", "full_press"])
     total = sum(counts.values())
     L = ["# Dress rehearsal: the live bot code replayed on real days", "",
          f"{len(days)} trading days ({days[0]} to {days[-1]}), {len(shares)} shares seats, fake broker, no orders placed. "
@@ -201,11 +211,16 @@ def main():
          if len(P) else "- No decisions recorded",
          f"- Options seat trades (made-up option prices, not scored): {opt_trades}", ""]
     if len(P):
-        q = P[P["symbol"] == "QQQ"]
-        want = q[q["bt_target"] != 0]
-        flips = int(((want["bot_press"] > 0.5) != (want["bt_press"] > 0.5)).sum()) if len(want) else 0
-        L += [f"QQQ's pressure filter (decisions where the band rule gave a side): the bot's reading landed on the other side "
-              f"of 0.5 from the full-market reading in {flips} of {len(want)}.", ""]
+        want = P[P["bt_target"] != 0]
+        side = lambda col: (want[col] > 0.5).astype(int) - (want[col] < 0.5).astype(int)
+        rebuilt = int((side("bot_press") != side("bt_press")).sum())
+        full = int((side("bot_press") != side("full_press")).sum())
+        q = want[want["symbol"] == "QQQ"]
+        qfull = int(((q["bot_press"] > 0.5) != (q["full_press"] > 0.5)).sum())
+        L += [f"Pressure reading at the {len(want)} decisions where the band rule gave a side (all five symbols): the bot's reading "
+              f"disagreed with the backtest's rebuilt bot's-eye reading on the side of 0.5 in {rebuilt}, and with the full-market "
+              f"reading in {full} (QQQ alone: {qfull} of {len(q)}). The first should be near zero: tracking replays the QQQ filter "
+              "with the bot's own view. The second is the price of the free data feed.", ""]
     L += ["| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | Daily correlation |", "|---|---|---|---|---|---|---|"]
     for seat, g in R.groupby("seat", sort=False):
         c = np.corrcoef(g["bot_pnl"], g["backtest_pnl"])[0, 1] if len(g) > 2 and g["bot_pnl"].std() > 0 and g["backtest_pnl"].std() > 0 else np.nan
@@ -214,6 +229,8 @@ def main():
     L += ["", "Backtest P&L includes $0.0045 a share in costs; the replay's fake broker charges none, so small gaps are expected.", ""]
     if problems:
         L += ["## Problems", ""] + [f"- {p}" for p in problems[:40]] + [""]
+    if diffs:
+        L += ["## Trades that differ", ""] + [f"- {d}" for d in diffs] + [""]
     L += ["## Day by day", "", "| Day | Seat | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ |", "|---|---|---|---|---|---|"]
     L += [f"| {r.day} | {r.seat} | {r.bot_trades} | {r.backtest_trades} | {r.bot_pnl:,.0f} | {r.backtest_pnl:,.0f} |" for r in R.itertuples()]
     out_dir.mkdir(parents=True, exist_ok=True)

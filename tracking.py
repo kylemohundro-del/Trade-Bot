@@ -45,17 +45,33 @@ def load_bars(sym: str, start, end, csv: str | None) -> pd.DataFrame:
     return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="sip", adjustment="split")
 
 
-def bot_signals(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+def load_iex(sym: str, start, end) -> pd.DataFrame:
+    """IEX minute bars (the bot's real-time feed) for the days the new rules have traded."""
+    from data import fetch_minutes
+    et = "America/New_York"
+    start = pd.Timestamp(start).tz_localize(et)
+    end = min(pd.Timestamp(end).tz_localize(et), pd.Timestamp.now(tz=et) - pd.Timedelta(minutes=1))
+    if end <= start:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
+    return fetch_minutes(sym, start.to_pydatetime(), end.to_pydatetime(), feed="iex")
+
+
+def bot_signals(bars: pd.DataFrame, cfg: dict, iex: pd.DataFrame | None = None) -> pd.DataFrame:
     """The backtest of what the bot really did each day. Before TEST_START: half-hour decisions only.
     From TEST_START, for exit_watch="vwap" seats: the same decisions plus the minute VWAP-cross exit
-    (Study 51 rule B, shared code in signals.day_targets)."""
+    (Study 51 rule B, shared code in signals.day_targets). A seat with the pressure filter is replayed
+    with the reading the bot itself had (iex: its real-time bars; Study 83's rule) when they are supplied,
+    else with the full-market reading."""
     base, _, _ = signals.simulate(bars, cfg.get("vm", C.VM))
     if cfg.get("exit_watch") != "vwap":
         return base
     sig1, _, _ = signals.simulate(bars, cfg.get("vm", C.VM), None, 1)
-    pressure = cfg.get("entry_filter") == "pressure"       # Study 71 filter, on full-market bars
+    pressure = cfg.get("entry_filter") == "pressure"       # Studies 71 / 83
     if pressure:
         sig1 = signals.add_pressure(sig1, bars)
+        sig1["press_full"] = sig1["press"]
+        if iex is not None and len(iex):
+            sig1 = signals.add_bot_pressure(sig1, bars, iex)
     new = signals.watched_exits(sig1, "B", cfg.get("step", 30), pressure=pressure)
     return pd.concat([base[base["date"].astype(str) < C.TEST_START], new[new["date"].astype(str) >= C.TEST_START]],
                      ignore_index=True)
@@ -186,7 +202,13 @@ def main():
             t = tr[tr["seat"] == seat]
             bars = load_bars(cfg["symbol"], (first - timedelta(days=45)).to_pydatetime(),
                              (last + timedelta(days=1)).to_pydatetime(), args.csv)
-            sig = bot_signals(bars, cfg)
+            iex = None
+            if cfg.get("entry_filter") == "pressure" and not args.csv and str(last.date()) >= C.TEST_START:
+                try:
+                    iex = load_iex(cfg["symbol"], max(first, pd.Timestamp(C.TEST_START)), last + timedelta(days=1))
+                except Exception as e:          # without it the replay falls back to the full-market reading
+                    print(f"{seat}: IEX bars unavailable ({type(e).__name__}: {str(e)[:120]})", flush=True)
+            sig = bot_signals(bars, cfg, iex)
             # Same size the bot used each day: the paper's size before SIZE_MULT_FROM, SIZE_MULT x after (cap unchanged).
             k = np.where(sig["date"].astype(str) >= C.SIZE_MULT_FROM, C.SIZE_MULT, 1.0)
             sig["mult"] = np.minimum(S.MAX_LEV, sig["mult"] * k)
@@ -234,8 +256,9 @@ def main():
             L += ["", f"## Decisions on {run_days[-1]}: bot / backtest", "",
                   "Bot values come from free real-time data at the moment it ran (a late run shows its clock time); "
                   "backtest values come from full-market minute bars at the scheduled time. Close location is the "
-                  "QQQ entry filter (Studies 71/83): the bot's newest 15 minutes come from IEX, the backtest's from the full market; "
-                  "a **differs** there means one side would have blocked an entry the other allowed.", "",
+                  "QQQ entry filter (Studies 71/83). The backtest's value is rebuilt from the same mix of bars the bot uses "
+                  "(IEX for the newest 15 minutes, full market before that), so the two should agree; a **differs** there means "
+                  "the bot's real-time bars arrived late or changed afterwards.", "",
                   "| Time | Symbol | Price | Upper band | Lower band | VWAP | Target | Leverage | Close location |",
                   "|---|---|---|---|---|---|---|---|---|"] + checks
         if not args.csv:
