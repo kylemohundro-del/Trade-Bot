@@ -1,0 +1,80 @@
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260522C00776000, SPY   260522C00777000, SPY   260522C00778000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260526C00776000, SPY   260526C00777000, SPY   260526C00778000...
+  df = self.client.timeseries.get_range(**req).to_df()
+2026-06-03 (150/279): 3,112 trade rows
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260609P00697000, SPY   260609P00698000, SPY   260609P00699000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260610P00696000, SPY   260610P00697000, SPY   260610P00698000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260611P00693000, SPY   260611P00694000, SPY   260611P00696000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260624P00698000, SPY   260624P00699000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260625P00696000, SPY   260625P00697000, SPY   260625P00698000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260626P00696000, SPY   260626P00697000, SPY   260626P00698000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260701C00781000, SPY   260701C00782000, SPY   260701C00783000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260716C00747000, SPY   260716C00748000, SPY   260716C00749000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260807C00791000, SPY   260807C00792000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260804C00796000, SPY   260804C00797000, SPY   260804C00798000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260805C00796000, SPY   260805C00797000, SPY   260805C00798000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260806C00806000, SPY   260806C00807000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260807C00806000, SPY   260807C00807000, SPY   260807C00808000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260810C00806000, SPY   260810C00807000, SPY   260810C00808000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260813C00813000, SPY   260813C00814000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260814C00813000, SPY   260814C00814000.
+  df = self.client.timeseries.get_range(**req).to_df()
+2026-08-14 (200/279): 4,387 trade rows
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260828C00811000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260914C00771000, SPY   260914C00772000, SPY   260914C00773000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260915C00766000, SPY   260915C00767000, SPY   260915C00768000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260916C00763000, SPY   260916C00764000, SPY   260916P00763000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   260922C00811000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261012C00811000, SPY   261012C00812000, SPY   261012C00813000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261013C00811000, SPY   261013C00812000, SPY   261013C00813000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261014C00811000, SPY   261014C00812000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261021C00811000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261022P00727000, SPY   261022P00728000.
+  df = self.client.timeseries.get_range(**req).to_df()
+2026-10-26 (250/279): 5,618 trade rows
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261105C00768000, SPY   261105C00769000, SPY   261105P00768000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261102P00721000, SPY   261102P00722000, SPY   261102P00723000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261106P00703000, SPY   261106P00704000, SPY   261106P00706000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261113P00709000, SPY   261113P00711000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261113P00709000, SPY   261113P00711000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261117P00697000, SPY   261117P00698000, SPY   261117P00699000.
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261118P00694000, SPY   261118P00696000, SPY   261118P00697000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261119P00686000, SPY   261119P00687000, SPY   261119P00688000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261120C00694000, SPY   261120C00696000, SPY   261120C00697000...
+  df = self.client.timeseries.get_range(**req).to_df()
+/home/runner/work/Trade-Bot/Trade-Bot/data_databento.py:70: BentoWarning: The streaming request had one or more symbols which did not resolve: SPY   261203C00696000, SPY   261203C00697000, SPY   261203P00696000...
+  df = self.client.timeseries.get_range(**req).to_df()
+{"symbol": "SPY", "part": 3, "from": "2025-12-02", "to": "2026-12-04", "skips": {"S07": 11, "S05": 3, "S08": 2, "S09": 2, "S06": 1, "S01": 1, "S02": 1, "S03": 2, "S18": 1, "S10": 6}, "spent": 1.67, "unknown_lookups": 54, "stopped": null, "stale_exits": 0, "rows": 6324}
