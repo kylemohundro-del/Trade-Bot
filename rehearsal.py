@@ -129,7 +129,7 @@ def main():
     T.BARS = SIP["QQQ"] if "QQQ" in SIP else SIP[symbols[0]]      # the harness prices options off this
     C.TEST_START = "2000-01-01"                                   # the backtest side uses the new rules on every day
 
-    sigs = {}
+    sigs, paid_view = {}, {}
     for seat, cfg in shares.items():
         sym = cfg["symbol"]
         sig = tracking.bot_signals(SIP[sym], cfg, IEX[sym])       # pressure seats: the reading the bot itself had
@@ -138,6 +138,12 @@ def main():
             full = signals.add_pressure(sig, SIP[sym])
             sig["press_full"] = full["press"]
             sig["press"] = signals.add_bot_pressure(full, SIP[sym], IEX[sym])["press"]
+        else:
+            # The same seat as a bot with paid real-time full-market data would trade it: the pressure reading
+            # comes from the whole market too. (For the other seats the backtest column already is that bot.)
+            paid = tracking.bot_signals(SIP[sym], cfg)
+            paid["mult"] = np.minimum(S.MAX_LEV, paid["mult"] * C.SIZE_MULT)
+            paid_view[seat] = paid
         sigs[seat] = sig
 
     rows, problems, opt_trades, press_rows, diffs = [], [], 0, [], []
@@ -181,10 +187,17 @@ def main():
                     diffs.append(f"{day} {cfg['symbol']}: exit differs, bot {show(hit)}, backtest {show((e, x, s))}")
             counts["bot only"] += len(left)
             diffs += [f"{day} {cfg['symbol']}: bot only, {show(b)}" for b in left]
-            one = run_shares(sd, start_equity=float(cfg["capital"]))
+            # No trading costs on either side (the replay's fake broker charges none): this compares decisions.
+            one = run_shares(sd, cost_mult=0.0, start_equity=float(cfg["capital"]))
             bt_pnl = float(one["pnl"].iloc[0]) if len(one) else 0.0
             bot_pnl = float(mine["pnl"].sum()) if len(mine) else 0.0
-            rows.append((str(day), seat, cfg["symbol"], len(bot_tr), len(bt), round(bot_pnl, 2), round(bt_pnl, 2)))
+            paid_pnl = bt_pnl
+            if seat in paid_view:
+                pd_day = paid_view[seat][paid_view[seat]["date"] == day]
+                one = run_shares(pd_day, cost_mult=0.0, start_equity=float(cfg["capital"]))
+                paid_pnl = float(one["pnl"].iloc[0]) if len(one) else 0.0
+            rows.append((str(day), seat, cfg["symbol"], len(bot_tr), len(bt), round(bot_pnl, 2), round(bt_pnl, 2),
+                         round(paid_pnl, 2)))
             # the pressure reading at each decision: bot's stitched feed vs the full market
             dd = dec[dec["symbol"] == cfg["symbol"]] if len(dec) else dec
             by_m = sd.set_index("m")
@@ -196,13 +209,15 @@ def main():
                                        float(r.press), float(b["press"]), float(b["press_full"])))
         print(f"{day} done ({'half day' if half else 'full day'})", flush=True)
 
-    R = pd.DataFrame(rows, columns=["day", "seat", "symbol", "bot_trades", "backtest_trades", "bot_pnl", "backtest_pnl"])
+    R = pd.DataFrame(rows, columns=["day", "seat", "symbol", "bot_trades", "backtest_trades", "bot_pnl", "backtest_pnl",
+                                    "paid_pnl"])
     P = pd.DataFrame(press_rows, columns=["symbol", "target_differs", "bot_target", "bt_target", "bot_press", "bt_press", "full_press"])
     total = sum(counts.values())
     L = ["# Dress rehearsal: the live bot code replayed on real days", "",
          f"{len(days)} trading days ({days[0]} to {days[-1]}), {len(shares)} shares seats, fake broker, no orders placed. "
          "The bot saw the data it would really have had: IEX prices for the newest 15 minutes, full-market prices after "
-         "that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute.", "",
+         "that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute. "
+         "No trading costs on either side, so read the dollar figures as a comparison of decisions only.", "",
          f"- Errors during the replay: {len(problems)}",
          f"- Watcher rows logged: {watch_rows:,} (every enabled seat, every minute between decisions)",
          f"- Shares trades compared: {total}. Same entry and exit: {counts['same']}. Same entry, different exit minute: "
@@ -221,21 +236,38 @@ def main():
               f"disagreed with the backtest's rebuilt bot's-eye reading on the side of 0.5 in {rebuilt}, and with the full-market "
               f"reading in {full} (QQQ alone: {qfull} of {len(q)}). The first should be near zero: tracking replays the QQQ filter "
               "with the bot's own view. The second is the price of the free data feed.", ""]
-    L += ["| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | Daily correlation |", "|---|---|---|---|---|---|---|"]
+    L += ["| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | With paid real-time data $ | Daily correlation |",
+          "|---|---|---|---|---|---|---|---|"]
     for seat, g in R.groupby("seat", sort=False):
         c = np.corrcoef(g["bot_pnl"], g["backtest_pnl"])[0, 1] if len(g) > 2 and g["bot_pnl"].std() > 0 and g["backtest_pnl"].std() > 0 else np.nan
+        paid = f"{g['paid_pnl'].sum():,.0f}" if seat in paid_view else "same"
         L.append(f"| {seat} ({g['symbol'].iloc[0]}) | {len(g)} | {int(g['bot_trades'].sum())} | {int(g['backtest_trades'].sum())} | "
-                 f"{g['bot_pnl'].sum():,.0f} | {g['backtest_pnl'].sum():,.0f} | {c:.2f} |")
-    L += ["", "Backtest P&L includes $0.0045 a share in costs; the replay's fake broker charges none, so small gaps are expected.", ""]
+                 f"{g['bot_pnl'].sum():,.0f} | {g['backtest_pnl'].sum():,.0f} | {paid} | {c:.2f} |")
+    gap = R["paid_pnl"].sum() - R["bot_pnl"].sum()
+    months = max(1.0, len(days) / 21)
+    by_day = R.groupby("day")[["paid_pnl", "bot_pnl"]].sum()
+    swing = by_day["paid_pnl"] - by_day["bot_pnl"]
+    luck = 2 * float(swing.std()) * np.sqrt(len(swing)) if len(swing) > 2 else float("nan")   # two standard errors
+    usd = lambda v: f"{'-' if v < 0 else '+'}${abs(v):,.0f}"
+    L += ["", "All dollar figures are before trading costs. Bot: the live code on the free data feed. Backtest: full-market "
+          "prices, with the QQQ pressure reading rebuilt the way the bot saw it. With paid real-time data: what the bot "
+          "would have done with the full market in real time (for seats with no pressure filter that is the backtest "
+          "column).", "",
+          f"**What the free feed cost over these {len(days)} days:** a bot with paid real-time data made "
+          f"${R['paid_pnl'].sum():,.0f}, the bot on the free feed made ${R['bot_pnl'].sum():,.0f}: a difference of "
+          f"{usd(gap)}, or {usd(gap / months)} a month against a $99 a month data bill. Luck alone moves this figure by "
+          f"about ${luck:,.0f} either way over this many days, so a smaller difference is noise.", ""]
     if problems:
         L += ["## Problems", ""] + [f"- {p}" for p in problems[:40]] + [""]
     if diffs:
         L += ["## Trades that differ", ""] + [f"- {d}" for d in diffs] + [""]
-    L += ["## Day by day", "", "| Day | Seat | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ |", "|---|---|---|---|---|---|"]
-    L += [f"| {r.day} | {r.seat} | {r.bot_trades} | {r.backtest_trades} | {r.bot_pnl:,.0f} | {r.backtest_pnl:,.0f} |" for r in R.itertuples()]
+    L += ["## Day by day", "", "| Day | Seat | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | With paid real-time data $ |",
+          "|---|---|---|---|---|---|---|"]
+    L += [f"| {r.day} | {r.seat} | {r.bot_trades} | {r.backtest_trades} | {r.bot_pnl:,.0f} | {r.backtest_pnl:,.0f} | {r.paid_pnl:,.0f} |"
+          for r in R.itertuples()]
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "rehearsal.md").write_text("\n".join(L) + "\n")
-    print("\n".join(L[:14 + len(shares)]))
+    print("\n".join(L[:18 + len(shares)]))
     return 1 if problems else 0
 
 
