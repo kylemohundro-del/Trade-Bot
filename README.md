@@ -143,7 +143,8 @@ The realistic target is beating the stock market. Each study reports how far its
 - Free Alpaca data: live option quotes are approximate, so paper option fills are approximate. The tracking
   job re-prices each option trade from real quotes a day later.
 - Free Alpaca data, shares: the newest 15 minutes of prices come from one exchange (IEX). In the 250-day
-  rehearsal that moved 202 of 1,265 trades (mostly the exit minute) and cost nothing: before trading costs
+  rehearsal that moved 202 of 1,265 trades (99 a different exit minute, 103 an entry only one side took,
+  often the same trade one decision earlier or later) and cost nothing: before trading costs
   the bot on the free feed made $6,582 more than the same bot with real-time full-market data ($99 a month),
   a gap that luck alone explains ($7,016 either way).
 - Option history starts November 2022, so option results rest on about four years.

@@ -63,7 +63,8 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
 - The bot's data on the free plan: full-market (SIP) bars only once they are 15 minutes old, one exchange
   (IEX) for the newest 15 minutes, joined by `strategy.stitch`. The two feeds disagree: on 250 real days
   the bot's pressure reading sat on the other side of 0.5 from the full-market reading at 166 of 847 QQQ
-  decisions, and 202 of 1,265 trades moved (mostly the exit minute). Study 83 tested the filter on the bot's
+  decisions, and 202 of 1,265 trades moved (99 a different exit minute, 103 an entry only one side took,
+  often the same trade one decision earlier or later). Study 83 tested the filter on the bot's
   view, so `tracking.py` replays it with that view (`signals.add_bot_pressure`). The free feed cost nothing
   in that year: before costs the bot made $6,582 more than the same bot with real-time full-market data
   ($99 a month), inside what luck explains (`results/rehearsal_250day.md`). Ask Kyle before buying anything.
@@ -140,7 +141,8 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
 
 Known small gaps, measured, not bugs: the morning and afternoon jobs change over at 12:30, so 1 to 3 minutes
 go unwatched and an exit can land a few minutes after the backtest's; the options seat stops at 4 trades a
-day while its replay allows 6; the free data feed moves about 1 shares trade in 6, mostly the exit minute.
+day while its replay allows 6; the free data feed moves about 1 shares trade in 6 (half of them the exit
+minute, half an entry taken by one side only).
 `results/rehearsal.md` is overwritten by every rehearsal; the one-year run is kept in `rehearsal_250day.md`.
 
 ## Reporting to the owner
