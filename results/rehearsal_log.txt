@@ -1,7 +1,3 @@
-2026-09-10 done (full day)
-2026-09-11 done (full day)
-2026-09-14 done (full day)
-2026-09-15 done (full day)
 2026-09-16 done (full day)
 2026-09-17 done (full day)
 2026-09-18 done (full day)
@@ -61,7 +57,7 @@
 2026-12-04 done (full day)
 # Dress rehearsal: the live bot code replayed on real days
 
-250 trading days (2025-12-08 to 2026-12-04), 5 shares seats, fake broker, no orders placed. The bot saw the data it would really have had: IEX prices for the newest 15 minutes, full-market prices after that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute.
+250 trading days (2025-12-08 to 2026-12-04), 5 shares seats, fake broker, no orders placed. The bot saw the data it would really have had: IEX prices for the newest 15 minutes, full-market prices after that. The backtest sees full-market prices only. Fills on both sides at the full-market close of the minute. No trading costs on either side, so read the dollar figures as a comparison of decisions only.
 
 - Errors during the replay: 0
 - Watcher rows logged: 514,500 (every enabled seat, every minute between decisions)
@@ -71,10 +67,14 @@
 
 Pressure reading at the 4284 decisions where the band rule gave a side (all five symbols): the bot's reading disagreed with the backtest's rebuilt bot's-eye reading on the side of 0.5 in 2, and with the full-market reading in 744 (QQQ alone: 166 of 847). The first should be near zero: tracking replays the QQQ filter with the bot's own view. The second is the price of the free data feed.
 
-| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | Daily correlation |
-|---|---|---|---|---|---|---|
-| mom_shares (SPY) | 250 | 284 | 283 | 336 | 232 | 0.97 |
-| mom_qqq (QQQ) | 250 | 212 | 215 | 30,858 | 28,494 | 0.99 |
-| mom_xlk (XLK) | 250 | 232 | 233 | 1,179 | 1,015 | 0.97 |
-| mom_smh (SMH) | 250 | 226 | 221 | 153 | 650 | 0.97 |
-| mom_tsla (TSLA) | 250 | 263 | 258 | 877 | 1,038 | 0.97 |
+| Seat | Days | Bot trades | Backtest trades | Bot P&L $ | Backtest P&L $ | With paid real-time data $ | Daily correlation |
+|---|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 250 | 284 | 283 | 336 | 301 | same | 0.97 |
+| mom_qqq (QQQ) | 250 | 212 | 215 | 30,858 | 29,151 | 23,470 | 0.99 |
+| mom_xlk (XLK) | 250 | 232 | 233 | 1,179 | 1,237 | same | 0.97 |
+| mom_smh (SMH) | 250 | 226 | 221 | 153 | 705 | same | 0.97 |
+| mom_tsla (TSLA) | 250 | 263 | 258 | 877 | 1,108 | same | 0.97 |
+
+All dollar figures are before trading costs. Bot: the live code on the free data feed. Backtest: full-market prices, with the QQQ pressure reading rebuilt the way the bot saw it. With paid real-time data: what the bot would have done with the full market in real time (for seats with no pressure filter that is the backtest column).
+
+**What the free feed cost over these 250 days:** a bot with paid real-time data made $26,821, the bot on the free feed made $33,403: a difference of -$6,582, or -$553 a month against a $99 a month data bill. Luck alone moves this figure by about $7,016 either way over this many days, so a smaller difference is noise.
