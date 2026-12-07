@@ -125,7 +125,18 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   `~/Projects/trade-bot-sec/pull_sec.py` on his Mac; the output goes in `data_sec/` (Studies 134, 135, 137).
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
 
+## Kyle's decisions (Dec 6, 2026)
+
+- No real-time data plan ($99 a month): the free feed cost nothing in the 250-day rehearsal.
+- No nightly research task. New studies run only when Kyle asks.
+- The TSLA VWAP band probe seat waits for the February review.
+- The repo stays public until real money goes in (private would cost about $70 a month in machine time).
+
 ## Daily review (the 4:25 PM task), in this order
+
+A standing scheduled task ("Daily paper-trading review (weekdays)", 4:25 PM New York time, a fresh session
+each time) runs this. Do not create or re-arm per-day review reminders.
+
 
 1. `git pull`. Start a same-day tracking run and wait for it (full-market data is complete by 4:16 PM):
    `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/tracking.yml/dispatches -f ref=main`
