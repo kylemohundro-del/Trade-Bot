@@ -1,0 +1,29 @@
+downloading IGV 2026 (Alpaca SIP) ...
+IGV: split-adjusting 2057 days (factors [0.2, 1.0])
+IGV LIVE done
+IGV LIVE-Q done
+IGV hourly + pressure, no minute exit done
+IGV LIVE-Q + shock skip done
+downloading XOP 2026 (Alpaca SIP) ...
+XOP: split-adjusting 1066 days (factors [1.0, 4.0])
+XOP LIVE done
+XOP LIVE-Q done
+XOP hourly + pressure, no minute exit done
+XOP LIVE-Q + shock skip done
+downloading OIH 2026 (Alpaca SIP) ...
+OIH: split-adjusting 995 days (factors [1.0, 20.0])
+OIH LIVE done
+OIH LIVE-Q done
+OIH hourly + pressure, no minute exit done
+OIH LIVE-Q + shock skip done
+downloading GDXJ 2026 (Alpaca SIP) ...
+GDXJ LIVE done
+GDXJ LIVE-Q done
+GDXJ hourly + pressure, no minute exit done
+GDXJ LIVE-Q + shock skip done
+downloading XME 2026 (Alpaca SIP) ...
+XME LIVE done
+XME LIVE-Q done
+XME hourly + pressure, no minute exit done
+XME LIVE-Q + shock skip done
+500 checks written
