@@ -1,0 +1,9 @@
+QQQ: 20,277 full-market bars
+SPY: 20,278 full-market bars
+XLK: 20,149 full-market bars
+SMH: 20,203 full-market bars
+TSLA: 20,275 full-market bars
+SOXX: 20,250 full-market bars
+TQQQ: 20,280 full-market bars
+SQQQ: 20,265 full-market bars
+No complete shadow day yet (first: 2026-12-07).
