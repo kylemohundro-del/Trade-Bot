@@ -1,0 +1,29 @@
+downloading KRE 2026 (Alpaca SIP) ...
+KRE LIVE done
+KRE LIVE-Q done
+KRE hourly + pressure, no minute exit done
+KRE LIVE-Q + shock skip done
+downloading GDX 2026 (Alpaca SIP) ...
+GDX LIVE done
+GDX LIVE-Q done
+GDX hourly + pressure, no minute exit done
+GDX LIVE-Q + shock skip done
+downloading ARKK 2026 (Alpaca SIP) ...
+/home/runner/work/Trade-Bot/Trade-Bot/strategy.py:90: RuntimeWarning: Mean of empty slice
+  sigma = np.nanmean(np.abs(moves), axis=0)
+ARKK LIVE done
+ARKK LIVE-Q done
+ARKK hourly + pressure, no minute exit done
+ARKK LIVE-Q + shock skip done
+downloading XLY 2026 (Alpaca SIP) ...
+XLY: split-adjusting 2496 days (factors [0.5, 1.0])
+XLY LIVE done
+XLY LIVE-Q done
+XLY hourly + pressure, no minute exit done
+XLY LIVE-Q + shock skip done
+downloading XLI 2026 (Alpaca SIP) ...
+XLI LIVE done
+XLI LIVE-Q done
+XLI hourly + pressure, no minute exit done
+XLI LIVE-Q + shock skip done
+500 checks written
