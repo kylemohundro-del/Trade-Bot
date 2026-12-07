@@ -26,7 +26,7 @@ import strategy as S
 import tracking
 from backtest import COMMISSION, SLIPPAGE, run_shares
 
-FINGERPRINT = "255337c36244"      # frozen 2026-12-06. Changing it needs a ledger row saying what changed and why.
+FINGERPRINT = "134ee37a2e7e"      # frozen 2026-12-06. Changing it needs a ledger row saying what changed and why.
 RESULTS = []
 
 
@@ -288,7 +288,8 @@ def main():
     # ------------------------------------------------ 11. history mode, offline
     rc = SH.main(["--history", "--csv-dir", str(tmp)])
     ref = pd.read_csv(out / "shadow_reference.csv") if (out / "shadow_reference.csv").exists() else pd.DataFrame()
-    check("11 the history check runs offline and writes the reference", rc == 0 and list(ref["id"]) == ids and (out / "shadow_reference.md").exists())
+    check("11 the history check runs offline and writes the reference", rc == 0 and list(ref["id"])[:len(ids)] == ids
+          and len(ref) == len(ids) + len(SH.ARMS) and (out / "shadow_reference.md").exists())
     row = ref.set_index("id").loc["qqq_paid"]
     check("11 a line identical to its control has no reference", row["per_day"] != row["per_day"])
 

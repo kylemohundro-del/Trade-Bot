@@ -24,8 +24,12 @@ backtest uses. Sizes: the bot's, min(4, 3 x 2% / 14-day volatility) on fixed mon
 The reading rule (set now, so it cannot be bent later). A lead is read only at day 40, 80, 120, 250 and
 every 250 after. At a reading, its daily dollar difference from the control (for a new seat: its own daily
 dollars) must be more than 2.5 standard errors from zero to count as better or worse; anything less is "no
-verdict" and the evidence in the ledger decides. Forty days cannot prove a small edge; they can catch a
-rule that has stopped working.
+verdict" and the evidence in the ledger decides. The difference is taken at the same risk: the lead's
+dollars are first multiplied by its "risk" number, the control's daily swing divided by the lead's over
+May 2024 to Dec 4, 2026 (measured once by --history and frozen here). The studies judged every rule on
+return per unit of risk (Sharpe); without this, a lead that sits out days (the shock skip) would be marked
+down for making fewer dollars with smaller swings. Forty days cannot prove a small edge (--history says how
+long each lead would take); they can catch a rule that has stopped working.
 
   python shadow.py                 # on GitHub after the close: results/shadow.md, shadow_daily.csv, shadow_trades.csv
   python shadow.py --offline       # made-up prices, writes to /tmp/shadow_offline only
@@ -59,6 +63,7 @@ ET = ZoneInfo("America/New_York")
 # ---------------------------------------------------------------- frozen on 2026-12-06
 
 SHADOW_START = "2026-12-07"          # the first day no backtest has seen
+REFERENCE_END = "2026-12-04"         # the last day the backtests saw: --history stops here, so it never changes
 SIZE_MULT = 3.0                      # the bot's size on Dec 7: min(4, 3 x 2% / 14-day volatility)
 VM = 1.0                             # noise-band width
 PER_SHARE = 0.0045                   # commission + slippage per share, each buy or sell (backtest.py)
@@ -76,10 +81,12 @@ CONTROL_TRIALS = {"QQQ": ("study71-pressure-filter", "close location agrees (rea
                   "XLK": ("study55-exits-xlk", "B: exit on a VWAP cross (real)"),
                   "SMH": ("study55-exits-smh", "B: exit on a VWAP cross (real)"),
                   "TSLA": ("study55-exits-tsla", "B: exit on a VWAP cross (real)")}
+RECORD_HARSH_BP = {"study55-exits-tsla": 1.0}     # Study 55 predates the 3 bp harsh cost for single stocks
 
 
-def _seat(rid, sym, label, trial, **change):
-    return dict(id=rid, kind="seat", symbol=sym, label=label, trial=list(trial), **{**CONTROLS[sym], **change})
+def _seat(rid, sym, label, trial, risk=1.0, **change):
+    """risk: the control's daily swing / this rule's, May 2024 to Dec 4, 2026 (see the reading rule above)."""
+    return dict(id=rid, kind="seat", symbol=sym, label=label, trial=list(trial), risk=risk, **{**CONTROLS[sym], **change})
 
 
 RULES = [
@@ -142,7 +149,7 @@ ALL_SYMBOLS = ["QQQ", "SPY", "XLK", "SMH", "TSLA", "SOXX", "TQQQ", "SQQQ"]
 def fingerprint() -> str:
     """Everything that decides a number: rules, controls, sizes, costs, the reading rule. Wording is left out."""
     rules = [{k: v for k, v in r.items() if k != "label"} for r in RULES]
-    frozen = dict(start=SHADOW_START, size=SIZE_MULT, vm=VM, per_share=PER_SHARE, checkpoints=CHECKPOINTS, t=T_CLEAR,
+    frozen = dict(start=SHADOW_START, ref_end=REFERENCE_END, size=SIZE_MULT, vm=VM, per_share=PER_SHARE, checkpoints=CHECKPOINTS, t=T_CLEAR,
                   money=SEAT_MONEY, harsh=HARSH_BP, controls=CONTROLS, rules=rules, arms=[a[1:] for a in ARMS])
     return hashlib.sha256(json.dumps(frozen, sort_keys=True).encode()).hexdigest()[:12]
 
@@ -457,6 +464,11 @@ def reading(x: pd.Series, paired: bool) -> str:
     return f"Day {cp}: no verdict, inside what luck explains"
 
 
+def years(days: float) -> str:
+    y = days / 252
+    return f"{y:.1f} years" if y < 10 else f"{y:,.0f} years"
+
+
 def usd(v: float, sign: bool = True) -> str:
     if v != v:
         return "n/a"
@@ -477,52 +489,64 @@ def render(D: pd.DataFrame, problems: list, changed: list, title: str, note: str
           f"**Day {n}, through {days[-1]}.** Next reading at day {next_checkpoint(n)}. Each lead is read only at day "
           f"{', '.join(str(c) for c in CHECKPOINTS)} and every 250 after, and counts as better or worse only when its "
           "difference is bigger than luck explains. Until then the numbers are a running tally.", "",
-          "| Lead | Days | Lead made | Live rule made | Difference | Luck explains up to | Reading |", "|---|---|---|---|---|---|---|"]
+          "| Lead | Days | Lead made | Live rule made | Difference at the same risk | Luck explains up to | Reading | Backtest pace: days to a verdict |",
+          "|---|---|---|---|---|---|---|---|"]
+    refs = {} if ref is None or ref.empty else ref.set_index("id").to_dict("index")
+
+    def verdict_days(key):
+        rf = refs.get(key)
+        if not rf or rf["per_day"] != rf["per_day"]:
+            return "n/a"
+        return f"{int(rf['days_needed']):,} ({years(rf['days_needed'])})" if rf["days_needed"] == rf["days_needed"] else "never at this pace"
+
     for title_, ids, ctrl, _ in ARMS:
+        key = "arm:" + "+".join(ids)
         ids = [i for i in ids if i in P.columns]
         cs = [f"control_{c}" for c in ctrl if f"control_{c}" in P.columns]
         if not ids or (ctrl and len(cs) != len(ctrl)):
-            L.append(f"| {title_} | 0 | n/a | n/a | n/a | n/a | No data |")
+            L.append(f"| {title_} | 0 | n/a | n/a | n/a | n/a | No data | {verdict_days(key)} |")
             continue
-        lead = P[ids].dropna(how="all").fillna(0.0).sum(axis=1)
+        lead = P[ids].dropna(how="all").fillna(0.0)
         if ctrl:
             base = P[cs].reindex(lead.index).fillna(0.0).sum(axis=1)
-            diff = lead - base
-            L.append(f"| {title_} | {len(lead)} | {usd(lead.sum())} | {usd(base.sum())} | {usd(diff.sum())} | "
-                     f"{usd(luck_band(diff), False)} | {reading(diff, True)} |")
+            diff = sum(lead[i] * BY_ID[i].get("risk", 1.0) for i in ids) - base
+            L.append(f"| {title_} | {len(lead)} | {usd(lead.sum(axis=1).sum())} | {usd(base.sum())} | {usd(diff.sum())} | "
+                     f"{usd(luck_band(diff), False)} | {reading(diff, True)} | {verdict_days(key)} |")
         else:
-            L.append(f"| {title_} | {len(lead)} | {usd(lead.sum())} | new seat | {usd(lead.sum())} | "
-                     f"{usd(luck_band(lead), False)} | {reading(lead, False)} |")
+            own = lead.sum(axis=1)
+            L.append(f"| {title_} | {len(lead)} | {usd(own.sum())} | new seat | {usd(own.sum())} | "
+                     f"{usd(luck_band(own), False)} | {reading(own, False)} | {verdict_days(key)} |")
     L += ["", "How to read it. \"Live rule made\" is the backtest of the rule that went live Dec 7, on the same days, at the "
-          "same size. \"Minute exit\": selling the minute price crosses back through VWAP, the day's average price. "
-          "\"Pressure filter\": a new trade needs the last 30 minutes of bars closing on its side. A difference smaller "
-          "than the luck column says nothing either way. Forty days cannot prove a small edge; they can catch a rule that "
-          "has stopped working. No orders are placed for any of this.", "",
+          "same size. \"Difference at the same risk\": the lead's dollars, scaled so its day-to-day swings match the live "
+          "rule's (the scale was fixed from the backtest on Dec 6), minus the live rule's; a lead that makes less with "
+          "smaller swings is not marked down for it. A difference smaller than the luck column says nothing either way. "
+          "The last column is how long the backtest's own pace would take to clear the luck column: fresh days settle "
+          "these questions slowly, if ever. What this page can do sooner is catch a rule that has stopped working. "
+          "\"Minute exit\": selling the minute price crosses back through VWAP, the day's average price. \"Pressure "
+          "filter\": a new trade needs the last 30 minutes of bars closing on its side. No orders are placed for any of this.", "",
           "## Each line", "",
-          "| Line | Days | Made | Live rule | Difference | Difference at harsh costs | Trades | Backtest: difference per 40 days | Days before luck can be ruled out |",
-          "|---|---|---|---|---|---|---|---|---|"]
-    refs = {} if ref is None or ref.empty else ref.set_index("id").to_dict("index")
+          "| Line | Days | Made | Live rule | Risk scale | Difference at the same risk | The same at harsh costs | Trades | Backtest: difference per 40 days | Backtest pace: days to a verdict |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     for r in RULES:
         i = r["id"]
         if i not in P.columns:
-            L.append(f"| {r['label']} | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a |")
+            L.append(f"| {r['label']} | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |")
             continue
         x = P[i].dropna()
         c = f"control_{r['symbol']}" if r["kind"] == "seat" else None
+        k = r.get("risk", 1.0)
         base = P[c].reindex(x.index).fillna(0.0) if c in P.columns else None
         hb = H[c].reindex(x.index).fillna(0.0) if c in H.columns else None
-        d = x - base if base is not None else x
-        dh = H[i].reindex(x.index).fillna(0.0) - hb if hb is not None else H[i].reindex(x.index).fillna(0.0)
+        d = k * x - base if base is not None else x
+        dh = k * H[i].reindex(x.index).fillna(0.0) - hb if hb is not None else H[i].reindex(x.index).fillna(0.0)
         rf = refs.get(i)
-        pace, need = "n/a", "n/a"
-        if rf and rf["per_day"] == rf["per_day"]:
-            pace = usd(40 * rf["per_day"])
-            need = f"{int(rf['days_needed']):,}" if rf["days_needed"] == rf["days_needed"] else "never at this pace"
+        pace = usd(40 * rf["per_day"]) if rf and rf["per_day"] == rf["per_day"] else "n/a"
         L.append(f"| {r['label']}{' (ended ' + r['until'] + ')' if 'until' in r else ''} | {len(x)} | {usd(x.sum())} | "
-                 f"{usd(base.sum()) if base is not None else 'new seat'} | {usd(d.sum())} | {usd(dh.sum())} | {int(N[i].reindex(x.index).fillna(0).sum())} | {pace} | {need} |")
-    L += ["", "The last two columns come from the same rules over May 2024 to Dec 4, 2026 (`shadow.py --history`): what the "
-          "backtest says the change is worth, and how many trading days of that pace it takes to stand clear of luck. "
-          "They set expectations; they are not part of the reading.", "",
+                 f"{usd(base.sum()) if base is not None else 'new seat'} | {f'{k:.2f}' if base is not None else 'n/a'} | {usd(d.sum())} | {usd(dh.sum())} | "
+                 f"{int(N[i].reindex(x.index).fillna(0).sum())} | {pace} | {verdict_days(i)} |")
+    L += ["", "The last two columns come from the same rules over May 2024 to Dec 4, 2026 (`shadow.py --history`, "
+          "`results/shadow_reference.md`): what the backtest says the change is worth at the same risk, and how many trading "
+          "days of that pace it takes to stand clear of luck. They set expectations; they are not part of the reading.", "",
           "## The controls", "",
           "The Dec 7 live rules on full-market prices, the same thing `results/tracking.md` compares the paper account with.", "",
           "| Seat | Money | Days | Made | Made at harsh costs | Trades |", "|---|---|---|---|---|---|"]
@@ -634,33 +658,38 @@ def load_offline():
 # ---------------------------------------------------------------- history: the frozen rules against the ledger
 
 def history(csv_dir: str | None, out: Path) -> int:
-    """Every rule over 2016 on, the way its study ran it (1x volatility size, compounding, full-market prices),
-    beside the Sharpe on record; then, at the bot's size, what the backtest says each lead is worth a day."""
+    """Every rule over 2016 to REFERENCE_END, the way its study ran it (1x volatility size, compounding,
+    full-market prices), beside the Sharpe on record; then, at the bot's size, each lead's risk scale and what
+    the backtest says it is worth a day at the same risk. Stops at REFERENCE_END, so a rerun never changes."""
     import research_common as R
     from backtest import run_shares
+
+    cut = pd.Timestamp(REFERENCE_END, tz=ET) + pd.Timedelta(days=1)
 
     def bars(sym):
         if csv_dir:
             b = pd.read_csv(Path(csv_dir) / f"{sym}.csv", index_col="timestamp")
             b.index = pd.to_datetime(b.index, utc=True).tz_convert("America/New_York")
-            return b
-        from data import load_history
-        return retry(lambda: load_history(sym, 2016), sym)
+        else:
+            from data import load_history
+            b = retry(lambda: load_history(sym, 2016), sym)
+        keep = b[b.index < cut]
+        keep.attrs = dict(b.attrs)
+        return keep
 
-    trials = pd.read_csv(ROOT / "results" / "trials.csv") if (ROOT / "results" / "trials.csv").exists() else pd.DataFrame(columns=["study", "variant"])
+    path = ROOT / "results" / "trials.csv"
+    trials = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["study", "variant", "pick_sharpe", "unseen_sharpe", "unseen_harsh"])
     look = {(r.study, r.variant): (r.pick_sharpe, r.unseen_sharpe, r.unseen_harsh) for r in trials.itertuples()}
     sharpe = lambda r: R.stats(r).get("sharpe", float("nan"))
     B = {s: bars(s) for s in ALL_SYMBOLS}
     for s, b in B.items():
-        print(f"{s}: {len(b):,} bars from {b.index[0].date()}", flush=True)
+        print(f"{s}: {len(b):,} bars, {b.index[0].date()} to {b.index[-1].date()}", flush=True)
     frames = {s: frame(B[s]) for s in SEAT_SYMBOLS}
     checks, money, ok_all = [], {}, True
 
-    def as_study(sig, sym):
+    def as_study(sig, sym, harsh_bp=None):
         f = B[sym].attrs.get("split_factors")
-        real = run_shares(sig, share_factor=f)["ret"]
-        harsh = run_shares(sig, share_factor=f, slip_bps=HARSH_BP[sym])["ret"]
-        return real, harsh
+        return run_shares(sig, share_factor=f)["ret"], run_shares(sig, share_factor=f, slip_bps=harsh_bp or HARSH_BP[sym])["ret"]
 
     def check(name, trial, real, harsh, expect=None):
         nonlocal ok_all
@@ -669,17 +698,17 @@ def history(csv_dir: str | None, out: Path) -> int:
         rec = expect if expect else look.get(tuple(trial)) if trial else None
         if rec is None:
             checks.append((name, "not on record", mine, None, "no record"))
+            ok_all = ok_all and bool(csv_dir)
             return
         gaps = [abs(m - r) for m, r in zip(mine, rec) if r == r and m == m]
-        tol = 0.03 if expect else 0.02
-        ok = bool(gaps) and max(gaps) <= tol
+        ok = bool(gaps) and max(gaps) <= (0.03 if expect else 0.02)
         ok_all = ok_all and (ok or bool(csv_dir))
-        checks.append((name, " / ".join(str(x) for x in trial) if trial else "audit file", mine, rec, "matches" if ok else "DIFFERS"))
+        checks.append((name, " / ".join(str(x) for x in trial) if trial else "Dec 6 audit / Study 47 files", mine, rec, "matches" if ok else "DIFFERS"))
 
     full = lambda p: {**p, "view": "full"}
     for sym, p in CONTROLS.items():
         sig = seat_sig(frames[sym], full(p))
-        check(f"control: {sym} live rule", CONTROL_TRIALS[sym], *as_study(sig, sym))
+        check(f"control: {sym} live rule", CONTROL_TRIALS[sym], *as_study(sig, sym, RECORD_HARSH_BP.get(CONTROL_TRIALS[sym][0])))
         money[f"control_{sym}"] = seat_dollars(sig, SEAT_MONEY[sym])
     for r in RULES:
         if r["kind"] == "seat":
@@ -708,39 +737,70 @@ def history(csv_dir: str | None, out: Path) -> int:
 
     M = pd.DataFrame(money)
     M.index = pd.Index(M.index)
-    recent = M[M.index >= R.UNSEEN_FROM]
-    ref = []
+    W = M[M.index >= R.UNSEEN_FROM]                   # May 2024 to REFERENCE_END, the bot's size, full-market prices
+    ann = lambda x: float(x.mean() / x.std(ddof=1) * math.sqrt(252)) if len(x) > 2 and x.std(ddof=1) > 0 else float("nan")
+
+    def pace(d):
+        d = d.dropna()
+        mean, sd = float(d.mean()), float(d.std(ddof=1)) if len(d) > 2 else float("nan")
+        if not sd > 0:
+            return float("nan"), 0.0, len(d), float("nan")
+        need = (T_CLEAR * sd / abs(mean)) ** 2 if abs(mean) > 1e-9 else float("nan")
+        return round(mean, 3), round(sd, 3), len(d), round(need, 0) if need == need else need
+
+    ref, lines, risk_ok = [], [], True
     for r in RULES:
         c = f"control_{r['symbol']}" if r["kind"] == "seat" else None
-        d = (recent[r["id"]] - recent[c]) if c else recent[r["id"]]
-        d = d.dropna()
-        mean, sd = float(d.mean()), float(d.std(ddof=1))
-        if not sd > 0:          # the same as its control on full-market prices (the paid-data line): nothing to say here
-            ref.append((r["id"], float("nan"), 0.0, len(d), float("nan")))
-            continue
-        need = (T_CLEAR * sd / abs(mean)) ** 2 if abs(mean) > 1e-9 else float("nan")
-        ref.append((r["id"], round(mean, 3), round(sd, 3), len(d), round(need, 0) if need == need else need))
+        x = W[[r["id"]] + ([c] if c else [])].dropna()
+        lead = x[r["id"]]
+        if c:
+            k, sd_l = r.get("risk", 1.0), float(lead.std(ddof=1))
+            measured = float(x[c].std(ddof=1)) / sd_l if sd_l > 0 else float("nan")
+            good = measured == measured and abs(measured - k) <= 0.006
+            risk_ok = risk_ok and good
+            row = pace(k * lead - x[c])
+            lines.append((r["label"], usd(40 * lead.mean()), usd(40 * x[c].mean()), f"{ann(lead):.2f} / {ann(x[c]):.2f}",
+                          f"{k:.2f} / {measured:.3f} {'ok' if good else 'DIFFERS'}", row))
+        else:
+            row = pace(lead)
+            lines.append((r["label"], usd(40 * lead.mean()), "new seat", f"{ann(lead):.2f}", "n/a", row))
+        ref.append((r["id"],) + row)
+    arms = []
+    for title_, ids, ctrl, _ in ARMS:
+        cs = [f"control_{c}" for c in ctrl]
+        x = W[ids + cs].dropna()
+        d = sum(x[i] * BY_ID[i].get("risk", 1.0) for i in ids) - (x[cs].sum(axis=1) if cs else 0.0)
+        row = pace(d)
+        arms.append((title_, row))
+        ref.append(("arm:" + "+".join(ids),) + row)
     ref = pd.DataFrame(ref, columns=["id", "per_day", "sd_day", "days", "days_needed"])
+    ok_all = ok_all and (risk_ok or bool(csv_dir))
 
     f3 = lambda t: " / ".join("n/a" if x != x else f"{x:.2f}" for x in t)
+    need_txt = lambda row: ("n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md)" if row[0] != row[0]
+                            else "never at this pace" if row[3] != row[3] else f"{int(row[3]):,} ({years(row[3])})")
     L = ["# Shadow test: the frozen rules against the ledger", "",
-         "Each rule in `shadow.py`, run over 2016 to today the way its study ran it (full-market prices, the study's "
-         "size and costs), beside the Sharpe on record for the registered trial it claims to be. Three numbers each: "
-         f"before May 2024 / since / since at harsh costs. A match means the shadow test scores the rule the ledger tested. Fingerprint {fingerprint()}.", "",
+         f"Each rule in `shadow.py`, run over 2016 to {REFERENCE_END} (the last day the backtests saw) the way its study ran it: "
+         "full-market prices, the study's size and costs. Beside it, the Sharpe on record for the registered trial it claims to "
+         "be. Three numbers each: before May 2024 / since / since at harsh costs. A match means the shadow test scores the "
+         f"rule the ledger tested, so it adds no trials. Fingerprint {fingerprint()}.", "",
          "| Rule | Registered trial | Shadow code | On record | |", "|---|---|---|---|---|"]
     L += [f"| {n} | {t} | {f3(m)} | {f3(rec) if rec else 'n/a'} | {v} |" for n, t, m, rec, v in checks]
-    L += ["", f"{sum(1 for c in checks if c[4] == 'matches')} of {len(checks)} match.", "",
-          "## What the backtest says each lead is worth", "",
-          "At the bot's size on the shadow test's money, May 2024 to today, full-market pressure reading. Per day: the lead's "
-          "dollars minus the live rule's (a new seat: its own dollars). The last column is how many trading days at that pace "
-          f"it takes for the total to stand {T_CLEAR:g} standard errors clear of zero.", "",
-          "| Lead | Per 40 days | A normal day's swing | Days before luck can be ruled out |", "|---|---|---|---|"]
-    for r, x in zip(RULES, ref.itertuples()):
-        if x.per_day != x.per_day:
-            L.append(f"| {r['label']} | n/a | n/a | n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md) |")
-            continue
-        need = "never at this pace" if x.days_needed != x.days_needed else f"{int(x.days_needed):,} (about {x.days_needed / 252:.1f} years)"
-        L.append(f"| {r['label']} | {usd(40 * x.per_day)} | {usd(x.sd_day, False)} | {need} |")
+    L += ["", f"**{sum(1 for c in checks if c[4] == 'matches')} of {len(checks)} match.** "
+          "(The TSLA control's harsh number is compared at 1 bp, the cost Study 55 used before single stocks moved to 3 bp.)", "",
+          "## What the backtest says each lead is worth, and how long fresh days would take to show it", "",
+          f"At the bot's size on the shadow test's money, May 2024 to {REFERENCE_END}, full-market pressure reading. "
+          "\"Return per unit of risk\" is the Sharpe of the daily dollars. \"Risk scale\" is the live rule's daily swing divided "
+          "by the lead's: the frozen number in `shadow.py` / the number measured here. The difference is the lead's dollars times "
+          f"its risk scale, minus the live rule's (a new seat: its own dollars). The last column: trading days at that pace before "
+          f"the total stands {T_CLEAR:g} standard errors clear of zero, which is what a reading needs.", "",
+          "| Lead | Lead per 40 days | Live rule per 40 days | Return per unit of risk: lead / live rule | Risk scale: frozen / measured | "
+          "Difference at the same risk, per 40 days | A normal day's swing in it | Days to a verdict |", "|---|---|---|---|---|---|---|---|"]
+    for label, lead40, base40, sh, kk, row in lines:
+        L.append(f"| {label} | {lead40} | {base40} | {sh} | {kk} | {usd(40 * row[0]) if row[0] == row[0] else 'n/a'} | "
+                 f"{usd(row[1], False) if row[0] == row[0] else 'n/a'} | {need_txt(row)} |")
+    L += ["", "## The scoreboard's rows", "", "| Row | Difference at the same risk, per 40 days | A normal day's swing in it | Days to a verdict |", "|---|---|---|---|"]
+    L += [f"| {t} | {usd(40 * row[0]) if row[0] == row[0] else 'n/a'} | {usd(row[1], False) if row[0] == row[0] else 'n/a'} | {need_txt(row)} |" for t, row in arms]
     out.mkdir(parents=True, exist_ok=True)
     (out / "shadow_reference.md").write_text("\n".join(L) + "\n")
     ref.to_csv(out / "shadow_reference.csv", index=False)
