@@ -34,19 +34,19 @@ At the bot's size on the shadow test's money, May 2024 to 2026-12-04, full-marke
 
 | Lead | Lead per 40 days | Live rule per 40 days | Return per unit of risk: lead / live rule | Risk scale: frozen / measured | Difference at the same risk, per 40 days | A normal day's swing in it | Days to a verdict |
 |---|---|---|---|---|---|---|---|
-| SPY seat with the pressure filter | +$153 | +$119 | 0.93 / 0.72 | 1.01 / 1.014 ok | +$36 | $12 | 1,203 (4.8 years) |
-| XLK seat with the pressure filter | +$233 | +$228 | 0.94 / 0.89 | 1.03 / 1.035 ok | +$13 | $21 | 27,999 (111 years) |
-| SMH seat with the pressure filter | +$205 | +$191 | 0.80 / 0.72 | 1.04 / 1.038 ok | +$22 | $24 | 12,005 (48 years) |
-| TSLA seat with the pressure filter | +$413 | +$356 | 1.46 / 1.24 | 1.02 / 1.016 ok | +$64 | $17 | 715 (2.8 years) |
-| QQQ seat, no trading the day after a shock day (range over 2x normal) | +$3,662 | +$4,183 | 1.64 / 1.48 | 1.26 / 1.263 ok | +$442 | $726 | 26,938 (107 years) |
-| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | +$3,928 | +$4,183 | 1.86 / 1.48 | 1.34 / 1.337 ok | +$1,068 | $797 | 5,569 (22 years) |
-| QQQ seat on its old rule (no minute exit, no pressure filter) | +$3,809 | +$4,183 | 1.34 / 1.48 | 1.00 / 0.996 ok | -$389 | $379 | 9,464 (38 years) |
-| SPY seat without the minute exit | +$68 | +$119 | 0.39 / 0.72 | 0.94 / 0.940 ok | -$55 | $21 | 1,464 (5.8 years) |
-| XLK seat without the minute exit | +$206 | +$228 | 0.77 / 0.89 | 0.96 / 0.962 ok | -$31 | $28 | 8,239 (33 years) |
-| SMH seat without the minute exit | +$211 | +$191 | 0.77 / 0.72 | 0.96 / 0.961 ok | +$12 | $31 | 62,681 (249 years) |
-| TSLA seat without the minute exit | +$334 | +$356 | 1.10 / 1.24 | 0.95 / 0.947 ok | -$40 | $38 | 9,169 (36 years) |
-| QQQ seat deciding hourly, pressure filter, no minute exit | +$3,987 | +$4,183 | 1.51 / 1.48 | 1.07 / 1.071 ok | +$87 | $621 | 512,243 (2,033 years) |
-| QQQ seat as paid real-time data would trade it | +$4,183 | +$4,183 | 1.48 / 1.48 | 1.00 / 1.000 ok | n/a | n/a | n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md) |
+| SPY seat with the pressure filter | +$153 | +$119 | 0.93 / 0.72 | 1.014 / 1.014 ok | +$36 | $12 | 1,203 (4.8 years) |
+| XLK seat with the pressure filter | +$233 | +$228 | 0.94 / 0.89 | 1.035 / 1.035 ok | +$13 | $21 | 27,999 (111 years) |
+| SMH seat with the pressure filter | +$205 | +$191 | 0.80 / 0.72 | 1.038 / 1.038 ok | +$22 | $24 | 12,005 (48 years) |
+| TSLA seat with the pressure filter | +$413 | +$356 | 1.46 / 1.24 | 1.016 / 1.016 ok | +$64 | $17 | 715 (2.8 years) |
+| QQQ seat, no trading the day after a shock day (range over 2x normal) | +$3,662 | +$4,183 | 1.64 / 1.48 | 1.263 / 1.263 ok | +$442 | $726 | 26,938 (107 years) |
+| QQQ seat, no trading the day after a shock day (range over 1.5x normal) | +$3,928 | +$4,183 | 1.86 / 1.48 | 1.337 / 1.337 ok | +$1,068 | $797 | 5,569 (22 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | +$3,809 | +$4,183 | 1.34 / 1.48 | 0.996 / 0.996 ok | -$389 | $379 | 9,464 (38 years) |
+| SPY seat without the minute exit | +$68 | +$119 | 0.39 / 0.72 | 0.940 / 0.940 ok | -$55 | $21 | 1,464 (5.8 years) |
+| XLK seat without the minute exit | +$206 | +$228 | 0.77 / 0.89 | 0.962 / 0.962 ok | -$31 | $28 | 8,239 (33 years) |
+| SMH seat without the minute exit | +$211 | +$191 | 0.77 / 0.72 | 0.961 / 0.961 ok | +$12 | $31 | 62,681 (249 years) |
+| TSLA seat without the minute exit | +$334 | +$356 | 1.10 / 1.24 | 0.947 / 0.947 ok | -$40 | $38 | 9,169 (36 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | +$3,987 | +$4,183 | 1.51 / 1.48 | 1.071 / 1.071 ok | +$87 | $621 | 512,243 (2,033 years) |
+| QQQ seat as paid real-time data would trade it | +$4,183 | +$4,183 | 1.48 / 1.48 | 1.000 / 1.000 ok | n/a | n/a | n/a: the same as the live rule on full-market prices (see results/rehearsal_250day.md) |
 | TSLA VWAP band rule, a $5k seat | +$542 | new seat | 1.30 | n/a | +$542 | $165 | 929 (3.7 years) |
 | IBS on four tech funds, $5k, held overnight | +$152 | new seat | 1.02 | n/a | +$152 | $59 | 1,528 (6.1 years) |
 | QQQ hourly signal through TQQQ / SQQQ, a $10k cash account | +$458 | new seat | 1.28 | n/a | +$458 | $142 | 957 (3.8 years) |
