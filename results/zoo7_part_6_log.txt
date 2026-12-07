@@ -1,0 +1,29 @@
+downloading XLB 2026 (Alpaca SIP) ...
+XLB: split-adjusting 2496 days (factors [0.5, 1.0])
+XLB LIVE done
+XLB LIVE-Q done
+XLB hourly + pressure, no minute exit done
+XLB LIVE-Q + shock skip done
+downloading XLU 2026 (Alpaca SIP) ...
+XLU: split-adjusting 2496 days (factors [0.5, 1.0])
+XLU LIVE done
+XLU LIVE-Q done
+XLU hourly + pressure, no minute exit done
+XLU LIVE-Q + shock skip done
+downloading XLRE 2026 (Alpaca SIP) ...
+XLRE LIVE done
+XLRE LIVE-Q done
+XLRE hourly + pressure, no minute exit done
+XLRE LIVE-Q + shock skip done
+downloading XLC 2026 (Alpaca SIP) ...
+XLC LIVE done
+XLC LIVE-Q done
+XLC hourly + pressure, no minute exit done
+XLC LIVE-Q + shock skip done
+downloading IBB 2026 (Alpaca SIP) ...
+IBB: split-adjusting 483 days (factors [0.3333, 1.0])
+IBB LIVE done
+IBB LIVE-Q done
+IBB hourly + pressure, no minute exit done
+IBB LIVE-Q + shock skip done
+500 checks written
