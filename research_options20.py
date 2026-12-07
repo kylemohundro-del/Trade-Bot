@@ -672,9 +672,12 @@ def fetch(dbn, syms, d, depth=0):
 
 def report(res: Path) -> int:
     files = sorted(res.glob("opt20_*_*_trades.csv"))
-    if not files:
+    if files:
+        tr = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    elif (res / "opt20_trades.csv").exists():            # the parts are folded into one file once merged
+        tr = pd.read_csv(res / "opt20_trades.csv")
+    else:
         raise SystemExit("no opt20 trade files")
-    tr = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     infos = [json.loads(p.read_text()) for p in sorted(res.glob("opt20_*_*_info.json"))]
     tr.to_csv(res / "opt20_trades.csv", index=False)
     days = sorted(pd.to_datetime(pd.read_csv(res / "basket_daily_returns.csv", usecols=[0]).iloc[:, 0]).dt.date)

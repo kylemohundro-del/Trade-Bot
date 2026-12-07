@@ -142,6 +142,10 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   ten years mostly raise the bar; fresh paper data is worth more.
 - SEC data (earnings dates, insider trades) cannot be downloaded from GitHub (HTTP 403). Kyle runs
   `~/Projects/trade-bot-sec/pull_sec.py` on his Mac; the output goes in `data_sec/` (Studies 134, 135, 137).
+- Options (Studies 224-243, Dec 6): twenty option-pricing edges on QQQ and SPY at real minute quotes all fail
+  (`results/opt20_summary.md`); the options seat earns from the QQQ signal, not from option prices. Options trade
+  lists are scored with `--trades`; their Schwab-cost rows are the harsh test. Databento: about $1.40 per symbol-year
+  of a full strike ladder.
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
 
 ## Kyle's decisions (Dec 6, 2026)

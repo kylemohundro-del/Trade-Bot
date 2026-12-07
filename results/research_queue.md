@@ -14,6 +14,12 @@ open questions and the evidence for each are in `february_review.md`; the 40-day
 fresh data. From Dec 7 every lead is also scored daily in the shadow test (`shadow.md`): registered rules
 only, so no trials are added, and no study is needed to keep it running.
 
+**Options, Dec 6 (Studies 224 to 243):** twenty option-pricing strategies on QQQ and SPY at real minute quotes
+(selling and buying premium at four times of day, weekly put spreads and condors, overnight and weekend
+sales, daytime weekly straddles, implied-vs-realized switches, gamma scalping, a calendar, a skew trade, Fed
+days): all 40 trials luck-level, 34 of 40 lose on the newer half. The options seat earns from the QQQ signal,
+not from option prices. A new options study needs a reason these twenty do not cover. 5,040 trials on record.
+
 **Batches of Dec 6 (Studies 61 to 83, then 84 to 133):** all twenty registered before any ran, so they run side by side.
 
 **Priority (Kyle's standing rule, Dec 6, 2026):** every seat is watched every minute. The open problem is how

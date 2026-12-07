@@ -72,6 +72,7 @@ Results so far (`results/research_ledger.md` has every study, pass or fail):
 | Same-day options on the SPY signal | Fail |
 | Last-30-minute momentum, opening-range breakout, crypto, volatility selling, cross-asset trend, overnight holds, 98 published rules | Fail |
 | Dec 6 batches (Studies 61 to 223, about 4,500 trials) | One change went live: the QQQ pressure filter. It beat the plain rule on 44 of 60 funds before May 2024 and 46 since. Deciding more often than every 30 minutes lost on all 60 funds. 200 other strategies: nothing new beyond luck except a TSLA rule that is thin after costs |
+| 20 options strategies on QQQ and SPY at real minute quotes (Studies 224-243): selling premium at four times of day, weekly put spreads, overnight and weekend sales, daytime straddles, gamma scalping, calendars, skew, Fed days | Fail: none clears the luck bar; 34 of 40 lose on the newer half. The best (SPY weekly put spread) earned 0.4 cents per dollar at risk |
 | 10,000 random strategies against the QQQ seat (zoo 8) | The seat beat all 8,000 random versions before May 2024 and 99% since |
 | QQQ seat at worse fills (zoo 7) | Since May 2024: 1.46 with perfect fills, 0.84 at 1 bp of extra cost per trade, gone near 1.8 bp with a one-minute delay |
 
