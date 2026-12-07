@@ -51,16 +51,16 @@ def real_fetch(sym, start, end, feed="sip", adjustment="raw"):
     bars only once they are 15 minutes old (the free plan's rule)."""
     src = IEX[sym] if feed == "iex" else SIP[sym]
     now = pd.Timestamp(T.W.now)
-    done = src.index + pd.Timedelta(minutes=1)
-    ok = (src.index >= pd.Timestamp(start)) & (src.index <= pd.Timestamp(end)) & (done <= now)
-    if feed != "iex":
-        ok &= done <= now - pd.Timedelta(minutes=15)
-    return src[ok].copy()
+    newest = now - pd.Timedelta(minutes=1 if feed == "iex" else 16)      # latest bar START that qualifies
+    i = src.index.searchsorted(pd.Timestamp(start), "left")
+    j = src.index.searchsorted(min(pd.Timestamp(end), newest), "right")
+    return src.iloc[i:j].copy()
 
 
 def last_close(sym: str) -> float:
     s = SIP[sym]
-    return float(s[s.index + pd.Timedelta(minutes=1) <= pd.Timestamp(T.W.now)]["close"].iloc[-1])
+    j = s.index.searchsorted(pd.Timestamp(T.W.now) - pd.Timedelta(minutes=1), "right")
+    return float(s["close"].iloc[j - 1])
 
 
 def market(tc, symbol, qty, side, tag, intent=None):

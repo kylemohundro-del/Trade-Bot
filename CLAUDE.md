@@ -14,6 +14,17 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
    (data plans, services) needs the owner's OK first.
 5. **No rule changes to fit recent results.** A change to what the bot trades goes through a study
    (see Research protocol). Fixing a bug or making the bot match its backtest is not a rule change.
+6. **Market hours belong to the bot.** Monday to Friday, 7:55 to 16:10 New York time:
+   - No research runs. They share the bot's Alpaca data limit (200 requests a minute) and GitHub's limit of
+     20 jobs at once; the bot's afternoon and safety jobs need a free machine at 12:30. A first step in every
+     research workflow (`.github/market_guard.sh`) refuses to start in that window. Write and offline-test
+     studies any time; launch them after 4:10 PM.
+   - No pushes that change live code (`bot.py`, `run_day.py`, `broker.py`, `config.py`, `strategy.py`,
+     `signals.py`, `data.py`, `options_util.py`, `report.py`, `paper-trade.yml`). The afternoon job checks out
+     `main` at 12:30 and would run the new code mid-day. An urgent fix during the day needs Kyle's OK in chat.
+7. **Seat sizes are not changed by the luck bar moving.** `research_score.py` judges each trial against the
+   trials on record when it was scored (`trials_at`). On Dec 6 one day of batches (468 to 5,000 trials) had
+   turned the old scorer's verdict on the live QQQ rule itself to "luck-level"; that was the scorer's flaw.
 
 ## Kyle's standing rule (Dec 6, 2026)
 
@@ -21,6 +32,9 @@ trading. The repo is public. The owner is not a programmer: he reads short plain
 decisions. Everything is minute. If there's an issue, it's with how we interpret the data, not with how
 frequently we view it." So every seat is watched every minute (`bot.watch()`, called by `run_day.py`
 between decisions). Research on how to read minute data is the priority (see the queue).
+What the research has answered so far: watching every minute pays for exits on QQQ and for the pressure
+reading; DECIDING more often than every 30 minutes loses (Study 219: every 5 minutes beat every 30 on 0 of
+60 funds, 1 of 60 with the pressure filter; 19 minute-entry rules have failed on QQQ).
 
 The paper test restarted Monday Dec 7, 2026 (`config.TEST_START`): new seat sizes, hourly options decisions,
 every seat watched every minute, VWAP-cross exit (`"exit_watch": "vwap"`) on every seat. The 40 trading days
@@ -46,6 +60,13 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
 - Live logs: `logs/` (`decisions.csv`, `watch.csv` (every seat, every minute), `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
+- The bot's data on the free plan: full-market (SIP) bars only once they are 15 minutes old, one exchange
+  (IEX) for the newest 15 minutes, joined by `strategy.stitch`. The two feeds disagree enough to matter: on
+  20 real days the bot's pressure reading sat on the other side of 0.5 from the full-market reading at 14 of
+  59 QQQ entries. Study 83 tested the filter on the bot's view, so `tracking.py` replays it with that view
+  (`signals.add_bot_pressure`). Real-time full-market data is $99 a month; ask Kyle before buying anything.
+- Every Alpaca request has a timeout (`data.with_timeout`; the SDK sets none) and one watcher pass is cut off
+  after 45 seconds (`run_day.watch_once`). `bot.log` never raises.
 - Settings: `config.py` (seats, sizes). Signal: `strategy.py` + `signals.py` (shared by bot and backtests).
 - Seat sizes follow the evidence: a strategy that passed both bars gets a full seat, anything else trades
   at $5k. Enabled shares seats add up to at most $80k (the tests check it). When a seat's capital changes,
@@ -55,6 +76,12 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
 
 - `python tests/test_bot.py` must pass. It replays a synthetic day through the real `run_day.py` and
   `bot.py` with a fake clock and broker (no keys needed), including failure scenarios.
+- After any change to the bot, the signal code or the seats: run the `rehearsal` workflow
+  (`gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/rehearsal.yml/dispatches -f ref=main -f "inputs[days]=20"`).
+  `rehearsal.py` replays recent real days through the live code with a fake broker, on the data the bot would
+  really have had, and lists every trade that differs from the backtest in `results/rehearsal.md`. Zero errors,
+  and every difference explained by the data feed, before the next open. The offline tests cannot catch feed
+  problems: their IEX feed is a copy of the full-market feed.
 - Research scripts have an offline mode (`--offline` or `--csv`) that writes to `/tmp`, never `results/`.
   Run it before launching a study on GitHub.
 - Commit as `Kyle Mohundro <kylemohundro-del@users.noreply.github.com>` and end commit messages with the
@@ -76,9 +103,38 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   prices for option strikes. Charge costs on shares actually traded. A single stock's spread is wider than an
   ETF's: judge stocks with slippage in basis points, not only cents per share. Backtests exit at 15:55,
   when the bot closes. A signal may only use prices up to its decision minute. Never fill at a stale quote.
-- **Winners start small.** A strategy that clears both bars gets a small paper "probe" seat first ($5k).
-- The queue of studies is `results/research_queue.md`. One study at a time, then update the queue and
-  the ledger.
+  A daily-bar study that decides on the closing price and buys at that same price cannot be traded: re-price
+  any daily lead on minute bars (decide and fill at 15:55) before believing it (the IBS lead fell from
+  1.35 / 1.45 to 1.10 / 1.02). Dollar figures for the live setup use the bot's own size, min(4, 3 x 2% /
+  volatility), never "1x returns times 3" (`research_checks.py --part outlook`).
+- **Variants are not new strategies.** A trial that moves with a live seat's own backtest (correlation 0.7+)
+  is labelled a variant of that seat (`copy_of` in `trials.csv`); it clears the luck bar by being a copy.
+  Judge it against the seat's baseline in the study's own summary, on the pick half first, and check that
+  the gain survives small changes to its settings and shows up on other funds.
+- **Winners start small.** A strategy in its own right that clears both bars (a plain PASS in
+  `python research_score.py --standings`) gets a small paper "probe" seat first ($5k), with Kyle's OK.
+  Variants of live seats wait for the review in `results/february_review.md`.
+- **Batches.** Several studies may run together when every rule in the batch is written into its file
+  before any of them runs. Realism checks of an existing rule (late fills, extra costs, random-strategy
+  nulls: Studies 45, 99, 100, zoo 7, zoo 8) add no trials. After 5,000 trials, more backtests on the same
+  ten years mostly raise the bar; fresh paper data is worth more.
+- SEC data (earnings dates, insider trades) cannot be downloaded from GitHub (HTTP 403). Kyle runs
+  `~/Projects/trade-bot-sec/pull_sec.py` on his Mac; the output goes in `data_sec/` (Studies 134, 135, 137).
+- The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
+
+## Daily review (the 4:25 PM task), in this order
+
+1. `git pull`. Start a same-day tracking run and wait for it (full-market data is complete by 4:16 PM):
+   `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/tracking.yml/dispatches -f ref=main`
+2. Read `logs/report.md`, today's rows of `trades.csv`, `errors.csv`, `skips.csv`, `reconcile.csv`,
+   `safety.csv`, `data_audit.csv`, `equity.csv`, then `results/tracking.md`.
+3. Normal, not problems: `skips.csv` lines "pressure filter: no new long/short" (the QQQ filter working);
+   trades with reason `vwap_exit` (the minute watcher); about 330 `watch.csv` rows per seat on a full day.
+4. Problems: any `errors.csv` row (a few "watch pass took longer" rows a day are tolerable, more are not);
+   a missed decision; a `reconcile.csv` or `safety.csv` row; fewer than 300 watch rows for a seat; a
+   **differs** flag in tracking; a position open after 15:57.
+5. Report to Kyle in 3 to 5 lines: P&L by seat and total, what went wrong, what was fixed.
+6. A bug fix: `python tests/test_bot.py`, then the rehearsal workflow, then push (after 4:10 PM).
 
 ## Reporting to the owner
 

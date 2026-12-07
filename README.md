@@ -38,6 +38,8 @@ Sharpe is return per unit of risk. Above 1.0 is good, above 2.0 is rare.
 - GitHub's own scheduler is unreliable here, so a scheduled Claude task starts each day's run. By hand:
   `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/dispatches -f ref=main`
 - A run started before 8:30 ET, after the close, or on a holiday exits by itself.
+- Research never runs while the bot trades: every research workflow refuses to start Monday to Friday
+  between 7:55 and 16:10 New York time (`.github/market_guard.sh`), because it shares the bot's data limit.
 - Logs are pushed after every decision: `logs/report.md` (scoreboard), `logs/trades.csv`, `logs/decisions.csv`,
   `logs/errors.csv`, `logs/safety.csv`.
 
@@ -52,9 +54,11 @@ synthetic day through the real code, failures included, with no keys. It runs on
 1. Rules are written into the study's file before it runs. Nothing is tuned afterward.
 2. History is cut in two. The **pick half** (before May 2024) is for choosing. The **unseen half** (since)
    is only for checking.
-3. **Luck test.** With hundreds of tries, the best one looks good by chance. Every trial ever run is on
-   record in `results/trials.csv` (186 so far), and a strategy must beat what the luckiest no-edge trial
-   would show (`research_score.py`, deflated Sharpe above 0.95).
+3. **Luck test.** With thousands of tries, the best one looks good by chance. Every trial ever run is on
+   record in `results/trials.csv` (5,000 after the Dec 6 batches), and a strategy must beat what the luckiest
+   no-edge trial would show (`research_score.py`, deflated Sharpe above 0.95). Each trial is judged against
+   the trials on record when it was scored; a new idea today has to beat a Sharpe near 1.28. Tweaks of a live
+   seat are labelled variants: they are compared with that seat's baseline, not with the luck bar.
 4. Then it must hold a Sharpe of 1.0 on the unseen half at realistic costs and stay above zero at harsh costs.
 5. A winner gets a small paper seat first.
 
@@ -67,6 +71,9 @@ Results so far (`results/research_ledger.md` has every study, pass or fail):
 | Same-day options on the QQQ signal | Positive on both halves. Short history, so not yet beyond luck |
 | Same-day options on the SPY signal | Fail |
 | Last-30-minute momentum, opening-range breakout, crypto, volatility selling, cross-asset trend, overnight holds, 98 published rules | Fail |
+| Dec 6 batches (Studies 61 to 223, about 4,500 trials) | One change went live: the QQQ pressure filter. It beat the plain rule on 44 of 60 funds before May 2024 and 46 since. Deciding more often than every 30 minutes lost on all 60 funds. 200 other strategies: nothing new beyond luck except a TSLA rule that is thin after costs |
+| 10,000 random strategies against the QQQ seat (zoo 8) | The seat beat all 8,000 random versions before May 2024 and 99% since |
+| QQQ seat at worse fills (zoo 7) | Since May 2024: 1.46 with perfect fills, 0.84 at 1 bp of extra cost per trade, gone near 1.8 bp with a one-minute delay |
 
 Goal math: +7% a week compounds to 33.7 times a year and needs a Sharpe near 2.65 at very high leverage.
 The realistic target is beating the stock market. Each study reports how far its edge is from that.
@@ -89,6 +96,13 @@ The realistic target is beating the stock market. Each study reports how far its
   every seat against a backtest of that exact rule.
 - What 40 days can prove: the bot does what the backtest says. Pass per seat: daily correlation with the
   backtest of 0.8 or better, no more than 2 missed days, data differences on under 5% of decisions.
+  A rehearsal on the last 20 real days (`results/rehearsal.md`) already shows the live code doing that:
+  64 of 77 trades identical to the backtest, the rest shifted by the free data feed, no errors.
+- What 40 days of this setup has looked like in the backtest, at the bot's real size
+  (`results/outlook_40day.md`): the QQQ seat lost money in 1 stretch out of 5; a typical stretch made about
+  $3,900, a bad one (1 in 10) lost about $2,000, the worst lost $6,100. With every seat and the options
+  seat: typical +$9,200, bad -$4,900, worst -$19,100.
+- What gets decided afterwards is already written down: `results/february_review.md`.
 - What 40 days cannot prove: that the edge is real. Forty days of results are mostly noise. The case for
   the edge rests on the backtest's unseen half plus however long paper trading continues.
 - These strategies earn most of their profit on a handful of big trend days a year. Missing one costs a
@@ -119,6 +133,7 @@ The realistic target is beating the stock market. Each study reports how far its
 | `config.py` | Seats and sizes |
 | `backtest.py`, `backtest_options.py`, `sizing.py` | Shares backtest, options backtest on real quotes, bet sizing |
 | `tracking.py`, `report.py` | Paper vs backtest; daily scoreboard |
+| `rehearsal.py` | Replays recent real days through the live bot code with a fake broker; run before any bot change goes live |
 | `research_*.py` | Studies. `research_score.py` is the luck test and the trial registry |
 | `results/` | Study output, `research_ledger.md`, `research_queue.md`, `trials.csv` |
 | `CLAUDE.md` | Working rules for any Claude session in this repo |
@@ -127,6 +142,8 @@ The realistic target is beating the stock market. Each study reports how far its
 
 - Free Alpaca data: live option quotes are approximate, so paper option fills are approximate. The tracking
   job re-prices each option trade from real quotes a day later.
+- Free Alpaca data, shares: the newest 15 minutes of prices come from one exchange (IEX). In a 20-day
+  rehearsal that changed 13 of 77 trades (mostly the exit minute). Real-time full-market data is $99 a month.
 - Option history starts November 2022, so option results rest on about four years.
 - QQQ's edge is thin per trade: it is gone if fills run about 2.4 hundredths of a percent worse than the
   backtest on every buy and sell. `results/tracking.md` measures that gap every day.
