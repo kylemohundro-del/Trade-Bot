@@ -186,9 +186,11 @@ def verdict(row) -> str:
 
 
 def from_trades(path: Path, study: str) -> list[dict]:
-    """Options trade lists: one trial per variant at Alpaca costs, 5% of bankroll risked per trade."""
-    tr = pd.read_csv(path)
-    tr = tr[tr["cost"] == "alpaca"]
+    """Options trade lists: one trial per variant at Alpaca costs, 5% of bankroll risked per trade. When the list
+    also has Schwab-cost rows (added 2026-12-06, Studies 224-243), they are the harsh test of the unseen half."""
+    allt = pd.read_csv(path)
+    tr = allt[allt["cost"] == "alpaca"]
+    harsh = allt[allt["cost"] == "schwab"]
     days = sorted(pd.to_datetime(pd.read_csv(OUT / "basket_daily_returns.csv", usecols=[0]).iloc[:, 0]).dt.date)
     first, last = pd.to_datetime(tr["date"]).dt.date.min(), pd.to_datetime(tr["date"]).dt.date.max()
     days = [d for d in days if first <= d <= last]
@@ -198,6 +200,11 @@ def from_trades(path: Path, study: str) -> list[dict]:
         daily = g.groupby(pd.to_datetime(g["date"]).dt.date)["r"].sum() * 0.05
         row = trial_row(study, key, daily.reindex(days, fill_value=0.0), split)
         if row:
+            h = harsh[harsh["key"] == key]
+            if len(h):
+                dh = (h.groupby(pd.to_datetime(h["date"]).dt.date)["r"].sum() * 0.05).reindex(days, fill_value=0.0)
+                u = dh[pd.Index(dh.index) >= split]
+                row["unseen_harsh"] = ann(u.mean() / u.std(ddof=1)) if len(u) > 20 and u.std() > 0 else np.nan
             rows.append(row)
     return rows
 
