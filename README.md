@@ -34,13 +34,14 @@ Sharpe is return per unit of risk. Above 1.0 is good, above 2.0 is rare.
 
 - GitHub Actions workflow `paper-trade.yml`, one run per trading day: `morning` job (10:00 to 12:30),
   `afternoon` job (13:00 to the 15:55 close-out), `safety` job (checks at 15:57 that nothing is left open),
-  `tracking` job (compares paper with the backtest, `results/tracking.md`).
+  `tracking` job (compares paper with the backtest, `results/tracking.md`; counts from the test's first day, Dec 7,
+  and sets every paper order beside the price that triggered it: "What the fills cost").
 - GitHub's own scheduler is unreliable here, so a scheduled Claude task starts each day's run. By hand:
   `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/paper-trade.yml/dispatches -f ref=main`
 - A run started before 8:30 ET, after the close, or on a holiday exits by itself.
 - Research never runs while the bot trades: every research workflow refuses to start Monday to Friday
   between 7:55 and 16:10 New York time (`.github/market_guard.sh`), because it shares the bot's data limit.
-- Logs are pushed after every decision: `logs/report.md` (scoreboard), `logs/trades.csv`, `logs/decisions.csv`,
+- Logs are pushed after every decision: `logs/report.md` (scoreboard, counted from Dec 7), `logs/trades.csv`, `logs/decisions.csv`,
   `logs/errors.csv`, `logs/safety.csv`.
 
 Safety nets: the bot closes any position it does not recognize; a retry loop and an independent job make
@@ -157,9 +158,12 @@ The realistic target is beating the stock market. Each study reports how far its
   a gap that luck alone explains ($7,016 either way).
 - Option history starts November 2022, so option results rest on about four years.
 - QQQ's edge is thin per trade: it is gone if fills run about 2.4 hundredths of a percent worse than the
-  backtest on every buy and sell. `results/tracking.md` measures that gap every day.
+  backtest on every buy and sell. `results/tracking.md` measures that every day: the table "What the fills cost".
 - A backtest that passes every test can still stop working. SPY's did.
 - Fill timing matters (Study 45): filling one minute after each decision cuts QQQ's Sharpe since May 2024 from 1.32
-  to 0.96. The bot fills within about 20 seconds; the tracking report's gap column shows what that costs.
+  to 0.96. The bot's order leaves about 22 seconds after the bar (Alpaca's order records, in the tracking report).
+  On a year of trade-by-trade prices that cost nothing measurable, and sending at 5 seconds would not have helped
+  (`results/tick_delay.md`, Dec 7). The same check found the 15:55 close-out lands just after a price jump the
+  backtest does not see: on TSLA it was 6.5 bp worse than the backtest's price over that year (February review, row 10).
 - For a small real-money account, the QQQ signal through TQQQ / SQQQ with hourly decisions held up best at high
   costs (Study 47: 1.31 since May 2024, 1.00 with 3 bp per side).

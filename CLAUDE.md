@@ -76,6 +76,11 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   - After a change to `shadow.py`, `signals.py` or `strategy.py`: `python tests/test_shadow.py`, then the
     `shadow-check` workflow (every rule over 2016 to Dec 4, 2026 against its registered trial: 21 of 21 must
     match; and a dry run against the one-year rehearsal).
+- The scoreboard (`logs/report.md`) and `results/tracking.md` count the test from `config.TEST_START`; warm-up days and
+  switched-off seats are listed apart. `tracking.md` has the paper test's measured fill cost ("What the fills cost"): every order
+  beside the price the bot saw and the full-market close of that minute (where the backtest fills), by seat and by kind of order,
+  with the seconds from the bar's close to the order from Alpaca's order records (read-only). On Dec 7 orders left about 22 seconds
+  after the bar at decisions (34 for the second seat trading at the same decision) and 17 for minute exits.
 - Live logs: `logs/` (`decisions.csv`, `watch.csv` (every seat, every minute), `trades.csv`, `errors.csv`, `safety.csv`, `skips.csv`,
   `reconcile.csv`, `data_audit.csv`, `equity.csv`, `report.md`, `state.json`).
   Study output: `results/`.
@@ -146,6 +151,11 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   (`results/opt20_summary.md`); the options seat earns from the QQQ signal, not from option prices. Options trade
   lists are scored with `--trades`; their Schwab-cost rows are the harsh test. Databento: about $1.40 per symbol-year
   of a full strike ladder.
+- Order delay (`research_tickdelay.py`, Dec 7, trade-by-trade prices, 250 days, no trials): the roughly 20-second delay costs
+  nothing measurable and sending at 5 seconds would not have helped (-$186 per 40 days, ±$558). Do not build faster orders on
+  this evidence. Prices jump in the first second after 15:55:00 (Nasdaq's market-on-close cutoff), so the 15:55 close-out does
+  not get the backtest's price: 6.5 bp worse on TSLA over that year, a little better on QQQ, XLK and SMH (February review, row 10).
+  The report can be rebuilt from `results/tick_delay_fills.csv` (`--rerender`).
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
 
 ## Kyle's decisions (Dec 6, 2026)
@@ -166,13 +176,14 @@ each time) runs this. Do not create or re-arm per-day review reminders.
    data is complete by 4:16 PM; started earlier, the shadow job leaves today out):
    `gh api -X POST repos/kylemohundro-del/Trade-Bot/actions/workflows/tracking.yml/dispatches -f ref=main`
 2. Read `logs/report.md`, today's rows of `trades.csv`, `errors.csv`, `skips.csv`, `reconcile.csv`,
-   `safety.csv`, `data_audit.csv`, `equity.csv`, then `results/tracking.md`, then the top and the "Checks"
-   section of `results/shadow.md`.
+   `safety.csv`, `data_audit.csv`, `equity.csv`, then `results/tracking.md` (the tables, "What the fills cost" and
+   today's orders), then the top and the "Checks" section of `results/shadow.md`.
 3. Normal, not problems: `skips.csv` lines "pressure filter: no new long/short" (the QQQ filter working);
    trades with reason `vwap_exit` (the minute watcher); about 330 `watch.csv` rows per seat on a full day.
 4. Problems: any `errors.csv` row (a few "watch pass took longer" rows a day are tolerable, more are not);
    a missed decision; a `reconcile.csv` or `safety.csv` row; fewer than 300 watch rows for a seat; a
-   **differs** flag in tracking; a position open after 15:57. In `results/shadow.md`: a "through" date that is
+   **differs** flag in tracking; a position open after 15:57; an order sent more than 60 seconds after its bar, or a
+   "Fill-cost table failed" or "scoreboard could not be built" line. In `results/shadow.md`: a "through" date that is
    not today, "Problems this run" above 0, or past days whose numbers changed.
 5. Report to Kyle in 3 to 5 lines: P&L by seat and total, what went wrong, what was fixed. The shadow test gets
    a line only on a reading day (40, 80, 120, 250) or when it has a problem: its daily tally is noise.

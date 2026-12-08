@@ -25,6 +25,14 @@ cost at 5 seconds, in dollars at the bot's size) is more than two standard error
 standard errors the delay stays as it is. Standard errors treat each trading day as one observation, because
 fills on the same day move together.
 
+Added after the first run (2026-12-07, results in hand): a table of the 15:55 close-out on its own. The first run
+showed prices jumping in the first second after 15:55:00, the moment Nasdaq stops taking market-on-close orders
+and starts publishing its closing-auction imbalance every second, so the price a close-out gets a few seconds
+later is not the backtest's. The close-out counts the same "today" and "faster", so the reading rule and its
+answer are unchanged; the main table now shows only the orders a faster bot would send sooner. The close-out
+table is an observation from one year, outside the rule above. Also added then: one line that reads the saving
+at the delays Alpaca's order records showed on the first test day (SECONDS_SEEN), beside the rule's own seconds.
+
   python research_tickdelay.py --days 250   # on GitHub after 4:16 PM: results/tick_delay.md, tick_delay_fills.csv
   python research_tickdelay.py --offline    # self-test, then made-up prices and trades; writes to /tmp only
   python research_tickdelay.py --rerender --decision 22 --exit 18   # the report again from the saved fills
@@ -35,6 +43,7 @@ import argparse
 import math
 import os
 import random
+import re
 import sys
 import threading
 import time
@@ -54,6 +63,11 @@ OFFSETS = (1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 45, 60)
 KINDS = ("decision entry", "decision exit", "minute exit", "close-out")
 SECONDS_NOW = {"decision entry": 20.0, "decision exit": 20.0, "minute exit": 17.0, "close-out": 3.0}
 SECONDS_FAST = {"decision entry": 5.0, "decision exit": 5.0, "minute exit": 5.0, "close-out": 3.0}
+# What Alpaca's own order records showed on the first test day (Dec 7, 8 orders; results/tracking.md, "What the fills
+# cost"): orders at decisions were sent 20 to 34 seconds after the bar and filled a middle 24 (exits) to 29 (entries)
+# seconds after it; minute exits were sent at 17 and filled at 20. Used for one extra line in the report, added
+# after the first run. The reading rule keeps the seconds written before the run.
+SECONDS_SEEN = {"decision entry": 27.0, "decision exit": 27.0, "minute exit": 20.0, "close-out": 3.0}
 BEFORE = 20                                   # seconds of trades before the bar's close, to find the closing price
 # Prints that do not show the market price at their own moment (SIP sale conditions): cash and next-day
 # settlement, late and out-of-sequence reports, official open and close marks, prior-reference, contingent,
@@ -328,43 +342,52 @@ def verdict(save: float, two_se: float, target: float = SECONDS_FAST["decision e
 # ---------------------------------------------------------------- the report
 
 def render(M: pd.DataFrame, days: list, feed: str, problems: list, dropped: int = 0, now: dict | None = None,
-           fast: dict | None = None) -> list:
+           fast: dict | None = None, span: tuple | None = None) -> list:
+    """days: every trading day of the window, with or without a fill (a day without one counts as zero dollars).
+    span: (first day, last day) for the heading when `days` holds stand-ins for the days without a fill."""
     now, fast = now or SECONDS_NOW, fast or SECONDS_FAST
     days = list(days)
+    first_day, last_day = span or (days[0], days[-1])
     have = M[M["p0"].notna()].copy()
     have["bp_now"], have["bp_fast"] = by_kind(have, now, cost_bp), by_kind(have, fast, cost_bp)
     have["usd_now"], have["usd_fast"] = by_kind(have, now, cost_usd), by_kind(have, fast, cost_usd)
     have["usd_save"] = have["usd_now"] - have["usd_fast"]
-    save40, save_se = per40(have["usd_save"], have["date"], days)
+    save40, save_se = per40(have["usd_save"], have["date"], days)        # close-outs add nothing to it: same seconds in both
     nd, ne, nc, tf = now["decision entry"], now["minute exit"], now["close-out"], fast["decision entry"]
+    body = have[have["kind"] != "close-out"]                              # the orders a faster bot would send sooner
     L = ["# What the order delay costs: a check on trade-by-trade prices", "",
-         f"{days[0]} to {days[-1]} ({len(days)} trading days). Every fill of the rule each seat went live with on Dec 7, at the "
+         f"{first_day} to {last_day} ({len(days)} trading days). Every fill of the rule each seat went live with on Dec 7, at the "
          "bot's size. A realism check: no new trials, nothing in the bot changed.", "",
          "## The answer", "", verdict(save40, save_se, tf), "",
          f"The backtest fills at the close of the bar that triggered the order. The bot's order goes out about {nd:.0f} seconds later "
-         f"at a half-hour decision, about {ne:.0f} for a minute exit and about {nc:.0f} for the 15:55 close-out. **Cost** is counted "
-         "against us: above zero means waiting made the fill worse, below zero means waiting helped. 1 bp is 0.01% of the money "
-         "traded. Every ± is two standard errors with each trading day as one observation: a number smaller than its ± could "
-         "be luck. The half spread a market order pays is not included; it is the same at any delay.", "",
+         f"at a half-hour decision and about {ne:.0f} for a minute exit. **Cost** is counted against us: above zero means waiting "
+         "made the fill worse, below zero means waiting helped. 1 bp is 0.01% of the money traded. Every ± is two standard "
+         "errors with each trading day as one observation: a number smaller than its ± could be luck. The half spread a "
+         "market order pays is not included; it is the same at any delay.", "",
          f"| Seat | Fills | Cost today, bp a fill | Cost at {tf:.0f} seconds, bp a fill | Cost today, $ per 40 days | "
          f"Cost at {tf:.0f} seconds, $ per 40 days | Faster orders save, $ per 40 days | ± |", "|---|---|---|---|---|---|---|---|"]
-    for sym in SH.SEAT_SYMBOLS:
-        g = have[have["symbol"] == sym]
+    for sym in SH.SEAT_SYMBOLS + ["**All seats**"]:
+        g = body if sym.startswith("**") else body[body["symbol"] == sym]
         if len(g) < 3:
             L.append(f"| {sym} | {len(g)} | n/a | n/a | n/a | n/a | n/a | n/a |")
             continue
         s40, sse = per40(g["usd_save"], g["date"], days)
-        L.append(f"| {sym} (${SH.SEAT_MONEY[sym]:,}) | {len(g):,} | {bp(g['bp_now'], g['date'])} | {bp(g['bp_fast'], g['date'])} | "
+        name = sym if sym.startswith("**") else f"{sym} (${SH.SEAT_MONEY[sym]:,})"
+        L.append(f"| {name} | {len(g):,} | {bp(g['bp_now'], g['date'])} | {bp(g['bp_fast'], g['date'])} | "
                  f"{usd(per40(g['usd_now'], g['date'], days)[0])} | {usd(per40(g['usd_fast'], g['date'], days)[0])} | {usd(s40)} | {usd(sse, False)} |")
-    L.append(f"| **All seats** | {len(have):,} | {bp(have['bp_now'], have['date'])} | {bp(have['bp_fast'], have['date'])} | "
-             f"{usd(per40(have['usd_now'], have['date'], days)[0])} | {usd(per40(have['usd_fast'], have['date'], days)[0])} | "
-             f"**{usd(save40)}** | {usd(save_se, False)} |")
-    traded = float((have["shares"] * have["bar_close"]).sum()) * 40 / len(days)
-    L += ["", f"Money traded per 40 days at the bot's size: {usd(traded, False)} (all seats, buys plus sells), so 1 bp on every fill is "
-          f"{usd(traded / 1e4, False)} per 40 days.", "",
-          "## Second by second", "", "Cost in bp a fill at each delay. Decisions and minute exits; the 15:55 close-out is left out.", "",
+    if now == SECONDS_NOW:
+        seen40, seen_se = per40(by_kind(have, SECONDS_SEEN, cost_usd) - have["usd_fast"], have["date"], days)
+        same = (seen40 > seen_se) == (save40 > save_se) and (seen40 < -seen_se) == (save40 < -save_se)
+        L += ["", f"The same reading at the delays Alpaca's order records showed on the first test day (Dec 7, 8 orders: fills about "
+              f"{SECONDS_SEEN['decision entry']:.0f} seconds after the bar at decisions and {SECONDS_SEEN['minute exit']:.0f} for minute "
+              f"exits): faster orders would save {usd(seen40)} per 40 days (±{usd(seen_se, False)}). "
+              + ("The answer does not change." if same else "**The answer changes: read both.**")]
+    traded = float((body["shares"] * body["bar_close"]).sum()) * 40 / len(days)
+    L += ["", "These are the orders at half-hour decisions and the minute exits: the ones a faster bot would send sooner. The 15:55 "
+          f"close-out already goes out within seconds and has its own table below. Money in these orders per 40 days at the bot's size: "
+          f"{usd(traded, False)} (buys plus sells), so 1 bp on every fill is {usd(traded / 1e4, False)} per 40 days.", "",
+          "## Second by second", "", "Cost in bp a fill at each delay, same orders.", "",
           "| Seat | Fills | " + " | ".join(f"{s}s" for s in OFFSETS) + " |", "|---|---|" + "---|" * len(OFFSETS)]
-    body = have[have["kind"] != "close-out"]
     for sym in SH.SEAT_SYMBOLS + ["All seats"]:
         g = body if sym == "All seats" else body[body["symbol"] == sym]
         L.append(f"| {sym} | {len(g):,} | " + " | ".join(bp(cost_bp(g, s), g["date"]) for s in OFFSETS) + " |")
@@ -375,7 +398,30 @@ def render(M: pd.DataFrame, days: list, feed: str, problems: list, dropped: int 
             g = g0[g0["kind"] == kind]
             L.append(f"| {kind} | {len(g):,} | " + " | ".join(bp(cost_bp(g, s), g["date"]) for s in pick) + " |")
     L += ["", "\"decision entry\" and \"decision exit\": orders at a half-hour decision. \"minute exit\": the watcher closing a position "
-          "the minute price crosses VWAP. \"close-out\": the 15:55 exit.", "", "## Checks", ""]
+          "the minute price crosses VWAP. \"close-out\": the 15:55 exit."]
+    co = have[have["kind"] == "close-out"]
+    if len(co) >= 3:
+        dec = have[have["kind"].isin(["decision entry", "decision exit"])]
+        L += ["", "## The 15:55 close-out", "",
+              "Added after the first run, when it showed up in the numbers: an observation from one year, outside the rule written "
+              "before the run. The backtest fills the close-out at the last trade before 15:55:00. The bot's order goes out a few "
+              "seconds later. 15:55:00 is the moment Nasdaq stops taking market-on-close orders and starts publishing its "
+              "closing-auction order imbalance every second, and prices jump then: the middle one-second move is "
+              f"{co['move1'].abs().median():.1f} bp right after 15:55:00 against {dec['move1'].abs().median():.1f} bp right after a "
+              f"half-hour bar. Cost is the close-out {nc:.0f} seconds after 15:55:00 against the backtest's price: above zero means the "
+              "bot's close-out is worse than the backtest assumes, below zero better. It is the same whether orders are sent faster or not.", "",
+              f"| Seat | Close-outs | Middle 1-second move at 15:55:00, bp | Same after a half-hour bar, bp | Cost at {nc:.0f} seconds, bp a close-out | "
+              "Close-outs that cost money | $ a close-out | $ per 40 days |", "|---|---|---|---|---|---|---|---|"]
+        for sym in SH.SEAT_SYMBOLS + ["**All seats**"]:
+            g = co if sym.startswith("**") else co[co["symbol"] == sym]
+            d = dec if sym.startswith("**") else dec[dec["symbol"] == sym]
+            if len(g) < 3:
+                continue
+            c, u = cost_bp(g, nc), cost_usd(g, nc)
+            name = sym if sym.startswith("**") else f"{sym} (${SH.SEAT_MONEY[sym]:,})"
+            L.append(f"| {name} | {len(g):,} | {g['move1'].abs().median():.1f} | {d['move1'].abs().median():.1f} | {bp(c, g['date'])} | "
+                     f"{(c > 0).mean():.0%} | {usd(float(u.mean()))} | {usd(per40(u, g['date'], days)[0])} |")
+    L += ["", "## Checks", ""]
     ratio = (have["p0"] / have["bar_close"]).replace([np.inf, -np.inf], np.nan).dropna()
     base = ratio.round(1).where(ratio.round(1) > 0, 1.0)          # a later split shows as a ratio of 2, 0.5 and so on
     off = (ratio / base - 1).abs() * 1e4
@@ -386,8 +432,8 @@ def render(M: pd.DataFrame, days: list, feed: str, problems: list, dropped: int 
     if len(both) > 10:
         L.append(f"- The 60-second move read from trades against the move to the next minute bar's close: correlation "
                  f"{both.corr().iloc[0, 1]:.3f} over {len(both):,} fills, median gap {(both['next_bar_move'] - both['move60']).abs().median():.2f} bp.")
-    L.append(f"- Fills priced: {len(have):,} of {len(M):,}. Median trades in a fill's window: "
-             f"{int(have['n_trades'].median()) if len(have) else 0:,}. Price feed: {feed}."
+    L.append(f"- Fills priced: {len(have):,} of {len(M):,} ({len(body):,} at decisions and minute exits, {len(co):,} close-outs). "
+             f"Median trades in a fill's window: {int(have['n_trades'].median()) if len(have) else 0:,}. Price feed: {feed}."
              + (f" Left out: {dropped} backtest fills timed after an early close." if dropped else ""))
     L.append(f"- Problems: {len(problems)}" + ("" if not problems else " (" + "; ".join(problems[:4]) + ")"))
     return L
@@ -428,7 +474,7 @@ def all_fills(B: dict, IEX: dict, days: list, log=print) -> tuple:
 def save(M: pd.DataFrame, L: list, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     (out / "tick_delay.md").write_text("\n".join(L) + "\n")
-    M.round(4).to_csv(out / "tick_delay_fills.csv", index=False)
+    M.round(6).to_csv(out / "tick_delay_fills.csv", index=False)
 
 
 def run(B: dict, IEX: dict, days: list, ticks, feed: str, out: Path, log=print, workers: int = 4) -> pd.DataFrame:
@@ -436,6 +482,7 @@ def run(B: dict, IEX: dict, days: list, ticks, feed: str, out: Path, log=print, 
     M = measure(F, ticks, workers=workers, log=log)
     L = render(M, days, feed, list(M.attrs.get("errors", [])), dropped)
     M["feed"], M["dropped"] = feed, dropped
+    M["first_day"], M["last_day"], M["n_days"] = str(days[0]), str(days[-1]), len(days)
     save(M, L, out)
     log("\n".join(L))
     return M
@@ -452,7 +499,12 @@ def rerender(out: Path, decision: float | None, exit_s: float | None, target: fl
         now["minute exit"] = float(exit_s)
     if target is not None:
         fast["decision entry"] = fast["decision exit"] = fast["minute exit"] = float(target)
-    L = render(M, sorted(set(M["date"])), str(M["feed"].iloc[0]), [], int(M["dropped"].iloc[0]), now, fast)
+    fill_days = sorted(set(M["date"]))
+    n = int(M["n_days"].iloc[0])
+    days = fill_days + [f"no fill {k}" for k in range(n - len(fill_days))]      # stand-ins: zero dollars on those days
+    L = render(M, days, str(M["feed"].iloc[0]), [], int(M["dropped"].iloc[0]), now, fast,
+               span=(str(M["first_day"].iloc[0]), str(M["last_day"].iloc[0])))
+    (out / "tick_delay.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
     return 0
 
@@ -537,6 +589,23 @@ def selftest() -> int:
     check("dollars per 40 days", abs(tot - 40.0 * 40 / len(days_l)) < 1e-9)
     check("the verdict follows the rule", "worth building" in verdict(300, 100) and "stays as it is" in verdict(50, 100)
           and "Waiting helped" in verdict(-300, 100))
+    tmp = Path("/tmp/tickdelay_selftest")
+    keep = up.copy()
+    keep["feed"], keep["dropped"] = "made up", dropped
+    keep["first_day"], keep["last_day"], keep["n_days"] = str(days_l[0]), str(days_l[-1]), len(days_l)
+    save(keep, L, tmp)
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        rerender(tmp, None, None, None)
+    again = (tmp / "tick_delay.md").read_text().splitlines()
+    number = r"-?\d[\d,]*\.?\d*"
+    words = lambda line: re.sub(number, "#", line)
+    values = lambda line: [float(x.replace(",", "")) for x in re.findall(number, line) if x.strip(",.-")]
+    close = lambda a, b: len(a) == len(b) and all(abs(x - y) <= (1.01 if abs(x) >= 100 else 0.011) for x, y in zip(a, b))   # the file keeps 6 decimals
+    same = len(again) == len(L) and all(words(a) == words(b) and close(values(a), values(b)) for a, b in zip(again, L))
+    check("the report rebuilt from the saved fills is the same report (days without a fill still count)", same,
+          next((f"{a} | {b}" for a, b in zip(again, L) if a != b), "length"))
     th = Throttle(600)
     t1 = time.monotonic()
     for _ in range(4):

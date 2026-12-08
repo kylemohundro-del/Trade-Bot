@@ -14,6 +14,8 @@ open questions and the evidence for each are in `february_review.md`; the 40-day
 fresh data. From Dec 7 every lead is also scored daily in the shadow test (`shadow.md`): registered rules
 only, so no trials are added, and no study is needed to keep it running.
 
+**Order delay, Dec 7 (no new trials):** the bot's order leaves about 22 seconds after the bar that triggered it (Alpaca's order records, `tracking.md`). On a year of trade-by-trade prices that delay cost nothing measurable, and sending at 5 seconds would not have helped (`tick_delay.md`). Faster orders are not worth building. The same check showed the 15:55 close-out lands just after a price jump the backtest does not see: February review, row 10.
+
 **Options, Dec 6 (Studies 224 to 243):** twenty option-pricing strategies on QQQ and SPY at real minute quotes
 (selling and buying premium at four times of day, weekly put spreads and condors, overnight and weekend
 sales, daytime weekly straddles, implied-vs-realized switches, gamma scalping, a calendar, a skew trade, Fed
@@ -244,3 +246,4 @@ to read minute data, never how often to look. Minute-native rules for buying and
 | 223 | Live rule, with pressure, with pressure and shock skip, 100 single stocks (`research_zoo6.py`) | Does it reach stocks? | done: FAIL ON STOCKS |
 | zoo 7 | 5,000 execution checks: LIVE, LIVE-Q, hourly + pressure, LIVE-Q + shock skip on 50 funds at fill delays 0-5 minutes and slippage 0-3 bp (`research_zoo7.py`); no new trials | Where each edge breaks before real money | done: QQQ survives to about 1.8 bp; the small seats break at 0.5-1 bp; hourly is the most cost-robust |
 | zoo 8 | 10,000 random null strategies: 8,000 against the QQQ seat (sign-flip and random timing), 2,000 against the IBS tech portfolio (`research_zoo8.py`); no new trials | Could the results be luck? | done: QQQ beats 99%+ of 8,000 random versions on both halves; IBS tech beats 98%+ |
+| tick delay | Order delay on trade-by-trade prices: every fill of the live rules over 250 days, 1 to 60 seconds after its bar (`research_tickdelay.py`); no new trials | Kyle asked what the 20-second order delay costs (Dec 7 review of day 1) | done: THE DELAY STAYS |
