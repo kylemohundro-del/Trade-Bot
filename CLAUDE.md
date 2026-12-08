@@ -160,6 +160,19 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   to Dec 8, 2025: QQQ gets the backtest's price (-0.08 bp, ±0.45), SPY and XLK the same within luck, SMH 1.35 bp better (±0.74,
   confirmed), TSLA 2.61 bp worse (±1.07, confirmed) and 4 to 12 bp worse since 2024: about a third of TSLA's backtested profit
   in each of 2024, 2025 and 2026. All seats together: +$1 per 40 days. No rule change; February review, row 10.
+- The 15:55 jump cannot be traded (Studies 244, 245, Dec 8; 44 trials, 5,084 on record): going with the first 3 seconds' move at
+  15:55:05 on QQQ, SPY, XLK, SMH and on TSLA, AAPL, MSFT, NVDA, AMZN loses 1.4 to 5.3 bp a trade at real fills, on both halves, and
+  makes zero at fills with no spread. The jump is over inside 3 seconds. Do not retry without a new reason.
+- Real fill costs at the real bid and ask (Study 246, `results/quote_cost.md`, 250 days, no trials): QQQ's orders cost what the backtest
+  charges (-0.25 bp left over, ±0.54), SPY, XLK and SMH the same within luck, and the TQQQ / SQQQ route costs less than its record
+  charges (+0.02 bp, ±1.64, against 1.81). TSLA's orders cost 1.58 bp more than charged (±0.95): $143 per 40 days against $152 of
+  backtested profit in those days, nearly all at the 15:55 close-out.
+- Leads at real fills (Dec 8, no trials). The TSLA VWAP band rule does not hold (Study 247): since May 2024, 1.30 at the bar's close,
+  0.99 with the 20-second delay alone, 0.43 at a real order; read its harsh row and the shadow test's harsh-cost column. The IBS
+  tech-fund lead holds (Study 248): 1.10 / 1.07 / 0.94 with every order 3 seconds after 15:55:00. A minute-entry rule on a single
+  stock needs a real-fill check (`research_bandfill.py` is the pattern) before it is believed.
+- Tick studies share `research_ticks.py` (`Tape`, `Prints`, `run_all`): full-market trades and quotes older than 15 minutes, free.
+  Keep all tick runs together under about 170 requests a minute, newest days first, each with a stop time before 7:05 AM.
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
 
 ## Kyle's decisions (Dec 6, 2026)

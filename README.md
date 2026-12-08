@@ -56,7 +56,7 @@ synthetic day through the real code, failures included, with no keys. It runs on
 2. History is cut in two. The **pick half** (before May 2024) is for choosing. The **unseen half** (since)
    is only for checking.
 3. **Luck test.** With thousands of tries, the best one looks good by chance. Every trial ever run is on
-   record in `results/trials.csv` (5,000 after the Dec 6 batches), and a strategy must beat what the luckiest
+   record in `results/trials.csv` (5,084 as of Dec 8, 2026), and a strategy must beat what the luckiest
    no-edge trial would show (`research_score.py`, deflated Sharpe above 0.95). Each trial is judged against
    the trials on record when it was scored; a new idea today has to beat a Sharpe near 1.28. Tweaks of a live
    seat are labelled variants: they are compared with that seat's baseline, not with the luck bar.
@@ -76,6 +76,8 @@ Results so far (`results/research_ledger.md` has every study, pass or fail):
 | 20 options strategies on QQQ and SPY at real minute quotes (Studies 224-243): selling premium at four times of day, weekly put spreads, overnight and weekend sales, daytime straddles, gamma scalping, calendars, skew, Fed days | Fail: none clears the luck bar; 34 of 40 lose on the newer half. The best (SPY weekly put spread) earned 0.4 cents per dollar at risk |
 | 10,000 random strategies against the QQQ seat (zoo 8) | The seat beat all 8,000 random versions before May 2024 and 99% since |
 | QQQ seat at worse fills (zoo 7) | Since May 2024: 1.46 with perfect fills, 0.84 at 1 bp of extra cost per trade, gone near 1.8 bp with a one-minute delay |
+| Trading the 15:55 price jump (Studies 244, 245): go with the first 3 seconds' move on four funds and five big stocks | Fail: all 44 trials lose on both halves, 1.4 to 5.3 bp a trade at real fills. The jump is over within 3 seconds |
+| Real-fill checks of rules on record (Studies 246 to 248, no new trials) | QQQ's orders cost what the backtest charges at the real bid and ask. The TSLA VWAP band lead does not survive real fills (1.30 since May 2024 becomes 0.43). The IBS tech-fund lead does (1.01 becomes 1.07) |
 
 Goal math: +7% a week compounds to 33.7 times a year and needs a Sharpe near 2.65 at very high leverage.
 The realistic target is beating the stock market. Each study reports how far its edge is from that.
@@ -169,5 +171,8 @@ The realistic target is beating the stock market. Each study reports how far its
   2025, priced from trade-by-trade data, QQQ still gets the backtest's price. TSLA gets 2.6 bp less a close-out, and 4 to
   12 bp less since 2024, about a third of its backtested profit in those years. SMH gets 1.35 bp more
   (`results/closeout_check.md`, February review row 10).
+- At the real bid and ask over 250 past days (`results/quote_cost.md`, Dec 8), QQQ, SPY, XLK and SMH orders cost what the backtest
+  charges, within luck. TSLA's cost 1.58 bp more (±0.95): about $143 per 40 days on its $5,000 seat, against $152 of backtested
+  profit in those days, nearly all of it at the 15:55 close-out.
 - For a small real-money account, the QQQ signal through TQQQ / SQQQ with hourly decisions held up best at high
   costs (Study 47: 1.31 since May 2024, 1.00 with 3 bp per side).
