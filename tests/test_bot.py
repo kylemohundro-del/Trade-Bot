@@ -23,6 +23,8 @@ Scenarios
   14 logs: adding a column to an existing log file keeps old rows aligned
   15 logs: a failed log write is reported and never stops a decision; state files are written whole
   16 a stalled watcher pass is cut off after its time limit; broker and data requests have timeouts
+  17 scoreboard: counts the paper test from its start day; warm-up days and switched-off seats are listed apart
+  18 fill costs: every paper order beside the price that triggered it, and when Alpaca says it was sent
 """
 from __future__ import annotations
 
@@ -537,6 +539,127 @@ def scenario_seat_sizes():
     check("10 seat sizes: shrinking a seat is not counted as a loss", -0.02 < report.seat_block(t, {})["mdd"] < 0)
 
 
+def scenario_scoreboard():
+    import report
+    logs = pathlib.Path(tempfile.mkdtemp(prefix="bot_test_"))
+    on = [s for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind", "shares") == "shares" and not c.get("since")]
+    off = [s for s, c in C.SEATS.items() if not c.get("enabled")]
+    a, b = on[0], on[1]
+    sym, cap = C.SEATS[a]["symbol"], float(C.SEATS[a]["capital"])
+    bd = pd.bdate_range(end=C.TEST_START, periods=3)
+    day0, day1 = bd[0].date().isoformat(), C.TEST_START                # day0: a warm-up day before the test
+    day2 = pd.bdate_range(start=C.TEST_START, periods=2)[1].date().isoformat()
+    cols = "date,seat,side,symbols,qty,entry_time,entry,exit_time,exit,pnl,risked,r,bankroll_after,reason"
+    rows = [f"{day0},{a},1,{sym},10,{day0} 10:00:15,100.0,{day0} 10:30:15,90.0,-100.0,1000.0,-0.1,{cap - 100},signal",
+            f"{day0},{off[0]},1,XYZ,1,{day0} 10:00:15,2.0,{day0} 10:30:15,1.5,-50.0,200.0,-0.25,950.0,signal",
+            f"{day1},{a},1,{sym},10,{day1} 10:00:15,100.0,{day1} 10:30:15,103.0,30.0,1000.0,0.03,{cap - 70},signal",
+            f"{day2},{a},-1,{sym},10,{day2} 11:00:15,100.0,{day2} 11:30:15,101.0,-10.0,1000.0,-0.01,{cap - 80},signal"]
+    (logs / "trades.csv").write_text("\n".join([cols] + rows) + "\n")
+    (logs / "decisions.csv").write_text("time,minute,symbol\n" + "".join(f"{d} 10:00:15,30,{sym}\n" for d in (day0, day1, day2)))
+    (logs / "data_audit.csv").write_text(f"time,symbol,different\n{day0} 10:00:15,{sym},1\n{day1} 10:00:15,{sym},0\n")
+    (logs / "seats.json").write_text(json.dumps({a: {"bankroll": cap - 80, "start": cap, "peak": cap, "busts": 0}}))
+    report.write(logs)
+    text = (logs / "report.md").read_text()
+    line = lambda seat: next((ln for ln in text.splitlines() if ln.startswith(f"| {seat} |")), "")
+    check("17 scoreboard: the test counts from its start day", "day 2 of 40" in text and "+$20.00 on 2 trades" in text, text[:300])
+    check("17 scoreboard: a seat's line has only its test trades and profit",
+          f"| {a} | ${cap + 20:,.0f} (${cap:,.0f}) | 0 | 2 | 50% |" in text, line(a))
+    check("17 scoreboard: a seat with no trades yet still has its line", "| 0 | n/a |" in line(b) and "40 more trades" in line(b), line(b))
+    apart = text.split("## Not counted in the test")[-1].split("## Last 15 trades")[0] if "## Not counted in the test" in text else ""
+    check("17 scoreboard: warm-up days and switched-off seats are listed apart",
+          f"| {a} | 1 | 1 | -$100.00 | before {C.TEST_START} |" in apart and f"| {off[0]} | 1 | 1 | -$50.00 | seat switched off |" in apart
+          and line(off[0]) in ("", next((ln for ln in apart.splitlines() if ln.startswith(f"| {off[0]} |")), "")), apart)
+    check("17 scoreboard: the data check counts the test's decisions only", "0 of 1 decisions since the test started" in text)
+    check("17 scoreboard: the pace to a gate shows only after ten days",
+          report.gate({"trades": 10, "pf": 2.0, "busts": 0}, 20) == "not yet: 30 more trades (about 60 trading days at this pace)"
+          and report.gate({"trades": 10, "pf": 2.0, "busts": 0}, 5) == "not yet: 30 more trades"
+          and report.gate({"trades": 40, "pf": 1.3, "busts": 0}, 30) == "PASS" and "PF 1.00" in report.gate({"trades": 50, "pf": 1.0, "busts": 0}, 30))
+    since = [s for s, c in C.SEATS.items() if c.get("since")]
+    check("17 scoreboard: a seat that started later counts from its own first day",
+          all(report.first_day(s_) == max(C.TEST_START, C.SEATS[s_]["since"]) for s_ in since) and report.first_day(a) == C.TEST_START)
+    (logs / "trades.csv").write_text("date,seat\n2026-01-02,x\n")          # a broken trade log
+    try:
+        quiet(report.write, logs)
+        ok = "could not be built" in (logs / "report.md").read_text()
+    except Exception:
+        ok = False
+    check("17 scoreboard: a broken trade log is reported, never raised (the close-out goes on)", ok)
+
+
+def scenario_fill_costs():
+    global BARS
+    import tracking
+    # the synthetic day: the fake broker fills at the bar the bot had just seen, so every fill should cost nothing
+    saved = BARS
+    BARS = reversal_bars()
+    try:
+        W.reset()
+        quiet(run, "all")
+        full = {sym: S.day_matrix(BARS) for sym in set(SHARES)}
+    finally:
+        BARS = saved
+    tr, dec, watch = W.read("trades.csv"), W.read("decisions.csv"), W.read("watch.csv")
+    F = tracking.paper_fills(tr, dec, watch, full)
+    shares_trades = tr[tr["symbols"].isin(SHARES)]
+    check("18 fill costs: two orders per shares trade, options left out", len(F) == 2 * len(shares_trades) and len(F) > 0, f"{len(F)} vs {len(shares_trades)}")
+    n = lambda reason: int((shares_trades["reason"] == reason).sum())
+    kinds = F["kind"].value_counts().to_dict()
+    check("18 fill costs: every order is an entry at a decision, a minute exit, a decision exit or the close-out",
+          kinds.get("decision entry", 0) == len(shares_trades) and kinds.get("minute exit", 0) == n("vwap_exit") > 0
+          and kinds.get("close-out", 0) == n("eod") and kinds.get("decision exit", 0) == n("signal"), str(kinds))
+    sides = dict(zip(zip(shares_trades["seat"], shares_trades["entry_time"].str[11:19]), shares_trades["side"]))
+    ent = F[F["kind"] == "decision entry"]
+    check("18 fill costs: a long entry is a buy, a short entry a sell, and each exit is the other way",
+          all(sides[(r.seat, r.time)] == r.dir for r in ent.itertuples()) and int(F["dir"].sum()) == 0, str(sides))
+    live = F[F["kind"] != "close-out"]       # the fake clock fills the 15:55 close-out one bar early; known answers below
+    check("18 fill costs: a fill at the bar the bot saw costs nothing (to the cent the logs keep)",
+          live["cost_bot_bp"].notna().all() and live["cost_bot_bp"].abs().max() < 0.2 and F[F["kind"] == "close-out"]["bot_px"].isna().all(),
+          str(live["cost_bot_bp"].abs().max()))
+    check("18 fill costs: and nothing against the full-market close of that minute",
+          F["cost_full_bp"].notna().all() and live["cost_full_bp"].abs().max() < 0.005, str(live["cost_full_bp"].abs().max()))   # trades.csv keeps 4 decimals
+    # known answers
+    seat = next(s for s, c in C.SEATS.items() if c.get("enabled") and c.get("kind", "shares") == "shares")
+    sym, d = C.SEATS[seat]["symbol"], "2026-12-08"
+    cols = ["date", "seat", "side", "symbols", "qty", "entry_time", "entry", "exit_time", "exit", "pnl", "risked", "r", "bankroll_after", "reason"]
+    tr = pd.DataFrame([[d, seat, 1, sym, 10, f"{d} 10:00:15", 100.10, f"{d} 10:07:15", 99.90, -2.0, 1000.0, 0.0, 5000.0, "vwap_exit"],
+                       [d, seat, -1, sym, 10, f"{d} 15:30:15", 100.00, f"{d} 15:55:00", 101.00, -10.0, 1000.0, 0.0, 4990.0, "eod"],
+                       [d, "mom_qqq_long_0dte", 1, "QQQ261208C00650000", 1, f"{d} 11:00:15", 2.0, f"{d} 12:00:15", 2.5, 50.0, 200.0, 0.25, 10050.0, "signal"]],
+                      columns=cols)
+    dec = pd.DataFrame({"time": [f"{d} 10:00:15", f"{d} 15:30:15"], "minute": [30, 360], "symbol": [sym, sym], "price": [100.00, 100.00]})
+    watch = pd.DataFrame({"time": [f"{d} 10:07:15"], "seat": [seat], "price": [100.00]})
+    full = {sym: pd.DataFrame({30: [100.05], 37: [100.02], 360: [100.00], 385: [100.90]}, index=[dt.date(2026, 12, 8)])}
+    F = tracking.paper_fills(tr, dec, watch, full)
+    g = {(r.time, r.kind): r for r in F.itertuples()}
+    e, x, s2, c = g[("10:00:15", "decision entry")], g[("10:07:15", "minute exit")], g[("15:30:15", "decision entry")], g[("15:55:00", "close-out")]
+    near = lambda v, want: abs(v - want) < 1e-6
+    check("18 fill costs: buying above the trigger price is a cost",
+          len(F) == 4 and near(e.cost_bot_bp, 10.0) and near(e.cost_full_bp, (100.10 / 100.05 - 1) * 1e4) and near(e.cost_full_usd, 0.50), str(e))
+    check("18 fill costs: selling below it is a cost too",
+          near(x.cost_bot_bp, 10.0) and near(x.cost_full_bp, -(99.90 / 100.02 - 1) * 1e4) and near(x.cost_full_usd, 1.20), str(x))
+    check("18 fill costs: a fill at the trigger price costs nothing; the close-out is set beside the full-market close",
+          near(s2.cost_bot_bp, 0.0) and near(s2.cost_full_bp, 0.0) and c.bot_px != c.bot_px and near(c.cost_full_bp, (101.00 / 100.90 - 1) * 1e4)
+          and c.dir == 1 and s2.dir == -1, str(c))
+    t = lambda hms: pd.Timestamp(f"{d} {hms}").tz_localize("America/New_York")
+    orders = pd.DataFrame({"date": [d] * 4, "symbol": [sym] * 4, "dir": [1, -1, -1, 1], "price": [100.10, 99.90, 100.00, 101.00], "qty": [10.0] * 4,
+                           "sent": [t("10:00:21.5"), t("10:07:17"), t("15:30:20"), t("15:55:02")],
+                           "filled": [t("10:00:22"), t("10:07:17.4"), t("15:30:20.2"), t("15:55:02.5")]})
+    T = tracking.add_order_times(F, orders)
+    sent = {r.time: r.sent_s for r in T.itertuples()}
+    check("18 fill costs: seconds from the bar's close to the order, from the broker's records",
+          near(sent["10:00:15"], 21.5) and near(sent["10:07:15"], 17.0) and near(sent["15:30:15"], 20.0) and near(sent["15:55:00"], 2.0)
+          and near(T.loc[T["time"] == "10:00:15", "filled_s"].iloc[0], 22.0), str(sent))
+    none = tracking.add_order_times(F, None)
+    L = tracking.fill_cost_section(T, d) + tracking.fill_cost_section(none, d)
+    text = "\n".join(L)
+    check("18 fill costs: the tables are written with and without order records",
+          "## What the fills cost" in text and "| **All seats** | 4 |" in text and "nan" not in text.lower() and chr(8212) not in text
+          and "Sent after\" is the time" in text and tracking.fill_cost_section(F.iloc[0:0].assign(sent_s=[], filled_s=[]), d) == [], text[-600:])
+    check("18 fill costs: a mean gets its ± only from three trading days on",
+          tracking.mean_pm(pd.Series([1.0, 3.0]), ["a", "b"]) == "+2.0"
+          and tracking.mean_pm(pd.Series([1.0, 1.0, 3.0, 3.0, 2.0, 2.0]), list("aabbcc")) == f"+2.0 ± {2 * math.sqrt(12) / 6:.1f}"
+          and tracking.mean_pm(pd.Series([float("nan")]), ["a"]) == "n/a")
+
+
 def main():
     real_sleep = _time.sleep
     install()
@@ -544,7 +667,8 @@ def main():
         for fn in (scenario_normal_day, scenario_outage_at_close, scenario_failed_morning_job, scenario_handoff_fails,
                    scenario_safety_job, scenario_half_day, scenario_split, scenario_backtest_exit,
                    scenario_early_start, scenario_seat_sizes, scenario_watch, scenario_watch_data_error,
-                   scenario_pressure, scenario_log_columns, scenario_log_never_raises, scenario_stalled_watch):
+                   scenario_pressure, scenario_log_columns, scenario_log_never_raises, scenario_stalled_watch,
+                   scenario_scoreboard, scenario_fill_costs):
             try:
                 fn()
             except Exception as e:

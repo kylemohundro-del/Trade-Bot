@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
     paths: ["bot.py", "run_day.py", "broker.py", "strategy.py", "signals.py", "data.py", "config.py",
-            "options_util.py", "backtest.py", "tracking.py", "shadow.py", "research_*.py", "tests/**",
+            "options_util.py", "backtest.py", "tracking.py", "report.py", "shadow.py", "research_*.py", "tests/**",
             ".github/workflows/tests.yml"]
 permissions:
   contents: read

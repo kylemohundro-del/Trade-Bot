@@ -1,18 +1,32 @@
 # Paper scoreboard
 
+The paper test started 2026-12-07: day 1 of 40. Profit since then: -$47.11 on 4 trades. Only trades from that day on count below.
+
 | Seat | Bankroll (start) | Busts | Trades | Win % | Avg r | PF | +100% days | -50% days | Best day | Worst day | Max DD | Weeks up | Gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| mom_credit_0dte | $989 ($1,000) | 0 | 1 | 0% | -0.19 | 0.00 | 0 | 0 | -1% | -1% | -1% | 0% | not yet: 39 more trades, PF 0.00 |
-| mom_long_0dte | $893 ($1,000) | 0 | 1 | 0% | -0.47 | 0.00 | 0 | 0 | -11% | -11% | -11% | 0% | not yet: 39 more trades, PF 0.00 |
-| mom_qqq | $60,026 ($60,000) | 0 | 2 | 100% | +0.00 | inf | 0 | 0 | +0% | +0% | 0% | 100% | not yet: 38 more trades |
-| mom_shares | $4,753 ($5,000) | 0 | 4 | 25% | -0.00 | 0.06 | 0 | 0 | -0% | -1% | -2% | 0% | not yet: 36 more trades, PF 0.06 |
-| mom_smh | $5,021 ($5,000) | 0 | 3 | 67% | -0.00 | 1.85 | 0 | 0 | +0% | -0% | -0% | 50% | not yet: 37 more trades |
-| mom_tsla | $4,983 ($5,000) | 0 | 1 | 0% | -0.00 | 0.00 | 0 | 0 | -0% | -0% | -0% | 0% | not yet: 39 more trades, PF 0.00 |
-| mom_xlk | $4,988 ($5,000) | 0 | 2 | 50% | -0.00 | 0.38 | 0 | 0 | +0% | -0% | -0% | 0% | not yet: 38 more trades, PF 0.38 |
+| mom_shares | $4,994 ($5,000) | 0 | 2 | 50% | -0.00 | 0.75 | 0 | 0 | -0.1% | -0.1% | -0.4% | 0% | not yet: 38 more trades, PF 0.75 |
+| mom_qqq | $60,000 ($60,000) | 0 | 0 | n/a | n/a | n/a | 0 | 0 | n/a | n/a | n/a | n/a | not yet: 40 more trades |
+| mom_xlk | $5,000 ($5,000) | 0 | 0 | n/a | n/a | n/a | 0 | 0 | n/a | n/a | n/a | n/a | not yet: 40 more trades |
+| mom_smh | $4,976 ($5,000) | 0 | 1 | 0% | -0.01 | 0.00 | 0 | 0 | -0.5% | -0.5% | -0.5% | 0% | not yet: 39 more trades, PF 0.00 |
+| mom_tsla | $4,983 ($5,000) | 0 | 1 | 0% | -0.00 | 0.00 | 0 | 0 | -0.3% | -0.3% | -0.3% | 0% | not yet: 39 more trades, PF 0.00 |
+| mom_qqq_long_0dte | $10,000 ($10,000) | 0 | 0 | n/a | n/a | n/a | 0 | 0 | n/a | n/a | n/a | n/a | not yet: 40 more trades |
 
-**Data check:** 1 of 152 decisions so far would have gone the other way with full-market prices (the $99/month data). Near zero means the free data is good enough.
+**Data check:** 1 of 60 decisions since the test started would have gone the other way with full-market prices (the $99/month data). Near zero means the free data is good enough.
 
-r = profit / money at risk on that trade. Bankrolls compound; a bust resets the seat to its start (paper only).
+r = profit / money at risk on that trade. A shares seat's bankroll is its fixed size plus its profit in the test; an options seat's bankroll compounds, and a bust resets it to its start (paper only). Gate: 40 trades and a profit factor (PF: dollars won / dollars lost) of 1.3 or better.
+
+## Not counted in the test
+
+Trades from before 2026-12-07 (warm-up days at the old sizes and rules) and from seats that are switched off.
+
+| Seat | Days | Trades | Profit | Why |
+|---|---|---|---|---|
+| mom_qqq | 2 | 2 | +$26.30 | before 2026-12-07 |
+| mom_smh | 2 | 2 | +$45.03 | before 2026-12-07 |
+| mom_xlk | 2 | 2 | -$11.53 | before 2026-12-07 |
+| mom_shares | 1 | 2 | -$241.39 | before 2026-12-07 |
+| mom_long_0dte | 1 | 1 | -$107.00 | seat switched off |
+| mom_credit_0dte | 1 | 1 | -$11.00 | seat switched off |
 
 ## Last 15 trades
 
