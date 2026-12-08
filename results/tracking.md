@@ -1,29 +1,54 @@
 # Paper vs backtest tracking
 
+The paper test started 2026-12-07: day 1 of 40. The tables count from that day; the warm-up days before it are at the bottom.
+
 Each row re-runs the backtest on the days the bot ran. Good tracking: correlation near 1, small gap per day, no missed days.
 
-Dollar figures are daily returns times the seat's capital on that day. The last column is the gap per dollar bought or sold (1 bp = 0.01%): above zero means paper did better than the backtest. The backtest's profit is gone if real fills run about 2.4 bp worse on every buy and sell for QQQ, about 5 bp for TSLA (cost stress tables in results/basket_summary.md and basket_megacaps_summary.md).
+Dollar figures are daily returns times the seat's capital on that day. The last column is the whole gap per dollar bought or sold (1 bp = 0.01%): above zero means paper did better than the backtest. It mixes two things: what fills cost, and trades the free data feed added, removed or moved. The fill-cost table below shows the first one alone. The backtest's profit is gone if real fills run about 2.4 bp worse on every buy and sell for QQQ, about 5 bp for TSLA (cost stress tables in results/basket_summary.md and basket_megacaps_summary.md).
 
 | Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |
 |---|---|---|---|---|---|---|---|---|
-| mom_shares (SPY) | 3 | -247 | -263 | +5 | 1.00 | 0 | 1 | +0.5 |
-| mom_qqq (QQQ) | 3 | 26 | 25 | +0 | -0.14 | 0 | 0 | +0.1 |
-| mom_xlk (XLK) | 3 | -12 | 5 | -5 | 0.94 | 0 | 0 | -1.9 |
-| mom_smh (SMH) | 3 | 21 | 45 | -8 | 0.90 | 0 | 1 | -4.1 |
-| mom_tsla (TSLA) | 1 | -17 | -33 | +15 | nan | 0 | 0 | +11.8 |
+| mom_shares (SPY) | 1 | -6 | 18 | -24 | n/a | 0 | 1 | -4.0 |
+| mom_qqq (QQQ) | 1 | 0 | 0 | +0 | n/a | 0 | 0 | n/a |
+| mom_xlk (XLK) | 1 | 0 | 0 | +0 | n/a | 0 | 0 | n/a |
+| mom_smh (SMH) | 1 | -24 | -3 | -21 | n/a | 0 | 0 | -23.0 |
+| mom_tsla (TSLA) | 1 | -17 | -33 | +15 | n/a | 0 | 0 | +11.8 |
 
 Biggest daily gaps:
 
-- mom_shares 2026-12-04: paper -241.39 vs backtest -281.68
 - mom_shares 2026-12-07: paper -5.54 vs backtest +18.48
-- mom_qqq 2026-12-04: paper +22.94 vs backtest +5.15
-- mom_qqq 2026-12-03: paper +3.36 vs backtest +20.15
-- mom_xlk 2026-12-03: paper +7.06 vs backtest +18.45
-- mom_xlk 2026-12-04: paper -18.59 vs backtest -13.65
 - mom_smh 2026-12-07: paper -24.29 vs backtest -2.99
-- mom_smh 2026-12-03: paper +44.78 vs backtest +58.46
-- mom_smh 2026-12-04: paper +0.25 vs backtest -10.02
 - mom_tsla 2026-12-07: paper -17.28 vs backtest -32.60
+
+## What the fills cost
+
+Every order the shares seats sent since the test started, beside the price that triggered it. **Cost** above zero means the paper fill was worse than that price (bought higher or sold lower); below zero, better. "Price the bot saw" is its own free-feed price at that moment. "Full-market close" is that minute's close on the whole market, which is where the backtest fills: that column is the cost the backtest does not charge, and the backtest's QQQ profit is gone at about 2.4 bp on every buy and sell. Trades the data feed added or removed are not in this table (it has only orders the bot sent), so it is the fill cost alone. ± is two standard errors and needs three trading days. "Sent after" is the time from the close of the bar to the order reaching Alpaca, from Alpaca's own order records.
+
+| Seat | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
+|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 4 | -0.2 | -0.3 | -$1.71 | 22s | 24s |
+| mom_smh (SMH) | 2 | +6.9 | +7.5 | +$6.91 | 21s | 26s |
+| mom_tsla (TSLA) | 2 | -12.3 | -11.9 | -$15.40 | 26s | 28s |
+| **All seats** | 8 | -1.3 (by dollars) | -1.2 (by dollars) | -$10.20 | 22s | 24s |
+
+| Kind of order | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
+|---|---|---|---|---|---|---|
+| entry at a half-hour decision | 4 | -3.3 | -3.8 | -$10.26 | 23s | 29s |
+| exit at a half-hour decision | 2 | -0.7 | -0.5 | -$1.43 | 22s | 24s |
+| minute exit (VWAP cross) | 2 | +1.4 | +3.1 | +$1.48 | 17s | 20s |
+
+Orders on 2026-12-07:
+
+| Time | Seat | Order | Fill | Bot saw | Full-market close | Cost vs bot, bp | Cost vs full market, bp | Sent after |
+|---|---|---|---|---|---|---|---|---|
+| 10:00:15 | mom_smh | sell 11 SMH, entry at a half-hour decision | 419.5918 | 419.61 | 419.66 | +0.4 | +1.6 | 24s |
+| 10:00:15 | mom_tsla | sell 18 TSLA, entry at a half-hour decision | 361.0400 | 360.53 | 360.44 | -14.1 | -16.5 | 34s |
+| 10:02:15 | mom_smh | buy 11 SMH, minute exit (VWAP cross) | 421.8000 | 421.24 | 421.24 | +13.3 | +13.3 | 17s |
+| 10:04:15 | mom_tsla | buy 18 TSLA, minute exit (VWAP cross) | 362.0000 | 362.38 | 362.26 | -10.5 | -7.2 | 17s |
+| 11:30:15 | mom_shares | sell 21 SPY, entry at a half-hour decision | 720.4010 | 720.38 | 720.33 | -0.3 | -1.0 | 22s |
+| 12:00:15 | mom_shares | buy 21 SPY, exit at a half-hour decision | 721.4471 | 721.49 | 721.49 | -0.6 | -0.5 | 23s |
+| 12:30:15 | mom_shares | sell 21 SPY, entry at a half-hour decision | 719.9024 | 719.96 | 719.96 | +0.8 | +0.8 | 22s |
+| 13:00:15 | mom_shares | buy 21 SPY, exit at a half-hour decision | 719.1200 | 719.18 | 719.15 | -0.8 | -0.4 | 20s |
 
 ## Decisions on 2026-12-07: bot / backtest
 
@@ -91,3 +116,14 @@ Bot values come from free real-time data at the moment it ran (a late run shows 
 | 14:30 | TSLA | 366.20 / 366.17 | 418.81 / 418.81 | 363.19 / 363.19 | 364.76 / 364.76 | +0 / +0 | 1.34 / 1.34 | n/a |
 | 15:00 | TSLA | 366.24 / 366.26 | 418.91 / 418.91 | 363.10 / 363.10 | 364.80 / 364.80 | +0 / +0 | 1.34 / 1.34 | n/a |
 | 15:30 | TSLA | 370.16 / 370.20 | 419.33 / 419.33 | 362.73 / 362.73 | 365.09 / 365.10 | +0 / +0 | 1.34 / 1.34 | n/a |
+
+## Before the test started (warm-up days, not counted)
+
+The days the bot ran before 2026-12-07, at the old sizes and rules.
+
+| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |
+|---|---|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 2 | -241 | -282 | +20 | n/a | 0 | 0 | +1.6 |
+| mom_qqq (QQQ) | 2 | 26 | 25 | +1 | n/a | 0 | 0 | +0.1 |
+| mom_xlk (XLK) | 2 | -12 | 5 | -8 | n/a | 0 | 0 | -1.9 |
+| mom_smh (SMH) | 2 | 45 | 48 | -2 | n/a | 0 | 1 | -0.7 |

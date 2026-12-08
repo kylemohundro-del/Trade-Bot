@@ -1,16 +1,5 @@
-
-Biggest daily gaps:
-
-- mom_shares 2026-12-04: paper -241.39 vs backtest -281.68
-- mom_shares 2026-12-07: paper -5.54 vs backtest +18.48
-- mom_qqq 2026-12-04: paper +22.94 vs backtest +5.15
-- mom_qqq 2026-12-03: paper +3.36 vs backtest +20.15
-- mom_xlk 2026-12-03: paper +7.06 vs backtest +18.45
-- mom_xlk 2026-12-04: paper -18.59 vs backtest -13.65
-- mom_smh 2026-12-07: paper -24.29 vs backtest -2.99
-- mom_smh 2026-12-03: paper +44.78 vs backtest +58.46
-- mom_smh 2026-12-04: paper +0.25 vs backtest -10.02
-- mom_tsla 2026-12-07: paper -17.28 vs backtest -32.60
+| 12:30:15 | mom_shares | sell 21 SPY, entry at a half-hour decision | 719.9024 | 719.96 | 719.96 | +0.8 | +0.8 | 22s |
+| 13:00:15 | mom_shares | buy 21 SPY, exit at a half-hour decision | 719.1200 | 719.18 | 719.15 | -0.8 | -0.4 | 20s |
 
 ## Decisions on 2026-12-07: bot / backtest
 
@@ -78,3 +67,14 @@ Bot values come from free real-time data at the moment it ran (a late run shows 
 | 14:30 | TSLA | 366.20 / 366.17 | 418.81 / 418.81 | 363.19 / 363.19 | 364.76 / 364.76 | +0 / +0 | 1.34 / 1.34 | n/a |
 | 15:00 | TSLA | 366.24 / 366.26 | 418.91 / 418.91 | 363.10 / 363.10 | 364.80 / 364.80 | +0 / +0 | 1.34 / 1.34 | n/a |
 | 15:30 | TSLA | 370.16 / 370.20 | 419.33 / 419.33 | 362.73 / 362.73 | 365.09 / 365.10 | +0 / +0 | 1.34 / 1.34 | n/a |
+
+## Before the test started (warm-up days, not counted)
+
+The days the bot ran before 2026-12-07, at the old sizes and rules.
+
+| Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |
+|---|---|---|---|---|---|---|---|---|
+| mom_shares (SPY) | 2 | -241 | -282 | +20 | n/a | 0 | 0 | +1.6 |
+| mom_qqq (QQQ) | 2 | 26 | 25 | +1 | n/a | 0 | 0 | +0.1 |
+| mom_xlk (XLK) | 2 | -12 | 5 | -8 | n/a | 0 | 0 | -1.9 |
+| mom_smh (SMH) | 2 | 45 | 48 | -2 | n/a | 0 | 1 | -0.7 |
