@@ -166,8 +166,8 @@ class Throttle:
             time.sleep(at - now)
 
 
-def alpaca_ticks(feed: str = "sip", per_minute: float = 140):
-    """A function (symbol, t0) -> the trades from BEFORE seconds before t0 to 62 seconds after it."""
+def alpaca_ticks(feed: str = "sip", per_minute: float = 140, before: int = BEFORE, after: int = 62):
+    """A function (symbol, t0) -> the trades from `before` seconds before t0 to `after` seconds after it."""
     from alpaca.data.enums import DataFeed
     from alpaca.data.historical import StockHistoricalDataClient
     from alpaca.data.requests import StockTradesRequest
@@ -179,8 +179,8 @@ def alpaca_ticks(feed: str = "sip", per_minute: float = 140):
         if not hasattr(local, "c"):
             local.c = with_timeout(StockHistoricalDataClient(os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"],
                                                              raw_data=True), 30)
-        req = StockTradesRequest(symbol_or_symbols=sym, start=(t0 - pd.Timedelta(seconds=BEFORE)).to_pydatetime(),
-                                 end=(t0 + pd.Timedelta(seconds=62)).to_pydatetime(), feed=DataFeed(feed))
+        req = StockTradesRequest(symbol_or_symbols=sym, start=(t0 - pd.Timedelta(seconds=before)).to_pydatetime(),
+                                 end=(t0 + pd.Timedelta(seconds=after)).to_pydatetime(), feed=DataFeed(feed))
         for k in range(7):
             throttle.wait()
             try:
@@ -445,15 +445,18 @@ def trading_days(bars: pd.DataFrame, n: int, last) -> list:
     return [d for d in sorted(set(SH.session(bars)["date"])) if d <= last][-n:]
 
 
-def all_fills(B: dict, IEX: dict, days: list, log=print) -> tuple:
+def all_fills(B: dict, IEX: dict, days: list, log=print, keep: dict | None = None) -> tuple:
     """The live rules' fills on `days`, with the move to the next minute bar's close (a cross-check of the
-    trade prices). Backtest fills timed after an early close (the bars stop at 13:00) are left out."""
+    trade prices). Backtest fills timed after an early close (the bars stop at 13:00) are left out.
+    keep: a dict that receives each seat's signal rows (for a caller that also wants the backtest's dollars)."""
     parts, dropped = [], 0
     for sym, p in SH.CONTROLS.items():
         if sym not in B:
             continue
         sig = SH.seat_sig(SH.frame(B[sym], IEX.get(sym)), p)
         sig = sig[(sig["date"] >= days[0]) & (sig["date"] <= days[-1])]
+        if keep is not None:
+            keep[sym] = sig
         f = fills_of(sig, sym, SH.SEAT_MONEY[sym])
         last_bar = SH.session(B[sym]).groupby("date")["m"].max()
         late = f["m"].values > f["date"].map(last_bar).values

@@ -1,0 +1,48 @@
+name: research-closeout
+# Close-out check on ten years of trade-by-trade prices (research_closeout.py holds the rules, written before the
+# first run): does the 15:55 close-out get the price the backtest assumes? Reads prices only: no orders, no new
+# trials, nothing in the bot changed.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-closeout
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: closeout-data-${{ github.run_id }}
+          restore-keys: |
+            closeout-data-
+            shadow-data-
+            checks-data-
+            zoo7-data-
+            zoo6-data-
+            basket-data-
+      - name: Self-test on made-up prices
+        run: python research_closeout.py --offline > /dev/null
+      - name: The 15:55 close-out on trade-by-trade prices
+        run: python -u research_closeout.py 2>&1 | tee closeout_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "close-out check" results/closeout_check.md results/closeout_fills.csv results/closeout_backtest_daily.csv closeout_log.txt
