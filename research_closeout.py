@@ -37,7 +37,12 @@ seat's backtested profit in the test period (shadow.seat_dollars). It changes no
 close-out to another minute would be a rule change and needs its own study. The result goes to row 10 of
 results/february_review.md.
 
+Added after the first run (2026-12-07, results in hand): a table of dollars by calendar year, because the cost
+turned out to grow from year to year and the seven-year average hides that. It is a description and no part of
+the reading rule. --rerender rebuilds the report from the saved files without downloading anything.
+
   python research_closeout.py             # on GitHub after 4:16 PM: results/closeout_check.md, closeout_fills.csv
+  python research_closeout.py --rerender  # the report again from results/closeout_fills.csv and closeout_backtest_daily.csv
   python research_closeout.py --offline   # self-test, then made-up prices and trades; writes to /tmp only
 """
 from __future__ import annotations
@@ -112,7 +117,9 @@ def usd(v: float, sign: bool = True) -> str:
 
 
 def render(M: pd.DataFrame, daily: dict, days: list, feed: str, problems: list, cutoff: str = CUTOFF_DAY,
-           first_look: str = FIRST_LOOK_DAY) -> list:
+           first_look: str = FIRST_LOOK_DAY, span: tuple | None = None) -> list:
+    """days: every trading day the backtest ran. span: (first, last) day of the prices, for the heading."""
+    first_day, last_day = span or (days[0], days[-1])
     have = M[M["p0"].notna()].copy()
     have["period"] = [period_of(d, cutoff, first_look) for d in have["date"]]
     have["cost"] = TD.cost_bp(have, SECONDS)
@@ -122,7 +129,7 @@ def render(M: pd.DataFrame, daily: dict, days: list, feed: str, problems: list, 
     test = have[have["period"] == PERIODS[1]]
     look = have[have["period"] == PERIODS[2]]
     L = ["# Does the 15:55 close-out get the backtest's price? Ten years of trade-by-trade prices", "",
-         f"Every 15:55 close-out of the rule each seat went live with on Dec 7, {days[0]} to {days[-1]}, at the bot's size. "
+         f"Every 15:55 close-out of the rule each seat went live with on Dec 7, {first_day} to {last_day}, at the bot's size. "
          "A realism check: no new trials, nothing in the bot changed.", "",
          f"The backtest fills the close-out at the last trade before 15:55:00. The bot's order goes out a few seconds later. "
          f"**Cost** is the price {SECONDS:.0f} seconds after 15:55:00 against the backtest's price: above zero means the bot's close-out is "
@@ -180,6 +187,22 @@ def render(M: pd.DataFrame, daily: dict, days: list, feed: str, problems: list, 
                 c = g[g["symbol"] == sym]["cost"]
                 cells.append(f"{c.mean():+.1f} ({len(c)})" if len(c) else "none")
             L.append(f"| {y}{'' if len(pers) == 1 else ', ' + per} | " + " | ".join(cells) + " |")
+    L += ["", "## Dollars by year", "",
+          "Added after the first run, with the result in hand: a description, outside the rule. For each calendar year: what the "
+          f"close-out cost per 40 days at the bot's size (at {SECONDS:.0f} seconds; below zero means it added money), over the seat's "
+          "backtested profit per 40 days in that year, and the first as a share of the second.", "",
+          "| Year | " + " | ".join(SH.SEAT_SYMBOLS) + " |", "|---|" + "---|" * len(SH.SEAT_SYMBOLS)]
+    year_days = pd.Series([str(d)[:4] for d in days]).value_counts()
+    for y in sorted(set(have["year"])):
+        cells, nd = [], int(year_days.get(y, 0))
+        for sym in SH.SEAT_SYMBOLS:
+            g = have[(have["year"] == y) & (have["symbol"] == sym)]
+            d = daily.get(sym, pd.Series(dtype=float))
+            profit = float(d[[str(x)[:4] == y for x in d.index]].sum()) * 40 / nd if nd and len(d) else float("nan")
+            cost = float(g["cost_usd"].sum()) * 40 / nd if nd else float("nan")
+            share = f" ({cost / profit:+.0%})" if profit == profit and profit > 0 else ""
+            cells.append(f"{usd(cost)} / {usd(profit)}{share}")
+        L.append(f"| {y} | " + " | ".join(cells) + " |")
     L += ["", "## The cause: before and after Nasdaq moved its cutoff to 15:55", "",
           "If the jump comes from Nasdaq's 15:55 cutoff, the first second after 15:55:00 should hold a small share of that minute's move "
           f"before {cutoff} and a large one after. With no jump, one second holds about an eighth of a minute's typical move. "
@@ -220,13 +243,29 @@ def render(M: pd.DataFrame, daily: dict, days: list, feed: str, problems: list, 
 def run(B: dict, ticks, feed: str, out: Path, log=print, cutoff: str = CUTOFF_DAY, first_look: str = FIRST_LOOK_DAY) -> pd.DataFrame:
     F, daily, days = close_outs(B, log)
     M = TD.measure(F, ticks, log=log)
-    L = render(M, daily, days, feed, list(M.attrs.get("errors", [])), cutoff, first_look)
+    traded = sorted(set().union(*[set(d.index) for d in daily.values()]))      # the days the backtest ran: "per 40 days" counts these
+    L = render(M, daily, traded, feed, list(M.attrs.get("errors", [])), cutoff, first_look, span=(days[0], days[-1]))
     out.mkdir(parents=True, exist_ok=True)
     (out / "closeout_check.md").write_text("\n".join(L) + "\n")
-    M.assign(period=[period_of(d, cutoff, first_look) for d in M["date"]]).round(6).to_csv(out / "closeout_fills.csv", index=False)
+    M.assign(period=[period_of(d, cutoff, first_look) for d in M["date"]], feed=feed, first_day=str(days[0]),
+             last_day=str(days[-1]), cutoff=cutoff, first_look=first_look).round(6).to_csv(out / "closeout_fills.csv", index=False)
     pd.DataFrame(daily).round(4).to_csv(out / "closeout_backtest_daily.csv", index_label="date")
     log("\n".join(L))
     return M
+
+
+def rerender(out: Path) -> int:
+    """The report again from the saved close-outs and the saved backtest dollars. No downloads."""
+    M = pd.read_csv(out / "closeout_fills.csv")
+    M["date"] = pd.to_datetime(M["date"]).dt.date
+    D = pd.read_csv(out / "closeout_backtest_daily.csv", index_col="date")
+    D.index = pd.to_datetime(D.index).date
+    daily = {c: D[c].dropna() for c in D.columns}
+    cut = {} if "cutoff" not in M.columns else {"cutoff": str(M["cutoff"].iloc[0]), "first_look": str(M["first_look"].iloc[0])}
+    L = render(M, daily, sorted(D.index), str(M["feed"].iloc[0]), [], span=(str(M["first_day"].iloc[0]), str(M["last_day"].iloc[0])), **cut)
+    (out / "closeout_check.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+    return 0
 
 
 def jump_ticks(B: dict, jump_of) -> callable:
@@ -311,6 +350,19 @@ def selftest() -> int:
     da = daily[a]
     profit40 = float(da[[cut <= str(x) < look for x in da.index]].sum()) * 40 / n_test
     check("the report: dollars per 40 days and the seat's backtested profit", f"| {usd(cost40)} | {usd(profit40)} |" in row(a), row(a))
+    check("the report: dollars by year are there", "## Dollars by year" in text and f"| {str(days[0])[:4]} | " in text)
+    import contextlib
+    import io
+    tmp = Path("/tmp/closeout_selftest")
+    with contextlib.redirect_stdout(io.StringIO()):
+        run(B, jump_ticks(B, jump), "made up", tmp)
+        first = (tmp / "closeout_check.md").read_text()
+        rerender(tmp)
+    again = (tmp / "closeout_check.md").read_text()
+    head = lambda t: t.splitlines()[2]
+    body = lambda t: [ln for ln in t.splitlines()[3:] if not ln.startswith("- Problems")]
+    check("the report rebuilt from the saved files is the same report", body(first) == body(again) and head(first) == head(again),
+          next((f"{x} | {y}" for x, y in zip(first.splitlines(), again.splitlines()) if x != y), "length"))
     print(f"\n{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' FAILED: ' + '; '.join(fails)}")
     return 1 if fails else 0
 
@@ -318,9 +370,12 @@ def selftest() -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--rerender", action="store_true")
     ap.add_argument("--from-year", type=int, default=2016)
     ap.add_argument("--feed", default="sip")
     args = ap.parse_args(argv)
+    if args.rerender:
+        return rerender(Path("/tmp/closeout_offline") if args.offline else ROOT / "results")
     if args.offline:
         bad = selftest()
         B, _, _ = SH.load_offline()

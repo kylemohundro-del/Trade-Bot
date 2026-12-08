@@ -163,7 +163,11 @@ The realistic target is beating the stock market. Each study reports how far its
 - Fill timing matters (Study 45): filling one minute after each decision cuts QQQ's Sharpe since May 2024 from 1.32
   to 0.96. The bot's order leaves about 22 seconds after the bar (Alpaca's order records, in the tracking report).
   On a year of trade-by-trade prices that cost nothing measurable, and sending at 5 seconds would not have helped
-  (`results/tick_delay.md`, Dec 7). The same check found the 15:55 close-out lands just after a price jump the
-  backtest does not see: on TSLA it was 6.5 bp worse than the backtest's price over that year (February review, row 10).
+  (`results/tick_delay.md`, Dec 7).
+- The 15:55 close-out lands just after a price jump the backtest does not see: at 15:55:00 Nasdaq stops taking
+  market-on-close orders and starts publishing its closing imbalance. On every close-out from October 2018 to December
+  2025, priced from trade-by-trade data, QQQ still gets the backtest's price. TSLA gets 2.6 bp less a close-out, and 4 to
+  12 bp less since 2024, about a third of its backtested profit in those years. SMH gets 1.35 bp more
+  (`results/closeout_check.md`, February review row 10).
 - For a small real-money account, the QQQ signal through TQQQ / SQQQ with hourly decisions held up best at high
   costs (Study 47: 1.31 since May 2024, 1.00 with 3 bp per side).

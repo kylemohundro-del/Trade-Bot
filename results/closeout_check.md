@@ -63,6 +63,24 @@ Cost at 3 seconds, bp a close-out (close-outs in brackets). A year that holds tw
 | 2025, first look | -1.3 (4) | +0.0 (5) | -2.6 (5) | -7.9 (4) | +17.6 (7) |
 | 2026 | -1.7 (69) | -0.0 (70) | -2.0 (64) | -6.3 (59) | +5.4 (75) |
 
+## Dollars by year
+
+Added after the first run, with the result in hand: a description, outside the rule. For each calendar year: what the close-out cost per 40 days at the bot's size (at 3 seconds; below zero means it added money), over the seat's backtested profit per 40 days in that year, and the first as a share of the second.
+
+| Year | QQQ | SPY | XLK | SMH | TSLA |
+|---|---|---|---|---|---|
+| 2016 | -$1 / +$349 (-0%) | -$0 / -$104 | +$2 / -$78 | +$0 / +$71 (+1%) | +$3 / -$463 |
+| 2017 | +$54 / +$2,729 (+2%) | +$0 / -$55 | -$1 / -$76 | +$2 / +$120 (+2%) | -$0 / +$446 (-0%) |
+| 2018 | +$41 / +$8,638 (+0%) | +$6 / +$560 (+1%) | +$11 / +$428 (+3%) | +$3 / +$116 (+2%) | -$1 / +$577 (-0%) |
+| 2019 | -$130 / +$424 (-31%) | -$9 / -$30 | -$11 / -$218 | -$9 / -$146 | -$7 / +$391 (-2%) |
+| 2020 | +$289 / +$4,225 (+7%) | +$19 / +$300 (+6%) | +$20 / +$227 (+9%) | +$18 / +$134 (+13%) | -$11 / +$433 (-3%) |
+| 2021 | +$132 / +$5,293 (+2%) | +$8 / +$429 (+2%) | +$14 / +$368 (+4%) | +$9 / +$592 (+2%) | +$1 / +$720 (+0%) |
+| 2022 | +$208 / +$7,917 (+3%) | +$20 / +$646 (+3%) | +$25 / +$478 (+5%) | +$11 / +$368 (+3%) | +$27 / +$1,034 (+3%) |
+| 2023 | -$141 / +$5,966 (-2%) | -$1 / +$307 (-0%) | -$13 / +$290 (-5%) | -$40 / +$286 (-14%) | +$27 / +$516 (+5%) |
+| 2024 | -$281 / +$4,286 (-7%) | -$1 / +$198 (-0%) | -$47 / +$327 (-15%) | -$68 / +$266 (-26%) | +$40 / +$103 (+39%) |
+| 2025 | -$112 / +$4,050 (-3%) | +$2 / +$117 (+2%) | -$33 / +$149 (-22%) | -$90 / +$259 (-35%) | +$145 / +$429 (+34%) |
+| 2026 | -$362 / +$4,149 (-9%) | +$0 / +$60 (+0%) | -$27 / +$205 (-13%) | -$65 / +$35 (-186%) | +$86 / +$209 (+41%) |
+
 ## The cause: before and after Nasdaq moved its cutoff to 15:55
 
 If the jump comes from Nasdaq's 15:55 cutoff, the first second after 15:55:00 should hold a small share of that minute's move before 2018-10-29 and a large one after. With no jump, one second holds about an eighth of a minute's typical move. A cross-check, outside the rule.

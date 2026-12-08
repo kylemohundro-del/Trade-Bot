@@ -153,9 +153,13 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   of a full strike ladder.
 - Order delay (`research_tickdelay.py`, Dec 7, trade-by-trade prices, 250 days, no trials): the roughly 20-second delay costs
   nothing measurable and sending at 5 seconds would not have helped (-$186 per 40 days, ±$558). Do not build faster orders on
-  this evidence. Prices jump in the first second after 15:55:00 (Nasdaq's market-on-close cutoff), so the 15:55 close-out does
-  not get the backtest's price: 6.5 bp worse on TSLA over that year, a little better on QQQ, XLK and SMH (February review, row 10).
-  The report can be rebuilt from `results/tick_delay_fills.csv` (`--rerender`).
+  this evidence. The report can be rebuilt from `results/tick_delay_fills.csv` (`--rerender`).
+- The 15:55 close-out (`research_closeout.py`, Dec 7, every close-out since 2016 on trade-by-trade prices, no trials): prices jump
+  in the first second after 15:55:00, when Nasdaq stops taking market-on-close orders and starts publishing its closing imbalance
+  (no jump before the cutoff moved there on Oct 29, 2018). The backtest fills just before the jump, the bot just after. Oct 2018
+  to Dec 8, 2025: QQQ gets the backtest's price (-0.08 bp, ±0.45), SPY and XLK the same within luck, SMH 1.35 bp better (±0.74,
+  confirmed), TSLA 2.61 bp worse (±1.07, confirmed) and 4 to 12 bp worse since 2024: about a third of TSLA's backtested profit
+  in each of 2024, 2025 and 2026. All seats together: +$1 per 40 days. No rule change; February review, row 10.
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
 
 ## Kyle's decisions (Dec 6, 2026)
@@ -192,7 +196,9 @@ each time) runs this. Do not create or re-arm per-day review reminders.
 Known small gaps, measured, not bugs: the morning and afternoon jobs change over at 12:30, so 1 to 3 minutes
 go unwatched and an exit can land a few minutes after the backtest's; the options seat stops at 4 trades a
 day while its replay allows 6; the free data feed moves about 1 shares trade in 6 (half of them the exit
-minute, half an entry taken by one side only).
+minute, half an entry taken by one side only); on a half day (1 PM close; the next is Dec 24, 2026) the minute bars carry on
+past 1 PM on after-hours trades, so the backtests, the tracking replay and the shadow test keep trading to 15:55 while the bot
+is flat by 12:55: tracking can show backtest trades after 1 PM that the bot did not make (about 2 days a year).
 `results/rehearsal.md` is overwritten by every rehearsal; the one-year run is kept in `rehearsal_250day.md`.
 
 ## Reporting to the owner
