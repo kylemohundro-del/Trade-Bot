@@ -1,0 +1,52 @@
+name: research-ibsfill
+# Study 248 (research_ibsfill.py holds the rules, written before the first run): the IBS tech-fund lead with its
+# orders filled a few seconds after 15:55:00 instead of at the bar's close. A realism check of a rule on record:
+# reads prices only, no orders, no new trials, nothing in the bot changed.
+on:
+  workflow_dispatch:
+    inputs:
+      rate:
+        description: "Data requests a minute for this run (every study running tonight shares Alpaca's 200)"
+        default: "16"
+permissions:
+  contents: write
+concurrency:
+  group: research-ibsfill
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: ibsfill-data-${{ github.run_id }}
+          restore-keys: |
+            closeout-data-
+            shadow-data-
+            checks-data-
+            zoo7-data-
+            zoo6-data-
+            basket-data-
+      - name: Self-test on made-up prices
+        run: python research_ibsfill.py --offline > /dev/null
+      - name: The IBS lead at real 15:55 fills
+        run: python -u research_ibsfill.py --rate "${{ github.event.inputs.rate || '16' }}" 2>&1 | tee ibsfill_log.txt
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: bash .github/commit_results.sh "ibs fill check" results/ibs_fill_check.md results/ibs_fill_legs.csv results/ibs_fill_daily_returns.csv results/ibs_fill_signals.csv ibsfill_log.txt
