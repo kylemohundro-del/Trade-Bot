@@ -1,6 +1,6 @@
 # Paper scoreboard
 
-The paper test started 2026-12-07: day 1 of 40. Profit since then: -$47.11 on 4 trades. Only trades from that day on count below.
+The paper test started 2026-12-07: day 2 of 40. Profit since then: -$47.11 on 4 trades. Only trades from that day on count below.
 
 | Seat | Bankroll (start) | Busts | Trades | Win % | Avg r | PF | +100% days | -50% days | Best day | Worst day | Max DD | Weeks up | Gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -11,7 +11,7 @@ The paper test started 2026-12-07: day 1 of 40. Profit since then: -$47.11 on 4 
 | mom_tsla | $4,983 ($5,000) | 0 | 1 | 0% | -0.00 | 0.00 | 0 | 0 | -0.3% | -0.3% | -0.3% | 0% | not yet: 39 more trades, PF 0.00 |
 | mom_qqq_long_0dte | $10,000 ($10,000) | 0 | 0 | n/a | n/a | n/a | 0 | 0 | n/a | n/a | n/a | n/a | not yet: 40 more trades |
 
-**Data check:** 1 of 60 decisions since the test started would have gone the other way with full-market prices (the $99/month data). Near zero means the free data is good enough.
+**Data check:** 1 of 120 decisions since the test started would have gone the other way with full-market prices (the $99/month data). Near zero means the free data is good enough.
 
 r = profit / money at risk on that trade. A shares seat's bankroll is its fixed size plus its profit in the test; an options seat's bankroll compounds, and a bust resets it to its start (paper only). Gate: 40 trades and a profit factor (PF: dollars won / dollars lost) of 1.3 or better.
 
