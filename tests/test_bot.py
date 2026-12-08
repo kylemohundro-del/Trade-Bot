@@ -242,6 +242,9 @@ def scenario_normal_day():
     check("1 normal day: one trade logged per seat", len(tr) == len(SHARES) + len(OPTION_SEATS) and set(tr["reason"]) <= {"eod", "flat"})
     check("1 normal day: 12 decisions per symbol", len(W.read("decisions.csv")) == 12 * len(set(SHARES)))
     check("1 normal day: no errors, no safety events", W.read("errors.csv").empty and W.read("safety.csv").empty)
+    board = (W.logs / "report.md").read_text() if (W.logs / "report.md").exists() else ""
+    check("1 normal day: the close-out writes the scoreboard", "# Paper scoreboard" in board and "could not be built" not in board
+          and "## Last 15 trades" in board, board[:200])
 
 
 def scenario_outage_at_close():
