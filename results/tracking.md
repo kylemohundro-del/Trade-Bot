@@ -117,6 +117,17 @@ Bot values come from free real-time data at the moment it ran (a late run shows 
 | 15:00 | TSLA | 366.24 / 366.26 | 418.91 / 418.91 | 363.10 / 363.10 | 364.80 / 364.80 | +0 / +0 | 1.34 / 1.34 | n/a |
 | 15:30 | TSLA | 370.16 / 370.20 | 419.33 / 419.33 | 362.73 / 362.73 | 365.09 / 365.10 | +0 / +0 | 1.34 / 1.34 | n/a |
 
+## Options seats: paper fills vs real quotes
+
+Real prices are the bid and ask at the decision minute (Databento); the bot's order goes in about 15 seconds later. Entry gap above zero means the paper account paid more than the real ask; exit gap below zero means it received less than the real bid. Gaps near zero mean paper fills are believable.
+
+| Seat | Days | Trades bot / backtest | Avg r bot / backtest | Entry price vs real ask | Exit price vs real bid |
+|---|---|---|---|---|---|
+| mom_qqq_long_0dte (QQQ) | 1 | 0 / 0 | n/a / n/a | n/a | n/a |
+
+| Time | Contract | Entry: bot / real ask | Exit: bot / real bid | r: bot / backtest | Note |
+|---|---|---|---|---|---|
+
 ## Before the test started (warm-up days, not counted)
 
 The days the bot ran before 2026-12-07, at the old sizes and rules.
