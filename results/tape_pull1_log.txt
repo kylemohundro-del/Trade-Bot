@@ -1,0 +1,4 @@
+QQQ: 0 days stored, 1,680 weekdays to read back to 2020-07-01, 165 requests a minute, stops at Wed 21:49 New York
+1 days read (1 min, 236 requests, back to 2026-12-08): 556,085 trades a day; of on-exchange shares 49.2% buys, 50.8% sells, 55.4% sweeps, 2.6% signed on IEX; off-exchange 36.6% of all shares, 25.8% of it marked retail
+2 days read (2 min, 261 requests, back to 2026-12-03): 587,483 trades a day; of on-exchange shares 48.8% buys, 51.2% sells, 52.7% sweeps, 2.4% signed on IEX; off-exchange 35.4% of all shares, 25.7% of it marked retail
+3 days read (2 min, 303 requests, back to 2026-12-07): 633,252 trades a day; of on-exchange shares 49.7% buys, 50.3% sells, 54.4% sweeps, 2.6% signed on IEX; off-exchange 33.5% of all shares, 25.3% of it marked retail
