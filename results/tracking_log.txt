@@ -63,7 +63,7 @@ Real prices are the bid and ask at the decision minute (Databento); the bot's or
 
 | Seat | Days | Trades bot / backtest | Avg r bot / backtest | Entry price vs real ask | Exit price vs real bid |
 |---|---|---|---|---|---|
-| mom_qqq_long_0dte (QQQ) | 1 | 0 / 0 | n/a / n/a | n/a | n/a |
+| mom_qqq_long_0dte (QQQ) | 2 | 0 / 0 | n/a / n/a | n/a | n/a |
 
 | Time | Contract | Entry: bot / real ask | Exit: bot / real bid | r: bot / backtest | Note |
 |---|---|---|---|---|---|
