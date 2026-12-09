@@ -1,0 +1,36 @@
+downloading QQQ 2026 (Alpaca SIP) ...
+QQQ: 1 half days left out
+QQQ: 2733 days, 2016-01-26 to 2026-12-08
+downloading SPY 2026 (Alpaca SIP) ...
+SPY: 0 half days left out
+SPY: 2734 days, 2016-01-26 to 2026-12-08
+study 289: 6 trials done
+downloading NVDA 2026 (Alpaca SIP) ...
+NVDA: split-adjusting 2122 days (factors [0.025, 0.1, 1.0])
+NVDA: 1 half days left out
+NVDA: 2733 days, 2016-01-26 to 2026-12-08
+downloading AAPL 2026 (Alpaca SIP) ...
+AAPL: split-adjusting 1173 days (factors [0.25, 1.0])
+AAPL: 0 half days left out
+AAPL: 2734 days, 2016-01-26 to 2026-12-08
+downloading MSFT 2026 (Alpaca SIP) ...
+MSFT: 0 half days left out
+MSFT: 2734 days, 2016-01-26 to 2026-12-08
+study 290: 6 trials done
+downloading SMH 2026 (Alpaca SIP) ...
+SMH: split-adjusting 1847 days (factors [0.5, 1.0])
+SMH: 17 half days left out
+SMH: 2717 days, 2016-01-26 to 2026-12-08
+study 291: 6 trials done
+downloading TSLA 2026 (Alpaca SIP) ...
+TSLA: split-adjusting 1673 days (factors [0.0667, 0.3333, 1.0])
+TSLA: 11 half days left out
+TSLA: 2723 days, 2016-01-26 to 2026-12-08
+downloading XLK 2026 (Alpaca SIP) ...
+XLK: split-adjusting 2496 days (factors [0.5, 1.0])
+XLK: 8 half days left out
+XLK: 2726 days, 2016-01-26 to 2026-12-08
+study 292: 6 trials done
+study 293: 6 trials done
+study 294: 4 trials done
+34 tests written
