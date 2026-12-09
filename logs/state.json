@@ -2,27 +2,19 @@
   "date": "2026-12-09",
   "signal": {
     "QQQ|1.0": 0,
-    "SMH|1.0": 1,
+    "SMH|1.0": 0,
     "SPY|1.0": 0,
     "TSLA|1.0": 0,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_smh": {
-      "side": 1,
-      "symbols": "SMH",
-      "qty": 11,
-      "entry": 430.65,
-      "risked": 4911.86254561678,
-      "time": "2026-12-09 10:00:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
     60,
     90,
-    120
+    120,
+    150
   ],
   "trades_today": {
     "mom_qqq_long_0dte": 1
