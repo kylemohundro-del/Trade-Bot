@@ -28,8 +28,10 @@ FILLS AND COSTS, the same for every study (bar j = the minute bar that closes j+
     trigger in one bar, the side that is losing more at the bar's close.
   * Size: one unit = the research size min(4, 2% / 14-day volatility) of the account. No new entries after
     15:30. Everything is closed at 15:55 by a market order filled at the first print after 15:55:00.
-  * Half days (1 PM closes, found by an afternoon with under 5% of the morning's volume) are left out: their
-    minute bars run on with after-hours prints that a resting order would seem to fill on.
+  * Half days (1 PM closes: July 3, December 24 and the day after Thanksgiving) are left out: their minute bars
+    run on with after-hours prints that a resting order would seem to fill on. (Corrected on Dec 8 after the
+    first pass and before any scoring: the test written first, an afternoon with under 5% of the morning's
+    volume, caught 0 of SPY's and 1 of QQQ's 22 half days. All 412 tests were rerun; only the rerun is scored.)
   * sig = a normal 30-minute move (14-day daily volatility x sqrt(30/390)); s1 = a normal one-minute move
     (sig / sqrt(30)). "chand a" = a trailing stop a x sig behind the best price since entry.
   Survivors are not believed until a real-fill check on trade-by-trade prices (the lesson of Study 247).
@@ -127,6 +129,7 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -228,6 +231,16 @@ def finish(a, cx):
 
 def sgn(x):
     return (x > 0) - (x < 0)
+
+
+def half_day(d) -> bool:
+    """NYSE 1 PM closes: July 3, December 24 and the day after Thanksgiving, whenever they are trading days."""
+    if (d.month, d.day) in ((7, 3), (12, 24)):
+        return True
+    if d.month == 11 and d.weekday() == 4:
+        thu4 = 1 + (3 - date(d.year, 11, 1).weekday()) % 7 + 21
+        return d.day == thu4 + 1
+    return False
 
 
 # ---------------------------------------------------------------- A: the live rule with resting orders
@@ -561,9 +574,7 @@ class Env:
     def get(self, s):
         if s not in self.syms:
             X = load_min(s, self.csv)
-            V = X.V.values
-            morn, aft = np.nansum(V[:, :210], axis=1), np.nansum(V[:, 210:385], axis=1)
-            half = {d for d, m_, a_ in zip(X.C.index, morn, aft) if a_ < 0.05 * m_}
+            half = {d for d in X.days if half_day(d)}
             X.days = [d for d in X.days if d not in half]
             X.sd1 = {d: float(X.s30[d]) / math.sqrt(30) for d in X.days}
             print(f"{s}: {len(half)} half days left out", flush=True)
@@ -1032,6 +1043,8 @@ def write(group, res, refs, out):
         Lr.append(f"| {name} | {turn:.2f} | {sharpe(a):.2f} | {sharpe(u):.2f} | {sharpe(h):.2f} |")
         if name in res:
             cols[f"{name} (real)"], cols[f"{name} (harsh)"] = real, harsh
+        else:
+            cols[f"{name} [ref]"], cols[f"{name} [ref harsh]"] = real, harsh
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(cols).sort_index().to_csv(out / f"small_{group}_daily_returns.csv")
     (out / f"small_{group}_summary.md").write_text("\n".join(Lr) + "\n")
@@ -1144,6 +1157,10 @@ def selftest():
     Cs = [100.0] * 101 + [101.0] * 289
     a = sim_sig(mkcx([100.0] * 102 + [101.0] * 288, Cs, Cs, Cs, sig=sig), sg, ("time", 5), 5)
     check("signal: in 27 s after the signal bar, out 5 minutes later", a.n == 2 and near(a.pnl, 101.0 - (0.55 * 100 + 0.45 * 101)))
+    D_ = date
+    check("half days: July 3, Dec 24 and the day after Thanksgiving, nothing else",
+          all(half_day(x) for x in (D_(2024, 7, 3), D_(2024, 12, 24), D_(2025, 11, 28), D_(2026, 11, 27), D_(2018, 11, 23), D_(2022, 11, 25)))
+          and not any(half_day(x) for x in (D_(2024, 11, 28), D_(2025, 12, 26), D_(2024, 7, 5), D_(2025, 11, 21), D_(2026, 12, 8))))
     check("every study has its number and its trial count", sorted(STUDIES) == list(range(249, 319)) and sum(EXPECT.values()) == 412)
     print(f"{sum(ok)} of {len(ok)} checks passed")
     return all(ok)
