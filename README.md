@@ -56,7 +56,7 @@ synthetic day through the real code, failures included, with no keys. It runs on
 2. History is cut in two. The **pick half** (before May 2024) is for choosing. The **unseen half** (since)
    is only for checking.
 3. **Luck test.** With thousands of tries, the best one looks good by chance. Every trial ever run is on
-   record in `results/trials.csv` (5,084 as of Dec 8, 2026), and a strategy must beat what the luckiest
+   record in `results/trials.csv` (5,496 as of Dec 8, 2026), and a strategy must beat what the luckiest
    no-edge trial would show (`research_score.py`, deflated Sharpe above 0.95). Each trial is judged against
    the trials on record when it was scored; a new idea today has to beat a Sharpe near 1.28. Tweaks of a live
    seat are labelled variants: they are compared with that seat's baseline, not with the luck bar.
@@ -77,6 +77,7 @@ Results so far (`results/research_ledger.md` has every study, pass or fail):
 | 10,000 random strategies against the QQQ seat (zoo 8) | The seat beat all 8,000 random versions before May 2024 and 99% since |
 | QQQ seat at worse fills (zoo 7) | Since May 2024: 1.46 with perfect fills, 0.84 at 1 bp of extra cost per trade, gone near 1.8 bp with a one-minute delay |
 | Trading the 15:55 price jump (Studies 244, 245): go with the first 3 seconds' move on four funds and five big stocks | Fail: all 44 trials lose on both halves, 1.4 to 5.3 bp a trade at real fills. The jump is over within 3 seconds |
+| Catching small moves with resting orders (Studies 249 to 318, 412 trials): limit orders for the live rule, limit orders that catch a sudden move, a core position with trims and adds, the first half hour, other tickers a minute ahead, stop orders on minute breakouts, the clock | Fail: 0 of 412 pass. Limit orders make the live rule worse on every seat; 223 of the 302 new strategies lose on both halves. Selling part of a winner early earns less money |
 | Real-fill checks of rules on record (Studies 246 to 248, no new trials) | QQQ's orders cost what the backtest charges at the real bid and ask. The TSLA VWAP band lead does not survive real fills (1.30 since May 2024 becomes 0.43). The IBS tech-fund lead does (1.01 becomes 1.07) |
 
 Goal math: +7% a week compounds to 33.7 times a year and needs a Sharpe near 2.65 at very high leverage.

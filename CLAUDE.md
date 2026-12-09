@@ -34,7 +34,8 @@ frequently we view it." So every seat is watched every minute (`bot.watch()`, ca
 between decisions). Research on how to read minute data is the priority (see the queue).
 What the research has answered so far: watching every minute pays for exits on QQQ and for the pressure
 reading; DECIDING more often than every 30 minutes loses (Study 219: every 5 minutes beat every 30 on 0 of
-60 funds, 1 of 60 with the pressure filter; 19 minute-entry rules have failed on QQQ).
+60 funds, 1 of 60 with the pressure filter; 19 minute-entry rules have failed on QQQ). Resting orders do not rescue
+small moves either (Studies 249 to 318, Dec 8, after Kyle asked for 100 studies on catching small moves: 412 trials, 0 pass).
 
 The paper test restarted Monday Dec 7, 2026 (`config.TEST_START`): new seat sizes, hourly options decisions,
 every seat watched every minute, VWAP-cross exit (`"exit_watch": "vwap"`) on every seat. The 40 trading days
@@ -171,6 +172,14 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   0.99 with the 20-second delay alone, 0.43 at a real order; read its harsh row and the shadow test's harsh-cost column. The IBS
   tech-fund lead holds (Study 248): 1.10 / 1.07 / 0.94 with every order 3 seconds after 15:55:00. A minute-entry rule on a single
   stock needs a real-fill check (`research_bandfill.py` is the pattern) before it is believed.
+- Small moves with resting orders (Studies 249 to 318, Dec 8, `research_small.py`, 412 trials, 5,496 on record, luck bar 1.29): limit
+  orders for the live rule are worse on every seat (entries about -0.67 Sharpe, exits about -0.33: the best trades never come back to
+  the limit, so market orders stay); wick-catching limits, stop orders on minute breakouts, clock straddles, cross-ticker leads and a
+  fitted reader all lose; trims and reloads around the core earn less money (one QQQ trim lowers risk: February review row 3). The
+  file's engine (limit, stop and trailing orders, 27-second market fills, measured spreads, half days by the calendar) is the one to
+  reuse for minute-bar studies. Still owed from Kyle's 100: Studies 319 to 348, order flow from the trade-by-trade tape.
+- Half days: a volume test does not find them on QQQ or SPY (after-hours volume is too big). Use the calendar: July 3, December 24
+  and the day after Thanksgiving, when they are trading days (`research_small.half_day`).
 - Tick studies share `research_ticks.py` (`Tape`, `Prints`, `run_all`): full-market trades and quotes older than 15 minutes, free.
   Keep all tick runs together under about 170 requests a minute, newest days first, each with a stop time before 7:05 AM.
 - The queue of studies is `results/research_queue.md`. Update the queue and the ledger after every study.
