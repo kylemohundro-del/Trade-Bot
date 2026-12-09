@@ -1,0 +1,68 @@
+name: research-small
+# research_small.py holds the rules for Studies 249-318 (412 tests on catching small moves), written before the
+# first run. Run "prefetch" once first: it downloads the minute bars and saves them; the groups only read them.
+on:
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "prefetch, or A1 A2 B1 B2 C1 C2 D1 D2 E1 E2 F1 F2 G1 G2"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: research-small-${{ github.event.inputs.group }}
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Minute bars, prefetch (restore, download what is missing, save)
+        if: github.event.inputs.group == 'prefetch'
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: small-data-${{ github.run_id }}
+          restore-keys: |
+            small-data-
+            ibsfill-data-
+            bandfill-data-
+            closeout-data-
+            zoo7-data-
+            zoo6-data-
+            basket-data-
+      - name: Minute bars, groups (read only)
+        if: github.event.inputs.group != 'prefetch'
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: small-data-read
+          restore-keys: |
+            small-data-
+      - name: Self-test on made-up prices
+        run: python research_small.py --selftest
+      - name: Study
+        run: |
+          g="${{ github.event.inputs.group }}"
+          if [ "$g" = "prefetch" ]; then
+            python research_small.py --prefetch 2>&1 | tee small_prefetch_log.txt
+          else
+            python research_small.py --group "$g" 2>&1 | tee small_${g}_log.txt
+          fi
+        continue-on-error: true
+      - name: Commit results
+        if: always()
+        run: g="${{ github.event.inputs.group }}"; bash .github/commit_results.sh "small $g" results/small_${g}_summary.md results/small_${g}_daily_returns.csv small_${g}_log.txt
