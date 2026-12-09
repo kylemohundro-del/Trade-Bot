@@ -1,0 +1,44 @@
+name: research-flow
+# Studies 319-348 on their own (research_flow.py holds the rules, written before the first run): for a rerun once
+# the tape has been read by research-tape.yml. Reads the tape and minute bars from their caches. No orders.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-flow
+  cancel-in-progress: false
+env:
+  ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+  ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hold research during market hours
+        run: bash .github/market_guard.sh
+        env:
+          ALLOW: ${{ vars.RESEARCH_IN_MARKET_HOURS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: The tape
+        uses: actions/cache/restore@v4
+        with:
+          path: data_tape
+          key: tape-QQQ-none
+          restore-keys: |
+            tape-QQQ-
+      - name: Minute bars
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: small-data-read
+          restore-keys: |
+            small-data-
+      - name: Studies 319-348
+        run: bash .github/flow_run.sh

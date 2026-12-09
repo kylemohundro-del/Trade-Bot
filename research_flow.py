@@ -118,7 +118,7 @@ E_BAR = np.arange(1, NB + 1) * PER            # the bucket where each minute bar
 # ---------------------------------------------------------------- one day: minute bars plus the tape
 
 class Dy:
-    __slots__ = ("d", "C", "VW", "sig", "s1", "comm", "scale", "px5", "F", "close_px", "PB", "PS", "PV", "cache")
+    __slots__ = ("d", "C", "VW", "sig", "s1", "comm", "scale", "px5", "F", "close_px", "PB", "PS", "PV", "cache", "shares")
 
 
 def make_day(d, C, VW, sig, comm, scale, A) -> Dy:
@@ -134,6 +134,7 @@ def make_day(d, C, VW, sig, comm, scale, A) -> Dy:
         dy.PB[s] = np.r_[0.0, np.cumsum(A[:, TP.K[b]])]
         dy.PS[s] = np.r_[0.0, np.cumsum(A[:, TP.K[a]])]
     dy.PV = np.r_[0.0, np.cumsum(A[:, TP.K["vol"]])]
+    dy.shares = float(A[:, TP.K["vol"]].sum() + A[:, TP.K["trfvol"]].sum())
     dy.cache = {}
     return dy
 
@@ -313,8 +314,8 @@ def fills_burst(dy: Dy, hold: int, lag: int, x: float = 0.6, k: float = 3.0) -> 
 # ---------------------------------------------------------------- running a trial
 
 class Ctx:
-    def __init__(self, X, DY, days):
-        self.X, self.DY, self.days = X, DY, days
+    def __init__(self, X, DY, days, lineup=""):
+        self.X, self.DY, self.days, self.lineup = X, DY, days, lineup
         self.base = {}
         self.reader = {}
 
@@ -687,7 +688,22 @@ def load(csv_dir=None, log=print) -> Ctx:
     older = [d for d in days if pd.Timestamp(d) < pd.Timestamp(cut)]
     log(f"tape: {len(have):,} days stored; used: {len(days):,} days the minute bars also have" + (f", {days[0]} to {days[-1]}" if days else "")
         + f"; {len(older):,} before {cut}, {len(days) - len(older):,} since")
-    return Ctx(X, DY, days)
+    # a check that says nothing about any rule: does the tape sit on the same clock and prices as the minute bars?
+    agree, ratio = [], []
+    V = X.V
+    for d in days:
+        dy = DY[d]
+        c, p = np.array(dy.C), np.array(dy.px5)[E_BAR - 1]
+        agree.append(float((np.abs(p / c - 1) < 3e-4).mean()))
+        v = float(np.nansum(V.loc[d].values))
+        ratio.append(dy.shares / v if v > 0 else float("nan"))
+    lineup = ""
+    if days:
+        worst = int(np.argmin(agree))
+        lineup = (f"The tape's last print before each minute's close is within 3 bp of the minute bar's close at {np.mean(agree):.1%} of minutes "
+                  f"(worst day {days[worst]}: {agree[worst]:.1%}); its shares are {np.nanmedian(ratio):.2f} times the minute bars' on the middle day.")
+        log(lineup)
+    return Ctx(X, DY, days, lineup)
 
 
 def bar_model(cx: Ctx):
@@ -718,7 +734,7 @@ def write(res: dict, refs: dict, cx: Ctx, out: Path, log=print):
             f"QQQ, {len(days):,} days from {days[0]} to {days[-1]} ({older:,} before {R.UNSEEN_FROM}, {len(days) - older:,} since). Rules fixed before the run "
             "(top of research_flow.py). Fills from the tape: the last on-exchange print before 30 seconds after the decision; $0.0045 a share and half the "
             "measured spread (0.16 bp); harsh adds 1 bp. A rule that reads lit, big, sweep, odd or retail flow needs the $99 a month real-time plan to trade; "
-            "one that reads iex flow does not.", "",
+            "one that reads iex flow does not. " + cx.lineup, "",
             "| Test | Round trips a day | Sharpe before May 2024 | Sharpe since | Since, harsh |", "|---|---|---|---|---|"]
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(cols).sort_index().to_csv(out / "flow_daily_returns.csv")
