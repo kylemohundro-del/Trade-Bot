@@ -7,16 +7,7 @@
     "TSLA|1.0": -1,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_tsla": {
-      "side": -1,
-      "symbols": "TSLA",
-      "qty": 15,
-      "entry": 349.169333,
-      "risked": 4608.384691944946,
-      "time": "2026-12-09 15:30:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
@@ -38,5 +29,6 @@
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": 0
-  }
+  },
+  "eod_done": true
 }
