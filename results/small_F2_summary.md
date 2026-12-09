@@ -7,30 +7,30 @@ Rules fixed before the run (top of research_small.py). Split at 2024-05-01. Fill
 | 304 TQQQ 15-min channel, stop orders, chand 1, long only | 3.15 | -0.93 | -2.88 | -3.56 |
 | 304 TQQQ 30-min channel, stop orders, chand 1, long only | 2.76 | -0.86 | -2.43 | -3.06 |
 | 304 TQQQ 60-min channel, stop orders, chand 1, long only | 1.91 | -0.43 | -1.79 | -2.32 |
-| 304 SQQQ 15-min channel, stop orders, chand 1, long only | 3.35 | -8.52 | -7.56 | -8.13 |
-| 304 SQQQ 30-min channel, stop orders, chand 1, long only | 2.87 | -7.62 | -7.49 | -8.05 |
-| 304 SQQQ 60-min channel, stop orders, chand 1, long only | 1.95 | -6.39 | -5.80 | -6.29 |
-| 305 QQQ 30-min channel + pressure, stop orders, chand 0.5 | 3.95 | -4.49 | -1.47 | -5.54 |
-| 305 QQQ 30-min channel + pressure, stop orders, chand 1 | 3.37 | -1.22 | -1.57 | -3.67 |
-| 305 SPY 30-min channel + pressure, stop orders, chand 0.5 | 3.95 | -4.73 | -1.39 | -6.86 |
-| 305 SPY 30-min channel + pressure, stop orders, chand 1 | 3.39 | -1.55 | -0.80 | -3.59 |
-| 305 TSLA 30-min channel + pressure, stop orders, chand 0.5 | 3.97 | -1.44 | -3.10 | -7.42 |
-| 305 TSLA 30-min channel + pressure, stop orders, chand 1 | 3.41 | 0.28 | -1.42 | -3.65 |
-| 306 QQQ 30-min channel in a squeeze, stop orders, chand 0.5 | 3.57 | -3.10 | -1.92 | -5.83 |
-| 306 QQQ 30-min channel in a squeeze, stop orders, chand 1 | 2.40 | -1.19 | -1.16 | -2.98 |
-| 306 SPY 30-min channel in a squeeze, stop orders, chand 0.5 | 3.55 | -3.51 | -1.41 | -6.86 |
-| 306 SPY 30-min channel in a squeeze, stop orders, chand 1 | 2.43 | -1.56 | -0.61 | -3.10 |
-| 306 TSLA 30-min channel in a squeeze, stop orders, chand 0.5 | 3.76 | -1.06 | -2.52 | -6.81 |
-| 306 TSLA 30-min channel in a squeeze, stop orders, chand 1 | 2.51 | 0.12 | -2.06 | -4.04 |
-| 307 QQQ day's high/low, stop orders, chand 0.5 | 1.91 | -3.16 | -1.96 | -4.67 |
-| 307 QQQ day's high/low, stop orders, chand 1 | 1.72 | -0.49 | -0.10 | -1.60 |
-| 307 SPY day's high/low, stop orders, chand 0.5 | 1.93 | -3.51 | -1.66 | -5.58 |
-| 307 SPY day's high/low, stop orders, chand 1 | 1.77 | -0.77 | 0.28 | -1.77 |
-| 307 TSLA day's high/low, stop orders, chand 0.5 | 1.75 | 0.38 | -2.02 | -4.81 |
-| 307 TSLA day's high/low, stop orders, chand 1 | 1.54 | 1.79 | 0.05 | -1.39 |
-| 308 QQQ first half hour's range, stop orders, chand 0.5 | 1.97 | -2.76 | -2.12 | -4.87 |
-| 308 QQQ first half hour's range, stop orders, chand 1 | 1.87 | -0.71 | -0.13 | -1.67 |
-| 308 SPY first half hour's range, stop orders, chand 0.5 | 1.98 | -2.99 | -0.86 | -4.62 |
-| 308 SPY first half hour's range, stop orders, chand 1 | 1.90 | -0.78 | 0.17 | -1.89 |
-| 308 TSLA first half hour's range, stop orders, chand 0.5 | 1.86 | -0.27 | -1.66 | -4.48 |
-| 308 TSLA first half hour's range, stop orders, chand 1 | 1.77 | 1.07 | 0.06 | -1.42 |
+| 304 SQQQ 15-min channel, stop orders, chand 1, long only | 3.35 | -8.52 | -7.53 | -8.11 |
+| 304 SQQQ 30-min channel, stop orders, chand 1, long only | 2.87 | -7.62 | -7.46 | -8.02 |
+| 304 SQQQ 60-min channel, stop orders, chand 1, long only | 1.95 | -6.39 | -5.81 | -6.30 |
+| 305 QQQ 30-min channel + pressure, stop orders, chand 0.5 | 3.95 | -4.48 | -1.47 | -5.52 |
+| 305 QQQ 30-min channel + pressure, stop orders, chand 1 | 3.38 | -1.25 | -1.65 | -3.75 |
+| 305 SPY 30-min channel + pressure, stop orders, chand 0.5 | 3.95 | -4.69 | -1.42 | -6.89 |
+| 305 SPY 30-min channel + pressure, stop orders, chand 1 | 3.40 | -1.56 | -0.90 | -3.70 |
+| 305 TSLA 30-min channel + pressure, stop orders, chand 0.5 | 3.97 | -1.42 | -3.11 | -7.43 |
+| 305 TSLA 30-min channel + pressure, stop orders, chand 1 | 3.42 | 0.29 | -1.46 | -3.70 |
+| 306 QQQ 30-min channel in a squeeze, stop orders, chand 0.5 | 3.57 | -3.08 | -1.91 | -5.81 |
+| 306 QQQ 30-min channel in a squeeze, stop orders, chand 1 | 2.41 | -1.21 | -1.18 | -3.00 |
+| 306 SPY 30-min channel in a squeeze, stop orders, chand 0.5 | 3.55 | -3.44 | -1.44 | -6.87 |
+| 306 SPY 30-min channel in a squeeze, stop orders, chand 1 | 2.44 | -1.52 | -0.72 | -3.21 |
+| 306 TSLA 30-min channel in a squeeze, stop orders, chand 0.5 | 3.76 | -1.04 | -2.57 | -6.86 |
+| 306 TSLA 30-min channel in a squeeze, stop orders, chand 1 | 2.51 | 0.13 | -2.14 | -4.13 |
+| 307 QQQ day's high/low, stop orders, chand 0.5 | 1.91 | -3.16 | -1.94 | -4.64 |
+| 307 QQQ day's high/low, stop orders, chand 1 | 1.72 | -0.52 | -0.20 | -1.70 |
+| 307 SPY day's high/low, stop orders, chand 0.5 | 1.93 | -3.49 | -1.74 | -5.66 |
+| 307 SPY day's high/low, stop orders, chand 1 | 1.78 | -0.77 | 0.14 | -1.91 |
+| 307 TSLA day's high/low, stop orders, chand 0.5 | 1.75 | 0.38 | -1.98 | -4.76 |
+| 307 TSLA day's high/low, stop orders, chand 1 | 1.54 | 1.80 | 0.04 | -1.40 |
+| 308 QQQ first half hour's range, stop orders, chand 0.5 | 1.97 | -2.74 | -2.15 | -4.89 |
+| 308 QQQ first half hour's range, stop orders, chand 1 | 1.87 | -0.73 | -0.23 | -1.76 |
+| 308 SPY first half hour's range, stop orders, chand 0.5 | 1.98 | -2.96 | -0.92 | -4.68 |
+| 308 SPY first half hour's range, stop orders, chand 1 | 1.91 | -0.79 | 0.05 | -2.01 |
+| 308 TSLA first half hour's range, stop orders, chand 0.5 | 1.86 | -0.27 | -1.59 | -4.41 |
+| 308 TSLA first half hour's range, stop orders, chand 1 | 1.77 | 1.06 | 0.05 | -1.43 |
