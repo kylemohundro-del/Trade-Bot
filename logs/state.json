@@ -16,14 +16,6 @@
       "risked": 4904.296500199731,
       "time": "2026-12-10 10:30:15"
     },
-    "mom_qqq_long_0dte": {
-      "side": -1,
-      "symbols": "QQQ261210P00641000",
-      "qty": 2,
-      "entry": 3.3,
-      "risked": 660.0,
-      "time": "2026-12-10 11:00:15"
-    },
     "mom_qqq": {
       "side": -1,
       "symbols": "QQQ",
@@ -61,7 +53,8 @@
     240,
     270,
     300,
-    330
+    330,
+    360
   ],
   "trades_today": {
     "mom_qqq_long_0dte": 1
