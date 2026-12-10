@@ -8,36 +8,20 @@
     "XLK|1.0": -1
   },
   "open": {
-    "mom_shares": {
-      "side": -1,
-      "symbols": "SPY",
-      "qty": 22,
-      "entry": 713.924545,
-      "risked": 4904.296500199731,
-      "time": "2026-12-10 10:30:15"
-    },
-    "mom_qqq": {
-      "side": -1,
-      "symbols": "QQQ",
-      "qty": 194,
-      "entry": 639.92,
-      "risked": 59220.1263220663,
-      "time": "2026-12-10 12:00:15"
-    },
     "mom_xlk": {
       "side": -1,
       "symbols": "XLK",
-      "qty": 49,
+      "qty": 4,
       "entry": 156.805918,
-      "risked": 4857.098927855571,
+      "risked": 396.49787166167926,
       "time": "2026-12-10 12:00:15"
     },
     "mom_smh": {
       "side": -1,
       "symbols": "SMH",
-      "qty": 11,
+      "qty": 6,
       "entry": 416.998182,
-      "risked": 4809.150459082222,
+      "risked": 2623.172977681212,
       "time": "2026-12-10 13:30:15"
     }
   },
@@ -62,5 +46,6 @@
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": -1
-  }
+  },
+  "eod_done": true
 }
