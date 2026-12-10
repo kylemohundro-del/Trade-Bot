@@ -36,3 +36,9 @@ QQQ: 0 days stored, 1,680 weekdays to read back to 2020-07-01, 165 requests a mi
 800 days read (283 min, 46,594 requests, back to 2023-11-15): 544,934 trades a day; of on-exchange shares 50.1% buys, 49.9% sells, 60.8% sweeps, 2.6% signed on IEX; off-exchange 31.3% of all shares, 29.6% of it marked retail
 825 days read (289 min, 47,645 requests, back to 2023-10-12): 540,465 trades a day; of on-exchange shares 50.1% buys, 49.9% sells, 61.0% sweeps, 2.6% signed on IEX; off-exchange 31.3% of all shares, 29.9% of it marked retail
 850 days read (295 min, 48,631 requests, back to 2023-09-07): 534,910 trades a day; of on-exchange shares 50.2% buys, 49.8% sells, 61.2% sweeps, 2.6% signed on IEX; off-exchange 31.4% of all shares, 30.3% of it marked retail
+875 days read (301 min, 49,609 requests, back to 2023-08-01): 529,853 trades a day; of on-exchange shares 50.1% buys, 49.9% sells, 61.2% sweeps, 2.6% signed on IEX; off-exchange 31.6% of all shares, 30.6% of it marked retail
+900 days read (307 min, 50,558 requests, back to 2023-06-28): 524,732 trades a day; of on-exchange shares 50.1% buys, 49.9% sells, 61.3% sweeps, 2.6% signed on IEX; off-exchange 31.7% of all shares, 30.8% of it marked retail
+925 days read (313 min, 51,641 requests, back to 2023-05-24): 521,125 trades a day; of on-exchange shares 50.2% buys, 49.8% sells, 61.3% sweeps, 2.6% signed on IEX; off-exchange 31.8% of all shares, 31.0% of it marked retail
+950 days read (319 min, 52,665 requests, back to 2023-04-20): 517,248 trades a day; of on-exchange shares 50.2% buys, 49.8% sells, 61.2% sweeps, 2.6% signed on IEX; off-exchange 31.8% of all shares, 31.1% of it marked retail
+read this run: 971 days, 53,543 requests, 325 minutes. Problems: 0
+stored now: 971 weekdays, 934 with trades, 2023-03-21 to 2026-12-08. Still to read: 709 (the oldest, back to 2020-07-01)
