@@ -35,7 +35,8 @@ between decisions). Research on how to read minute data is the priority (see the
 What the research has answered so far: watching every minute pays for exits on QQQ and for the pressure
 reading; DECIDING more often than every 30 minutes loses (Study 219: every 5 minutes beat every 30 on 0 of
 60 funds, 1 of 60 with the pressure filter; 19 minute-entry rules have failed on QQQ). Resting orders do not rescue
-small moves either (Studies 249 to 318, Dec 8, after Kyle asked for 100 studies on catching small moves: 412 trials, 0 pass).
+small moves either, and neither does order flow read from the trade tape (Studies 249 to 348, Dec 8 to 10, the 100 studies Kyle asked
+for on catching small moves: 588 trials, 0 pass).
 
 The paper test restarted Monday Dec 7, 2026 (`config.TEST_START`): new seat sizes, hourly options decisions,
 every seat watched every minute, VWAP-cross exit (`"exit_watch": "vwap"`) on every seat. The 40 trading days
@@ -177,7 +178,14 @@ for shares, `research_optexits.simulate_day` rule G for options) from `TEST_STAR
   the limit, so market orders stay); wick-catching limits, stop orders on minute breakouts, clock straddles, cross-ticker leads and a
   fitted reader all lose; trims and reloads around the core earn less money (one QQQ trim lowers risk: February review row 3). The
   file's engine (limit, stop and trailing orders, 27-second market fills, measured spreads, half days by the calendar) is the one to
-  reuse for minute-bar studies. Still owed from Kyle's 100: Studies 319 to 348, order flow from the trade-by-trade tape.
+  reuse for minute-bar studies.
+- Order flow from the trade tape (Studies 319 to 348, Dec 10, `research_flow.py`, 176 trials, 5,672 on record): `research_tape.py` read
+  every QQQ trade since July 2020 into 5-second buckets of buys and sells (tick rule; big prints, sweeps, odd lots, retail-marked
+  off-exchange prints, IEX alone), kept in the GitHub cache `tape-QQQ-`. As the live rule's entry filter flow beat the seat before May
+  2024 on 2 of 58 versions, as an exit on 0 of 12; on its own 0 of 72 held 1.0; timing orders inside the minute changed nothing; going
+  with a 15-second burst lost even 5 seconds late. The one lead (sweep flow over 30 minutes, 2.11 / 1.44 / 0.88 against the seat's
+  2.06 / 1.11 / 0.48 at tape fills) fails at 15 and 60 minutes, is worth about $110 a month if real (t 0.6) and needs the $99 plan:
+  February review row 8. The bot sees the full tape 15 minutes late; only IEX flow is free, and it did not help. Kyle's 100 are done.
 - Half days: a volume test does not find them on QQQ or SPY (after-hours volume is too big). Use the calendar: July 3, December 24
   and the day after Thanksgiving, when they are trading days (`research_small.half_day`).
 - Tick studies share `research_ticks.py` (`Tape`, `Prints`, `run_all`): full-market trades and quotes older than 15 minutes, free.
