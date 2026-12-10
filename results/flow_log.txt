@@ -1,0 +1,36 @@
+downloading QQQ 2026 (Alpaca SIP) ...
+QQQ: 22 half days left out
+QQQ: 2713 days, 2016-01-26 to 2026-12-09
+tape: 1,680 days stored; used: 1,605 days the minute bars also have, 2020-07-01 to 2026-12-08; 958 before 2024-05-01, 647 since
+The tape's last print before each minute's close is within 3 bp of the minute bar's close at 100.0% of minutes (worst day 2025-04-10: 99.2%); its shares are 0.89 times the minute bars' on the middle day.
+study 319: 6 trials done
+study 320: 6 trials done
+study 321: 6 trials done
+study 322: 6 trials done
+study 323: 6 trials done
+study 324: 6 trials done
+study 325: 4 trials done
+study 326: 6 trials done
+study 327: 6 trials done
+study 328: 6 trials done
+study 329: 6 trials done
+study 330: 6 trials done
+study 331: 6 trials done
+study 332: 6 trials done
+study 333: 6 trials done
+study 334: 6 trials done
+study 335: 6 trials done
+study 336: 6 trials done
+study 337: 6 trials done
+study 338: 6 trials done
+study 339: 6 trials done
+study 340: 6 trials done
+study 341: 6 trials done
+study 342: 6 trials done
+study 343: 6 trials done
+study 344: 6 trials done
+study 345: 4 trials done
+study 346: 6 trials done
+study 347: 6 trials done
+study 348: 6 trials done
+176 tests written
