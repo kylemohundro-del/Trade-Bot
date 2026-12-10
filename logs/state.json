@@ -1,34 +1,29 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "signal": {
     "QQQ|1.0": 0,
     "SMH|1.0": 0,
     "SPY|1.0": 0,
-    "TSLA|1.0": -1,
+    "TSLA|1.0": 1,
     "XLK|1.0": 0
   },
-  "open": {},
+  "open": {
+    "mom_tsla": {
+      "side": 1,
+      "symbols": "TSLA",
+      "qty": 15,
+      "entry": 358.878,
+      "risked": 4823.735111544459,
+      "time": "2026-12-10 10:00:15"
+    }
+  },
   "halted": false,
   "done": [
-    30,
-    60,
-    90,
-    120,
-    150,
-    180,
-    210,
-    240,
-    270,
-    300,
-    330,
-    360
+    30
   ],
-  "trades_today": {
-    "mom_qqq_long_0dte": 1
-  },
+  "trades_today": {},
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": 0
-  },
-  "eod_done": true
+  }
 }
