@@ -1,3 +1,10 @@
+
+Bot values come from free real-time data at the moment it ran (a late run shows its clock time); backtest values come from full-market minute bars at the scheduled time. Close location is the QQQ entry filter (Studies 71/83). The backtest's value is rebuilt from the same mix of bars the bot uses (IEX for the newest 15 minutes, full market before that), so the two should agree; a **differs** there means the bot's real-time bars arrived late or changed afterwards.
+
+| Time | Symbol | Price | Upper band | Lower band | VWAP | Target | Leverage | Close location |
+|---|---|---|---|---|---|---|---|---|
+| 10:00 | SPY | 727.14 / 726.96 | 726.55 / 726.55 | 720.05 / 720.05 | 725.29 / 725.35 | +1 / +1 | 3.20 / 3.20 | n/a |
+| 10:30 | SPY | 724.70 / 724.75 | 726.63 / 726.63 | 719.97 / 719.97 | 725.67 / 725.69 | +0 / +0 | 3.20 / 3.20 | n/a |
 | 11:00 | SPY | 725.09 / 725.01 | 727.27 / 727.27 | 719.33 / 719.33 | 725.54 / 725.55 | +0 / +0 | 3.20 / 3.20 | n/a |
 | 11:30 | SPY | 724.37 / 724.34 | 727.58 / 727.58 | 719.02 / 719.02 | 725.48 / 725.48 | +0 / +0 | 3.20 / 3.20 | n/a |
 | 12:00 | SPY | 722.60 / 722.63 | 727.72 / 727.72 | 718.88 / 718.88 | 725.30 / 725.32 | +0 / +0 | 3.20 / 3.20 | n/a |
@@ -57,16 +64,9 @@
 | 15:00 | TSLA | 353.40 / 353.32 | 371.43 / 371.43 | 352.33 / 352.33 | 356.30 / 356.28 | +0 / +0 | 1.14 / 1.14 | n/a |
 | 15:30 | TSLA | 348.95 / 348.95 | 371.85 / 371.85 | 351.92 / 351.92 | 355.73 / 355.63 | -1 / -1 | 1.14 / 1.14 | n/a |
 
-## Options seats: paper fills vs real quotes
-
-Real prices are the bid and ask at the decision minute (Databento); the bot's order goes in about 15 seconds later. Entry gap above zero means the paper account paid more than the real ask; exit gap below zero means it received less than the real bid. Gaps near zero mean paper fills are believable.
-
-| Seat | Days | Trades bot / backtest | Avg r bot / backtest | Entry price vs real ask | Exit price vs real bid |
-|---|---|---|---|---|---|
-| mom_qqq_long_0dte (QQQ) | 2 | 0 / 0 | n/a / n/a | n/a | n/a |
-
-| Time | Contract | Entry: bot / real ask | Exit: bot / real bid | r: bot / backtest | Note |
-|---|---|---|---|---|---|
+Options check failed: BentoClientError: 403 license_not_found_unauthorized
+A live data license is required to access OPRA.PILLAR data after 2026-12-09T14:30:00.000000000Z.
+documentation: https://databento.com/docs
 
 ## Before the test started (warm-up days, not counted)
 
