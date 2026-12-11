@@ -2,3 +2,4 @@ time,seat,detail
 2026-12-10 15:55:00,mom_xlk,"close not fully filled, retry"
 2026-12-10 15:55:00,mom_smh,"close not fully filled, retry"
 2026-12-10 15:55:00,sweep,"SMH: {""available"":""0"",""code"":40310000,""existing_qty"":""6"",""held_for_orders"":""6"",""message"":""insufficient qty available for order (requested: 6, available: 0)"",""symbol"":""SMH""}"
+2026-12-11 10:30:15,mom_qqq,pressure filter: no new long (close location 0.45)

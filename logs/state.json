@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
   "signal": {
-    "QQQ|1.0": 0,
+    "QQQ|1.0": 1,
     "SMH|1.0": 0,
     "SPY|1.0": 0,
     "TSLA|1.0": 0,
@@ -10,7 +10,8 @@
   "open": {},
   "halted": false,
   "done": [
-    30
+    30,
+    60
   ],
   "trades_today": {},
   "retry": {},
