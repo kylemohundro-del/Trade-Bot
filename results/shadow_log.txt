@@ -1,29 +1,29 @@
-QQQ: 21,837 full-market bars
-SPY: 21,838 full-market bars
-XLK: 21,709 full-market bars
-SMH: 21,763 full-market bars
-TSLA: 21,835 full-market bars
-SOXX: 21,810 full-market bars
-TQQQ: 21,840 full-market bars
-SQQQ: 21,825 full-market bars
+QQQ: 22,227 full-market bars
+SPY: 22,228 full-market bars
+XLK: 22,099 full-market bars
+SMH: 22,153 full-market bars
+TSLA: 22,225 full-market bars
+SOXX: 22,200 full-market bars
+TQQQ: 22,230 full-market bars
+SQQQ: 22,215 full-market bars
 # Shadow test: every lead, scored on days no backtest has seen
 
 What each February-review lead would have made on each trading day since Dec 7, 2026, beside the live rule it would replace. No orders are placed; the paper test is untouched.
 
-**Day 4, through 2026-12-10.** Next reading at day 40. Each lead is read only at day 40, 80, 120, 250 and every 250 after, and counts as better or worse only when its difference is bigger than luck explains. Until then the numbers are a running tally.
+**Day 5, through 2026-12-11.** Next reading at day 40. Each lead is read only at day 40, 80, 120, 250 and every 250 after, and counts as better or worse only when its difference is bigger than luck explains. Until then the numbers are a running tally.
 
 **What to expect.** At the pace the backtests found, the quickest lead here needs about 3.7 years of fresh days to stand clear of luck (last column), and 5 of the 10 need more than ten years. So this page is a tripwire for a rule that breaks and a record that keeps growing. It will not settle the February questions; the ten-year tests in the ledger and the paper test's measured fill cost do that.
 
 | Lead | Days | Lead made, at the live rule's risk | Live rule made | Difference | Luck explains up to | Reading | Backtest pace: days to a verdict |
 |---|---|---|---|---|---|---|---|
-| Pressure filter on the SPY, XLK, SMH and TSLA seats | 4 | +$176 | +$136 | +$40 | $79 | Too early: day 4 of 40 | 943 (3.7 years) |
-| QQQ seat sits out the day after a shock day (range over 2x normal) | 4 | +$1,174 | +$930 | +$245 | $811 | Too early: day 4 of 40 | 26,938 (107 years) |
-| The same with a shock set at 1.5x normal | 4 | +$1,243 | +$930 | +$313 | $1,039 | Too early: day 4 of 40 | 5,569 (22 years) |
-| SPY, XLK, SMH and TSLA seats without the minute exit | 4 | -$46 | +$136 | -$182 | $227 | Too early: day 4 of 40 | 3,965 (16 years) |
-| QQQ seat on its old rule (no minute exit, no pressure filter) | 4 | +$901 | +$930 | -$29 | $58 | Too early: day 4 of 40 | 9,464 (38 years) |
-| QQQ seat deciding hourly, pressure filter, no minute exit | 4 | +$1,579 | +$930 | +$650 | $1,095 | Too early: day 4 of 40 | 512,243 (2,033 years) |
-| TSLA VWAP band rule, a $5k seat | 4 | +$31 | new seat | +$31 | $79 | Too early: day 4 of 40 | 929 (3.7 years) |
-| IBS on four tech funds, $5k, held overnight | 4 | $0 | new seat | $0 | $0 | Too early: day 4 of 40 | 1,528 (6.1 years) |
-| QQQ seat as paid real-time data would trade it | 4 | +$749 | +$930 | -$181 | $452 | Too early: day 4 of 40 | n/a |
-| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | 4 | +$222 | new seat | +$222 | $572 | Too early: day 4 of 40 | 957 (3.8 years) |
+| Pressure filter on the SPY, XLK, SMH and TSLA seats | 5 | +$135 | +$97 | +$38 | $81 | Too early: day 5 of 40 | 943 (3.7 years) |
+| QQQ seat sits out the day after a shock day (range over 2x normal) | 5 | +$933 | +$739 | +$194 | $833 | Too early: day 5 of 40 | 26,938 (107 years) |
+| The same with a shock set at 1.5x normal | 5 | +$1,243 | +$739 | +$504 | $1,045 | Too early: day 5 of 40 | 5,569 (22 years) |
+| SPY, XLK, SMH and TSLA seats without the minute exit | 5 | -$87 | +$97 | -$184 | $245 | Too early: day 5 of 40 | 3,965 (16 years) |
+| QQQ seat on its old rule (no minute exit, no pressure filter) | 5 | +$1,289 | +$739 | +$551 | $1,468 | Too early: day 5 of 40 | 9,464 (38 years) |
+| QQQ seat deciding hourly, pressure filter, no minute exit | 5 | +$1,487 | +$739 | +$748 | $1,072 | Too early: day 5 of 40 | 512,243 (2,033 years) |
+| TSLA VWAP band rule, a $5k seat | 5 | +$31 | new seat | +$31 | $79 | Too early: day 5 of 40 | 929 (3.7 years) |
+| IBS on four tech funds, $5k, held overnight | 5 | +$87 | new seat | +$87 | $217 | Too early: day 5 of 40 | 1,528 (6.1 years) |
+| QQQ seat as paid real-time data would trade it | 5 | +$1,168 | +$739 | +$429 | $1,695 | Too early: day 5 of 40 | n/a |
+| For real money later: QQQ hourly through TQQQ / SQQQ, $10k cash | 5 | +$209 | new seat | +$209 | $580 | Too early: day 5 of 40 | 957 (3.8 years) |
 ... written to /home/runner/work/Trade-Bot/Trade-Bot/results/shadow.md
