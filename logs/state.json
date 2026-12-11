@@ -2,10 +2,10 @@
   "date": "2026-12-11",
   "signal": {
     "QQQ|1.0": 1,
-    "SMH|1.0": 0,
+    "SMH|1.0": 1,
     "SPY|1.0": 1,
     "TSLA|1.0": 0,
-    "XLK|1.0": 0
+    "XLK|1.0": 1
   },
   "open": {
     "mom_shares": {
@@ -31,13 +31,30 @@
       "entry": 2.82,
       "risked": 846.0,
       "time": "2026-12-11 11:00:15"
+    },
+    "mom_xlk": {
+      "side": 1,
+      "symbols": "XLK",
+      "qty": 49,
+      "entry": 156.97,
+      "risked": 5018.802252055695,
+      "time": "2026-12-11 11:30:15"
+    },
+    "mom_smh": {
+      "side": 1,
+      "symbols": "SMH",
+      "qty": 11,
+      "entry": 427.239091,
+      "risked": 5010.143703804559,
+      "time": "2026-12-11 11:30:15"
     }
   },
   "halted": false,
   "done": [
     30,
     60,
-    90
+    90,
+    120
   ],
   "trades_today": {
     "mom_qqq_long_0dte": 1
