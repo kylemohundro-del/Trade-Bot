@@ -29,5 +29,6 @@
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": 1
-  }
+  },
+  "eod_done": true
 }
