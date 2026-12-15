@@ -150,19 +150,9 @@ Bot values come from free real-time data at the moment it ran (a late run shows 
 | 15:00 | TSLA | 366.34 / 366.21 | 362.42 / 362.42 | 344.00 / 344.00 | 364.93 / 364.92 | +1 / +1 | 1.22 / 1.22 | n/a |
 | 15:30 | TSLA | 363.90 / 364.15 | 362.83 / 362.83 | 343.60 / 343.60 | 364.90 / 364.89 | +0 / +0 | 1.22 / 1.22 | n/a |
 
-## Options seats: paper fills vs real quotes
-
-Real prices are the bid and ask at the decision minute (Databento); the bot's order goes in about 15 seconds later. Entry gap above zero means the paper account paid more than the real ask; exit gap below zero means it received less than the real bid. Gaps near zero mean paper fills are believable.
-
-| Seat | Days | Trades bot / backtest | Avg r bot / backtest | Entry price vs real ask | Exit price vs real bid |
-|---|---|---|---|---|---|
-| mom_qqq_long_0dte (QQQ) | 5 | 3 / 3 | -0.071 / -0.001 | -0.8% | -5.3% |
-
-| Time | Contract | Entry: bot / real ask | Exit: bot / real bid | r: bot / backtest | Note |
-|---|---|---|---|---|---|
-| 2026-12-09 10:00 | QQQ261209C00653000 | 3.95 / 3.97 | 3.43 / 3.45 | -0.13 / -0.19 |  |
-| 2026-12-10 11:00 | QQQ261210P00641000 | 3.30 / 3.41 | 5.47 / 6.57 | +0.66 / +0.93 |  |
-| 2026-12-11 11:00 | QQQ261211C00640000 | 2.82 / 2.78 | 0.74 / 0.73 | -0.74 / -0.74 |  |
+Options check failed: BentoClientError: 403 license_not_found_unauthorized
+A live data license is required to access OPRA.PILLAR data after 2026-12-14T14:30:00.000000000Z.
+documentation: https://databento.com/docs
 
 ## Before the test started (warm-up days, not counted)
 
