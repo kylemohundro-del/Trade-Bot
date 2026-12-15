@@ -3,25 +3,17 @@
   "signal": {
     "QQQ|1.0": 0,
     "SMH|1.0": 0,
-    "SPY|1.0": -1,
+    "SPY|1.0": 0,
     "TSLA|1.0": 0,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_shares": {
-      "side": -1,
-      "symbols": "SPY",
-      "qty": 28,
-      "entry": 694.328571,
-      "risked": 4860.299997,
-      "time": "2026-12-15 11:00:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
     60,
-    90
+    90,
+    120
   ],
   "trades_today": {},
   "retry": {},
