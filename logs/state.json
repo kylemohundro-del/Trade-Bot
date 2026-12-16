@@ -4,17 +4,27 @@
     "QQQ|1.0": 0,
     "SMH|1.0": 0,
     "SPY|1.0": 0,
-    "TSLA|1.0": 0,
+    "TSLA|1.0": -1,
     "XLK|1.0": 0
   },
-  "open": {},
+  "open": {
+    "mom_tsla": {
+      "side": -1,
+      "symbols": "TSLA",
+      "qty": 20,
+      "entry": 361.6945,
+      "risked": 4713.562856319077,
+      "time": "2026-12-16 12:30:15"
+    }
+  },
   "halted": false,
   "done": [
     30,
     60,
     90,
     120,
-    150
+    150,
+    180
   ],
   "trades_today": {},
   "retry": {},
