@@ -7,24 +7,7 @@
     "TSLA|1.0": 0,
     "XLK|1.0": 0
   },
-  "open": {
-    "mom_shares": {
-      "side": 1,
-      "symbols": "SPY",
-      "qty": 28,
-      "entry": 697.193929,
-      "risked": 4880.357503,
-      "time": "2026-12-16 14:00:15"
-    },
-    "mom_smh": {
-      "side": 1,
-      "symbols": "SMH",
-      "qty": 19,
-      "entry": 434.5,
-      "risked": 4837.672775681795,
-      "time": "2026-12-16 15:30:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
@@ -44,5 +27,6 @@
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": 0
-  }
+  },
+  "eod_done": true
 }
