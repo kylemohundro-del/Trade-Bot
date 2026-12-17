@@ -1,32 +1,37 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "signal": {
-    "QQQ|1.0": 0,
+    "QQQ|1.0": 1,
     "SMH|1.0": 1,
     "SPY|1.0": 1,
-    "TSLA|1.0": 0,
-    "XLK|1.0": 0
+    "TSLA|1.0": 1,
+    "XLK|1.0": 1
   },
-  "open": {},
+  "open": {
+    "mom_shares": {
+      "side": 1,
+      "symbols": "SPY",
+      "qty": 28,
+      "entry": 710.325,
+      "risked": 4972.275000000001,
+      "time": "2026-12-17 10:00:15"
+    },
+    "mom_qqq": {
+      "side": 1,
+      "symbols": "QQQ",
+      "qty": 308,
+      "entry": 656.629578,
+      "risked": 60460.83310725213,
+      "time": "2026-12-17 10:00:15"
+    }
+  },
   "halted": false,
   "done": [
-    30,
-    60,
-    90,
-    120,
-    150,
-    180,
-    210,
-    240,
-    270,
-    300,
-    330,
-    360
+    30
   ],
   "trades_today": {},
   "retry": {},
   "seat_signal": {
-    "mom_qqq_long_0dte": 0
-  },
-  "eod_done": true
+    "mom_qqq_long_0dte": 1
+  }
 }
