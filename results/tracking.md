@@ -8,24 +8,24 @@ Dollar figures are daily returns times the seat's capital on that day. The last 
 
 | Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |
 |---|---|---|---|---|---|---|---|---|
-| mom_shares (SPY) | 9 | 318 | 271 | +5 | 0.98 | 0 | 2 | +1.0 |
-| mom_qqq (QQQ) | 9 | 3,262 | 2,974 | +32 | 0.99 | 0 | 0 | +1.5 |
-| mom_xlk (XLK) | 9 | 2 | 226 | -25 | 0.48 | 1 | 0 | -19.5 |
-| mom_smh (SMH) | 9 | -51 | 105 | -17 | 0.31 | 1 | 0 | -19.8 |
+| mom_shares (SPY) | 9 | 318 | 263 | +6 | 0.97 | 0 | 2 | +1.1 |
+| mom_qqq (QQQ) | 9 | 3,262 | 2,937 | +36 | 0.99 | 0 | 0 | +1.6 |
+| mom_xlk (XLK) | 9 | 2 | 217 | -24 | 0.50 | 1 | 0 | -18.8 |
+| mom_smh (SMH) | 9 | -51 | 101 | -17 | 0.31 | 1 | 0 | -19.3 |
 | mom_tsla (TSLA) | 9 | -247 | -335 | +10 | 0.79 | 1 | 0 | +7.9 |
 
 Biggest daily gaps:
 
 - mom_shares 2026-12-15: paper -19.80 vs backtest -75.94
 - mom_shares 2026-12-07: paper -5.54 vs backtest +18.48
-- mom_shares 2026-12-16: paper +23.13 vs backtest +5.19
-- mom_qqq 2026-12-17: paper +2,902.37 vs backtest +2,424.19
+- mom_shares 2026-12-17: paper +200.11 vs backtest +180.19
+- mom_qqq 2026-12-17: paper +2,902.37 vs backtest +2,387.25
 - mom_qqq 2026-12-10: paper +1,008.80 vs backtest +1,147.66
 - mom_qqq 2026-12-14: paper -266.11 vs backtest -190.86
-- mom_xlk 2026-12-17: paper +0.00 vs backtest +200.48
+- mom_xlk 2026-12-17: paper +0.00 vs backtest +191.66
 - mom_xlk 2026-12-10: paper +85.84 vs backtest +95.98
 - mom_xlk 2026-12-11: paper -33.32 vs backtest -23.35
-- mom_smh 2026-12-17: paper +0.00 vs backtest +141.43
+- mom_smh 2026-12-17: paper +0.00 vs backtest +137.26
 - mom_smh 2026-12-09: paper -6.26 vs backtest -56.08
 - mom_smh 2026-12-10: paper +8.93 vs backtest +36.00
 - mom_tsla 2026-12-17: paper +0.00 vs backtest -61.46
@@ -38,19 +38,19 @@ Every order the shares seats sent since the test started, beside the price that 
 
 | Seat | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
 |---|---|---|---|---|---|---|
-| mom_shares (SPY) | 28 | -0.1 ± 3.1 | -0.6 ± 2.4 | -$42.76 | 22s | 24s |
-| mom_qqq (QQQ) | 14 | -0.8 ± 3.6 | -0.1 ± 4.3 | -$198.13 | 22s | 24s |
+| mom_shares (SPY) | 28 | -0.1 ± 3.1 | -0.8 ± 2.4 | -$51.44 | 22s | 24s |
+| mom_qqq (QQQ) | 14 | -0.8 ± 3.6 | -0.3 ± 4.6 | -$235.09 | 22s | 24s |
 | mom_xlk (XLK) | 14 | +0.6 ± 2.4 | +1.7 ± 2.0 | +$19.12 | 25s | 26s |
 | mom_smh (SMH) | 16 | -1.4 ± 7.8 | -3.3 ± 7.8 | -$22.96 | 24s | 26s |
 | mom_tsla (TSLA) | 18 | -1.9 ± 6.5 | -1.4 ± 5.2 | -$11.60 | 20s | 22s |
-| **All seats** | 90 | -1.1 (by dollars) | -0.9 (by dollars) | -$256.33 | 22s | 24s |
+| **All seats** | 90 | -1.1 (by dollars) | -1.1 (by dollars) | -$301.97 | 22s | 24s |
 
 | Kind of order | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
 |---|---|---|---|---|---|---|
 | entry at a half-hour decision | 45 | -1.6 ± 4.5 | -0.9 ± 5.1 | -$87.93 | 24s | 27s |
 | exit at a half-hour decision | 15 | +1.1 ± 1.3 | +0.9 ± 1.4 | -$4.22 | 23s | 26s |
 | minute exit (VWAP cross) | 19 | +0.0 ± 1.0 | +0.1 ± 1.4 | -$27.60 | 17s | 19s |
-| 15:55 close-out | 11 | n/a | -4.3 ± 2.5 | -$136.57 | 1s | 5s |
+| 15:55 close-out | 11 | n/a | -4.9 ± 2.7 | -$182.21 | 1s | 5s |
 
 Orders on 2026-12-17:
 
@@ -58,8 +58,8 @@ Orders on 2026-12-17:
 |---|---|---|---|---|---|---|---|---|
 | 10:00:15 | mom_qqq | buy 308 QQQ, entry at a half-hour decision | 656.6296 | 657.64 | 657.52 | -15.4 | -13.5 | 45s |
 | 10:00:15 | mom_shares | buy 28 SPY, entry at a half-hour decision | 710.3250 | 710.90 | 710.82 | -8.1 | -7.0 | 31s |
-| 15:55:00 | mom_qqq | sell 308 QQQ, 15:55 close-out | 666.0529 | n/a | 665.40 | n/a | -9.8 | 19s |
-| 15:55:00 | mom_shares | sell 28 SPY, 15:55 close-out | 717.4718 | n/a | 717.65 | n/a | +2.5 | 1s |
+| 15:55:00 | mom_qqq | sell 308 QQQ, 15:55 close-out | 666.0529 | n/a | 665.28 | n/a | -11.6 | 19s |
+| 15:55:00 | mom_shares | sell 28 SPY, 15:55 close-out | 717.4718 | n/a | 717.34 | n/a | -1.8 | 1s |
 
 ## Decisions on 2026-12-17: bot / backtest
 
