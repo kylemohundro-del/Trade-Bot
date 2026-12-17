@@ -12,3 +12,5 @@ time,minute,error
 2026-12-17 11:30:15,120,"mom_smh: APIError: {""buying_power"":""0"",""code"":40310000,""cost_basis"":""7849.42"",""message"":""insufficient buying power""}"
 2026-12-17 12:00:15,150,"mom_xlk: APIError: {""buying_power"":""0"",""code"":40310000,""cost_basis"":""13123.21"",""message"":""insufficient buying power""}"
 2026-12-17 12:00:15,150,"mom_smh: APIError: {""buying_power"":""0"",""code"":40310000,""cost_basis"":""7847.38"",""message"":""insufficient buying power""}"
+2026-12-17 12:30:15,180,"mom_xlk: APIError: {""buying_power"":""0"",""code"":40310000,""cost_basis"":""13128.81"",""message"":""insufficient buying power""}"
+2026-12-17 12:30:15,180,"mom_smh: APIError: {""buying_power"":""0"",""code"":40310000,""cost_basis"":""7852.14"",""message"":""insufficient buying power""}"
