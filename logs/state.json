@@ -4,7 +4,7 @@
     "QQQ|1.0": 1,
     "SMH|1.0": 1,
     "SPY|1.0": 1,
-    "TSLA|1.0": 1,
+    "TSLA|1.0": 0,
     "XLK|1.0": 1
   },
   "open": {
@@ -28,7 +28,8 @@
   "halted": false,
   "done": [
     30,
-    60
+    60,
+    90
   ],
   "trades_today": {},
   "retry": {},
