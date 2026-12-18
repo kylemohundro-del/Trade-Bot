@@ -19,7 +19,8 @@
   },
   "halted": false,
   "done": [
-    30
+    30,
+    60
   ],
   "trades_today": {},
   "retry": {},
