@@ -9,10 +9,10 @@ Dollar figures are daily returns times the seat's capital on that day. The last 
 | Seat | Days | Paper $ | Backtest $ | Gap $/day | Daily correlation | Missed days | Opposite-sign days | Gap, bp of traded value |
 |---|---|---|---|---|---|---|---|---|
 | mom_shares (SPY) | 10 | 384 | 330 | +5 | 0.97 | 0 | 2 | +1.0 |
-| mom_qqq (QQQ) | 10 | 4,045 | 3,698 | +35 | 0.99 | 0 | 0 | +1.5 |
-| mom_xlk (XLK) | 10 | 13 | 216 | -20 | 0.48 | 1 | 1 | -12.7 |
+| mom_qqq (QQQ) | 10 | 4,045 | 3,781 | +26 | 0.99 | 0 | 0 | +1.1 |
+| mom_xlk (XLK) | 10 | 13 | 222 | -21 | 0.49 | 1 | 0 | -13.1 |
 | mom_smh (SMH) | 10 | -51 | 101 | -15 | 0.30 | 1 | 0 | -19.3 |
-| mom_tsla (TSLA) | 10 | -177 | -329 | +15 | 0.80 | 1 | 0 | +11.9 |
+| mom_tsla (TSLA) | 10 | -177 | -273 | +10 | 0.89 | 1 | 0 | +7.6 |
 
 Biggest daily gaps:
 
@@ -23,14 +23,14 @@ Biggest daily gaps:
 - mom_qqq 2026-12-10: paper +1,008.80 vs backtest +1,147.66
 - mom_qqq 2026-12-14: paper -266.11 vs backtest -190.86
 - mom_xlk 2026-12-17: paper +0.00 vs backtest +191.66
-- mom_xlk 2026-12-18: paper +11.02 vs backtest -1.21
 - mom_xlk 2026-12-10: paper +85.84 vs backtest +95.98
+- mom_xlk 2026-12-11: paper -33.32 vs backtest -23.35
 - mom_smh 2026-12-17: paper +0.00 vs backtest +137.26
 - mom_smh 2026-12-09: paper -6.26 vs backtest -56.08
 - mom_smh 2026-12-10: paper +8.93 vs backtest +36.00
-- mom_tsla 2026-12-18: paper +70.36 vs backtest +6.68
 - mom_tsla 2026-12-17: paper +0.00 vs backtest -61.46
 - mom_tsla 2026-12-10: paper -36.37 vs backtest -61.37
+- mom_tsla 2026-12-07: paper -17.28 vs backtest -32.60
 
 ## What the fills cost
 
@@ -38,19 +38,19 @@ Every order the shares seats sent since the test started, beside the price that 
 
 | Seat | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
 |---|---|---|---|---|---|---|
-| mom_shares (SPY) | 30 | +0.0 ± 2.9 | -0.7 ± 2.2 | -$51.29 | 22s | 24s |
-| mom_qqq (QQQ) | 16 | -0.3 ± 3.3 | -0.3 ± 3.9 | -$253.49 | 22s | 24s |
-| mom_xlk (XLK) | 18 | +0.3 ± 1.9 | +0.8 ± 2.3 | +$8.10 | 25s | 26s |
+| mom_shares (SPY) | 30 | +0.0 ± 2.9 | -0.7 ± 2.2 | -$51.83 | 22s | 24s |
+| mom_qqq (QQQ) | 16 | -0.3 ± 3.3 | -0.0 ± 3.9 | -$170.33 | 22s | 24s |
+| mom_xlk (XLK) | 18 | +0.3 ± 1.9 | +1.1 ± 1.9 | +$14.13 | 25s | 26s |
 | mom_smh (SMH) | 16 | -1.4 ± 7.8 | -3.3 ± 7.8 | -$22.96 | 24s | 26s |
-| mom_tsla (TSLA) | 20 | -0.5 ± 6.4 | -5.1 ± 9.9 | -$74.82 | 20s | 22s |
-| **All seats** | 100 | -0.5 (by dollars) | -1.2 (by dollars) | -$394.46 | 22s | 24s |
+| mom_tsla (TSLA) | 20 | -0.5 ± 6.4 | -1.6 ± 4.7 | -$17.38 | 20s | 22s |
+| **All seats** | 100 | -0.5 (by dollars) | -0.8 (by dollars) | -$248.37 | 22s | 24s |
 
 | Kind of order | Orders | Cost vs the price the bot saw, bp | Cost vs the full-market close, bp | Same in dollars | Sent after (middle order) | Filled after |
 |---|---|---|---|---|---|---|
 | entry at a half-hour decision | 50 | -0.8 ± 4.3 | -0.2 ± 4.7 | +$37.06 | 24s | 29s |
 | exit at a half-hour decision | 16 | +0.6 ± 1.6 | +0.4 ± 1.6 | -$11.89 | 23s | 25s |
 | minute exit (VWAP cross) | 19 | +0.0 ± 1.0 | +0.1 ± 1.4 | -$27.60 | 17s | 19s |
-| 15:55 close-out | 15 | n/a | -11.2 ± 11.5 | -$392.02 | 2s | 14s |
+| 15:55 close-out | 15 | n/a | -5.8 ± 2.7 | -$245.93 | 2s | 14s |
 
 Orders on 2026-12-18:
 
@@ -62,10 +62,10 @@ Orders on 2026-12-18:
 | 12:00:15 | mom_xlk | buy 67 XLK, entry at a half-hour decision | 167.5000 | 167.48 | 167.48 | +1.2 | +1.2 | 28s |
 | 13:00:15 | mom_xlk | sell 67 XLK, exit at a half-hour decision | 167.1945 | 167.08 | 167.08 | -6.9 | -6.9 | 19s |
 | 13:30:15 | mom_xlk | buy 67 XLK, entry at a half-hour decision | 167.6000 | 167.55 | 167.52 | +3.0 | +4.8 | 20s |
-| 15:55:00 | mom_qqq | sell 264 QQQ, 15:55 close-out | 677.1049 | n/a | 676.66 | n/a | -6.5 | 22s |
-| 15:55:00 | mom_shares | sell 27 SPY, 15:55 close-out | 727.2344 | n/a | 727.05 | n/a | -2.5 | 0s |
-| 15:55:00 | mom_tsla | sell 21 TSLA, 15:55 close-out | 392.6200 | n/a | 388.88 | n/a | -96.3 | 65s |
-| 15:55:00 | mom_xlk | sell 67 XLK, 15:55 close-out | 168.0700 | n/a | 167.92 | n/a | -8.9 | 48s |
+| 15:55:00 | mom_qqq | sell 264 QQQ, 15:55 close-out | 677.1049 | n/a | 676.98 | n/a | -1.8 | 22s |
+| 15:55:00 | mom_shares | sell 27 SPY, 15:55 close-out | 727.2344 | n/a | 727.03 | n/a | -2.8 | 0s |
+| 15:55:00 | mom_tsla | sell 21 TSLA, 15:55 close-out | 392.6200 | n/a | 391.61 | n/a | -25.8 | 65s |
+| 15:55:00 | mom_xlk | sell 67 XLK, 15:55 close-out | 168.0700 | n/a | 168.01 | n/a | -3.6 | 48s |
 
 ## Decisions on 2026-12-18: bot / backtest
 
