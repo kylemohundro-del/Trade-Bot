@@ -1,18 +1,18 @@
 {
   "mom_shares": {
-    "bankroll": 5076.48,
+    "bankroll": 5142.48,
     "start": 5000.0,
-    "peak": 5076.48,
+    "peak": 5142.48,
     "busts": 0
   },
   "mom_qqq": {
-    "bankroll": 63288.53,
+    "bankroll": 64071.2,
     "start": 60000.0,
-    "peak": 63288.53,
+    "peak": 64071.2,
     "busts": 0
   },
   "mom_xlk": {
-    "bankroll": 4969.92,
+    "bankroll": 5001.41,
     "start": 5000.0,
     "peak": 5056.44,
     "busts": 0
@@ -36,7 +36,7 @@
     "busts": 0
   },
   "mom_tsla": {
-    "bankroll": 4752.76,
+    "bankroll": 4823.12,
     "start": 5000.0,
     "peak": 5000.0,
     "busts": 0

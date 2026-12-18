@@ -7,40 +7,7 @@
     "TSLA|1.0": 1,
     "XLK|1.0": 1
   },
-  "open": {
-    "mom_tsla": {
-      "side": 1,
-      "symbols": "TSLA",
-      "qty": 21,
-      "entry": 389.269523,
-      "risked": 5139.547541462735,
-      "time": "2026-12-18 10:00:15"
-    },
-    "mom_shares": {
-      "side": 1,
-      "symbols": "SPY",
-      "qty": 27,
-      "entry": 724.79,
-      "risked": 4892.3324999999995,
-      "time": "2026-12-18 11:00:15"
-    },
-    "mom_qqq": {
-      "side": 1,
-      "symbols": "QQQ",
-      "qty": 264,
-      "entry": 674.140227,
-      "risked": 60759.82856981388,
-      "time": "2026-12-18 11:30:15"
-    },
-    "mom_xlk": {
-      "side": 1,
-      "symbols": "XLK",
-      "qty": 67,
-      "entry": 167.6,
-      "risked": 5066.189964988038,
-      "time": "2026-12-18 13:30:15"
-    }
-  },
+  "open": {},
   "halted": false,
   "done": [
     30,
@@ -60,5 +27,6 @@
   "retry": {},
   "seat_signal": {
     "mom_qqq_long_0dte": 1
-  }
+  },
+  "eod_done": true
 }
